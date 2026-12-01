@@ -21,7 +21,9 @@ def test_us01_api071_without_token_is_401(client):
     assert res.json()["code"] == "UNAUTHENTICATED"
 
 
-def test_us01_api071_without_exercise_returns_common_cues_only(client):
+def test_us01_api071_without_exercise_returns_common_cues_only(client, tmp_path, monkeypatch):
+    # 노션 예시(녹음 전, audioUrl null)와 비교하므로 실제 녹음 파일이 없는 폴더를 쓴다
+    monkeypatch.setattr(voice_cues, "VOICE_DIR", tmp_path)
     _, headers = new_player(client)
 
     res = _cues(client, headers)
