@@ -1,24 +1,36 @@
-// 제출 상세·보상 미리보기 (시안 'Preview'·'HoldPreview'·'HoldApproved', 상태 화면 'StateDailyCap'). F-02·F-03·F-04·F-05 / US-02·03·04·06
+// 보상 미리보기 (시안 'Preview', 상한 초과는 'StateDailyCap'). F-02·F-03·F-04·F-05 / US-02·03·04·06
 // 제출 상태(API-028), 보상 미리보기(API-032), 취소(API-030), 일일 상한(API-019). 상태의 기준은 서버 응답이다 (DESIGN.md 4절).
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, Text, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+// 2026-11-24 팀 결정: 사람 확인(확인 요청 보내기 → 길드장·지인 승인·반려) 흐름은 없앴다. 보류 렙은 카메라 화면에서 제출 전에 처리한다.
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Alert, RefreshControl, ScrollView, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { game } from '../../../src/auth/session';
 import type { DailyCap, RewardPreview, Submission } from '../../../src/api/game';
-import { BottomBar, Cta, DS, Divider, ErrorState, Header, Icon, Loading, Page, T, Tag } from '../../../src/design/kit';
-import { StateBody } from '../../../src/workout/StateView';
+import { ErrorState, Loading, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../../src/ui/kit';
+import { BottomStack, DailyCapBody, H1, RewardHero, StatGrid, StatusPill } from '../../../src/submission/design';
 import {
-  AUTO_APPROVAL_THRESHOLD, canCancel, capExceeded, exerciseName, isWaiting, needsReview, pct, skillName, statusCopy, type Tone,
+  AUTO_APPROVAL_THRESHOLD, canCancel, capExceeded, exerciseName, isWaiting, needsReview, pct, skillName, statusCopy,
 } from '../../../src/game/rules';
 import { errorMessage, isStatus, useLoad } from '../../../src/game/useLoad';
 
 const POLL_MS = 3000;
 const HAS_PREVIEW = ['PREPARED', 'PENDING_REVIEW', 'APPROVED', 'REWARDED'];
-const TAG_TONE: Record<Tone, 'accent' | 'warn' | 'danger' | 'muted'> = { lime: 'accent', warn: 'warn', danger: 'danger', muted: 'muted' };
+
+// 시안 Preview 틀: padding 56 20 48, gap 18
+const BODY = { flexGrow: 1, paddingTop: 56, paddingBottom: 48, paddingHorizontal: 20, gap: 18 } as const;
+
+function Title({ right }: { right?: ReactNode }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <H1>보상 미리보기</H1>
+      {right}
+    </View>
+  );
+}
 
 export default function SubmissionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
+  const go = useGo();
   const [actionError, setActionError] = useState<string | null>(null);
   const [canceling, setCanceling] = useState(false);
   const [waitedMs, setWaitedMs] = useState(0);
@@ -37,32 +49,34 @@ export default function SubmissionDetail() {
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 
+  // AI 판정 대기: 확신도 기준 미만 PREPARED, 또는 예전에 보낸 PENDING_REVIEW 건.
+  // TODO: 서버가 아직 PENDING_REVIEW 흐름을 가짐 — 팀 결정에 맞춰 서버 변경 필요
+  const aiPending = data ? needsReview(data.submission) || data.submission.status === 'PENDING_REVIEW' : false;
   // 서버가 다음 단계로 넘길 때까지 다시 조회 (계산·자동 승인·지급은 서버가 한다)
-  const waiting = data ? isWaiting(data.submission) : false;
+  const waiting = data ? isWaiting(data.submission) || aiPending : false;
   useEffect(() => {
     if (!waiting) { setWaitedMs(0); return; }
     const timer = setInterval(() => { setWaitedMs((v) => v + POLL_MS); void reload(); }, POLL_MS);
     return () => clearInterval(timer);
   }, [waiting, reload]);
 
-  if (!data && loading) return <Page><Header /><Loading /></Page>;
+  if (!data && loading) return <Screen><View style={BODY}><Title /><Loading /></View></Screen>;
   if (!data) {
     const notFound = error?.includes('찾을 수 없') ?? false;
-    return <Page><Header />
+    return <Screen><View style={BODY}>
+      <Title />
       <ErrorState message={notFound ? '기록을 찾을 수 없어요' : error ?? '기록을 불러오지 못했어요'} onRetry={reload} />
-      {notFound && <BottomBar><Cta title="홈으로" variant="secondary" onPress={() => router.replace('/home')} /></BottomBar>}
-    </Page>;
+      {notFound && <BottomStack><SecondaryButton label="홈으로" to="Home" replace /></BottomStack>}
+    </View></Screen>;
   }
 
   const { submission: sub, preview, cap } = data;
   const copy = statusCopy(sub.status);
   const snap = preview?.snapshot;
   const narrative = preview && 'narrative' in preview ? preview.narrative : null;
-  const review = needsReview(sub);
   const overCap = capExceeded(sub);
   const ended = sub.status === 'CANCELED' || sub.status === 'CLOSED' || sub.status === 'REJECTED';
   const approved = sub.status === 'APPROVED' || sub.status === 'REWARDED';
-  const byReviewer = approved && sub.approvalPath === 'REVIEWER';
   const autoApproved = approved && sub.approvalPath === 'AI_AUTO';
   const calculating = sub.status === 'SUBMITTED';
 
@@ -75,7 +89,7 @@ export default function SubmissionDetail() {
   const doCancel = async (current: Submission) => {
     setCanceling(true); setActionError(null);
     try {
-      await game.cancel(current.id, current.version);
+      await game.cancel(current.id, current.version); // If-Match: version (API-030)
     } catch (e) {
       // 승인과 동시에 오면 먼저 처리된 쪽만 반영된다. 최신 상태를 다시 읽고 이유를 알려 준다 (DESIGN.md 4절)
       setActionError(isStatus(e, 412) || isStatus(e, 409)
@@ -87,138 +101,88 @@ export default function SubmissionDetail() {
     }
   };
 
-  const openResult = () => router.push({ pathname: overCap ? '/submission/[id]/result' : '/submission/[id]/replay', params: { id: sub.id } });
+  // 상한 초과면 리플레이 없이 결과 카드(상한 초과 카드)로 (backlog US-05)
+  const openResult = () => go(overCap ? 'ResultCard' : 'Replay', { id: sub.id });
 
-  const footer = <BottomBar>
-    {sub.status === 'REWARDED' && <Cta title="전투 결과 보기" height={56} onPress={openResult} />}
-    {review && <Cta title="확인 요청 보내기" height={56} onPress={() => router.push({ pathname: '/submission/[id]/review-request', params: { id: sub.id } })} />}
-    {waiting && <Cta title="승인 확인 중…" variant="secondary" disabled onPress={() => undefined} />}
-    {ended && <Cta title="새 운동 시작" onPress={() => router.replace('/workout/setup')} />}
-    {canCancel(sub.status) && <Cta title="제출 취소" variant="secondary" height={56} loading={canceling} onPress={cancel} />}
-    {(byReviewer || overCap) && <Cta title="홈으로" variant="secondary" height={56} onPress={() => router.replace('/home')} />}
-  </BottomBar>;
-
-  const refresh = <RefreshControl refreshing={loading && !waiting} onRefresh={reload} tintColor={DS.accent} />;
-  const errorLine = actionError ? <Text accessibilityLiveRegion="polite" style={[T.foot, { color: DS.danger }]}>{actionError}</Text> : null;
-  const slowCard = waiting && waitedMs >= 15000 ? <View style={{ gap: 6, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: DS.warn }}>
-    <Text style={{ fontSize: 15, fontWeight: '600', color: DS.warn }}>처리가 평소보다 오래 걸리고 있어요</Text>
-    <Text style={T.foot}>기록은 안전하게 접수됐어요. 홈으로 갔다가 나중에 다시 확인해도 돼요.</Text>
-  </View> : null;
+  const errorLine = actionError
+    ? <Txt size={13} color={colors.warning} accessibilityLiveRegion="polite" style={{ lineHeight: 20.8 }}>{actionError}</Txt>
+    : null;
+  const slowCard = waiting && waitedMs >= 15000 ? (
+    <View style={{ gap: 6, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.warning }}>
+      <Txt w={600} size={15} color={colors.warning}>처리가 평소보다 오래 걸리고 있어요</Txt>
+      <Txt size={13} color={colors.textSecondary}>기록은 안전하게 접수됐어요. 홈으로 갔다가 나중에 다시 확인해도 돼요.</Txt>
+    </View>
+  ) : null;
 
   // 일일 상한 초과 (시안 'StateDailyCap'): 리플레이 대신 전용 안내 (DESIGN.md 4절)
-  if (overCap) return <Page>
-    <Header right={<Tag label={copy.chip} tone={TAG_TONE[copy.tone]} />} />
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }} refreshControl={refresh}>
-      <StateBody art="dailyCap" title="오늘 보상을 다 받았습니다"
-        body={`방금 한 ${sub.countedReps}회는 기록으로 남지만 보상과 공격은 없습니다.\n내일(KST 0시)부터 다시 받을 수 있습니다.`}
-        tag={cap ? `오늘 보상 ${cap.reserved} / ${cap.cap}회` : null}
-        extra={<View style={{ gap: 8, alignItems: 'center' }}><Text style={T.cap}>{copy.message}</Text>{errorLine}</View>} />
-    </ScrollView>
-    {footer}
-  </Page>;
-
-  // 확인자 승인 (시안 'HoldApproved'). 확인자 닉네임·보류 렙 수는 응답에 없어 넣지 않는다.
-  if (byReviewer) return <Page>
-    <Header />
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 20 }} refreshControl={refresh}>
-      <View style={{ width: 72, height: 72, borderRadius: 999, backgroundColor: DS.bg2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="check" size={34} color={DS.accent} />
-      </View>
-      <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: 14, fontWeight: '600', color: DS.accent }}>확인자 승인</Text>
-        <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31, fontWeight: '700', color: DS.label }}>{copy.message}</Text>
-      </View>
-      <View style={{ padding: 20, borderRadius: 16, backgroundColor: DS.bg2, gap: 16 }}>
-        <ApprovedRow label="인정 횟수" value={`${sub.countedReps}회`} accent />
-        <Divider />
-        {snap && <ApprovedRow label="경험치" value={`+${snap.exp}`} />}
-        {snap && <ApprovedRow label={skillName(sub.exerciseCode)} value={`${snap.hitCount}타`} />}
-      </View>
-      <Text style={{ fontSize: 14, lineHeight: 21, color: DS.label2 }}>추가로 반영된 능력치는 24시간 뒤 확정됩니다.</Text>
-      {slowCard}
-      {errorLine}
-    </ScrollView>
-    {footer}
-  </Page>;
-
-  // 보상 미리보기 (시안 'Preview'·'HoldPreview')
-  const tag = autoApproved ? <Tag label="자동 승인" tone="solid" />
-    : review ? <Tag label="확인 필요" tone="warn" />
-      : calculating ? <Tag label="계산 중" tone="muted" />
-        : <Tag label={copy.chip} tone={TAG_TONE[copy.tone]} />;
-
-  return <Page>
-    <Header />
-    <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24, gap: 18 }} refreshControl={refresh}>
-      <View style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-          <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 32, fontWeight: '700', color: DS.label }}>보상 미리보기</Text>
-          {tag}
-        </View>
-        <Text style={T.foot}>{copy.message}</Text>
-      </View>
-
-      <View accessible accessibilityLabel={snap ? `${exerciseName(sub.exerciseCode)} ${sub.countedReps}회, ${skillName(sub.exerciseCode)} ${snap.hitCount}타` : undefined}
-        style={{ padding: 24, borderRadius: 16, backgroundColor: DS.bg2, alignItems: 'center', gap: 10 }}>
-        <Text style={{ fontSize: 14, color: DS.label2 }}>{exerciseName(sub.exerciseCode)} {sub.countedReps}회가 이렇게 바뀝니다</Text>
-        <Text style={{ fontSize: 20, fontWeight: '600', color: DS.accent }}>{skillName(sub.exerciseCode)}</Text>
-        {snap
-          ? <Text style={[T.display, { fontSize: 64, lineHeight: 68, color: DS.accent }]}>×{snap.hitCount}</Text>
-          : <Text style={{ fontSize: 17, fontWeight: '600', color: DS.label2 }}>{ended ? '보상 없음' : '계산 중'}</Text>}
-      </View>
-
-      {snap && <View style={{ flexDirection: 'row', gap: 10 }}>
-        <StatTile label="경험치" value={`+${snap.exp}`} />
-        <StatTile label="총 피해" value={String(snap.totalDamage)} />
-        <StatTile label="보상 상자" value={`${snap.dropCount}개`} />
+  if (overCap) return <Screen>
+    <DailyCapBody
+      reps={sub.countedReps}
+      chip={cap ? `오늘 보상 ${cap.reserved} / ${cap.cap}회` : null}
+      extra={<View style={{ gap: 8, alignItems: 'center' }}>
+        <Txt size={13} color={colors.textSecondary}>{copy.message}</Txt>
+        {errorLine}
       </View>}
+      primary={{ label: '홈으로', to: 'Home', replace: true }}
+      secondary={canCancel(sub.status) ? { label: canceling ? '취소하는 중…' : '제출 취소', onPress: cancel, disabled: canceling } : undefined}
+    />
+  </Screen>;
 
-      {autoApproved && <Text style={styles.note}>AI가 바로 승인했습니다. 얻은 아이템은 24시간 동안 잠겨 있다가 사용할 수 있습니다.</Text>}
-      {review && <>
-        <Text style={styles.note}>
-          {sub.livenessPassed !== true
-            ? '시작 전 동작 확인을 통과하지 못했어요. 지인이나 길드장에게 확인을 요청하면 승인받을 수 있습니다. 얼굴은 보내지 않습니다.'
-            : 'AI가 확신하지 못했습니다. 지인이나 길드장에게 확인을 요청하면 승인받을 수 있습니다. 얼굴은 보내지 않습니다.'}
-        </Text>
-        <View style={{ padding: 16, borderRadius: 14, backgroundColor: DS.bg2, gap: 10 }}>
-          <KV label="AI 판정 확신도" value={pct(sub.confidence)} warn />
-          <KV label="자동 승인 기준" value={`${pct(AUTO_APPROVAL_THRESHOLD)} (미확정)`} />
-        </View>
-      </>}
-      {calculating && <Text style={styles.note}>보상을 계산하고 있습니다. 승인 전에는 취소할 수 있습니다.</Text>}
-      {ended && <Text style={styles.note}>이 기록에는 보상과 리플레이가 없어요. 다시 운동하려면 새로 시작해 주세요.</Text>}
+  // 오른쪽 위 상태 알약
+  const pill = autoApproved ? <StatusPill label="자동 승인" solid />
+    : aiPending ? <StatusPill label="AI 판정 중" />
+      : calculating ? <StatusPill label="계산 중" />
+        : <StatusPill label={copy.chip} solid={approved} />;
+
+  // 시안의 설명 문단 자리에 지금 상태를 쓴다
+  const note = autoApproved ? 'AI가 바로 승인했습니다. 얻은 아이템은 24시간 동안 잠겨 있다가 사용할 수 있습니다.'
+    : aiPending ? (sub.livenessPassed !== true
+      ? 'AI 판정을 확인하고 있습니다. 시작 전 동작 확인을 통과하지 못해 자동 승인되지 않았어요. 승인 전에는 제출을 취소할 수 있습니다.'
+      : 'AI 판정을 확인하고 있습니다. 승인 전에는 제출을 취소할 수 있습니다.')
+      : calculating ? '보상을 계산하고 있습니다. 승인 전에는 취소할 수 있습니다.'
+        : ended ? '이 기록에는 보상과 리플레이가 없어요. 다시 운동하려면 새로 시작해 주세요.'
+          : copy.message;
+
+  const reps = `${exerciseName(sub.exerciseCode)} ${sub.countedReps}회`;
+
+  return <Screen>
+    <ScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={BODY}
+      refreshControl={<RefreshControl refreshing={loading && !waiting} onRefresh={reload} tintColor={colors.accent} />}
+    >
+      <Title right={pill} />
+      <RewardHero
+        caption={`${reps}가 이렇게 바뀝니다`}
+        skill={skillName(sub.exerciseCode)}
+        count={snap ? `×${snap.hitCount}` : undefined}
+        placeholder={ended ? '보상 없음' : '계산 중'}
+        label={snap ? `${reps}, ${skillName(sub.exerciseCode)} ${snap.hitCount}타` : undefined}
+      />
+      {snap && <StatGrid items={[
+        { label: '경험치', value: `+${snap.exp}` },
+        { label: '총 피해', value: String(snap.totalDamage) },
+        { label: '보상 상자', value: `${snap.dropCount}개` },
+      ]} />}
+      <Txt size={13} color={colors.textSecondary} style={{ lineHeight: 20.8 }}>{note}</Txt>
       {slowCard}
 
-      {narrative && <View style={{ padding: 16, borderRadius: 16, backgroundColor: DS.bg2, gap: 8 }}>
-        <Text style={{ fontSize: 13, fontWeight: '600', color: DS.accent }}>AI 전투 서사{narrative.isFallback ? ' · 기본 문구' : ''}</Text>
-        <Text style={{ fontSize: 14, lineHeight: 22, color: DS.label }}>{narrative.text}</Text>
+      {narrative && <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, gap: 8 }}>
+        <Txt w={600} size={13} color={colors.accent}>AI 전투 서사{narrative.isFallback ? ' · 기본 문구' : ''}</Txt>
+        <Txt size={14} style={{ lineHeight: 21.7 }}>{narrative.text}</Txt>
       </View>}
-      {snap && <Text style={T.cap}>경험치·피해는 이 기록이 계산될 때 고정돼요. 나중에 보상 기준이 바뀌어도 그대로예요.{'\n'}AI 판정 확신도 {pct(sub.confidence)} · {snap.catalogVersion}</Text>}
+      {snap && <Txt size={13} color={colors.textTertiary} style={{ lineHeight: 19.5 }}>
+        경험치·피해는 이 기록이 계산될 때 고정돼요. 나중에 보상 기준이 바뀌어도 그대로예요.{'\n'}
+        AI 판정 확신도 {pct(sub.confidence)}{aiPending ? ` (자동 승인 기준 ${pct(AUTO_APPROVAL_THRESHOLD)}, 미확정)` : ''} · {snap.catalogVersion}
+      </Txt>}
       {errorLine}
+
+      <BottomStack>
+        {sub.status === 'REWARDED' && <PrimaryButton label="전투 결과 보기" onPress={openResult} />}
+        {waiting && <SecondaryButton label={aiPending ? 'AI 판정 확인 중…' : '승인 확인 중…'} disabled />}
+        {ended && <PrimaryButton label="새 운동 시작" to="WorkoutSelectCard" replace />}
+        {canCancel(sub.status) && <SecondaryButton label="제출 취소" loading={canceling} onPress={cancel} />}
+      </BottomStack>
     </ScrollView>
-    {footer}
-  </Page>;
-}
-
-const styles = { note: { fontSize: 13, lineHeight: 21, color: DS.label2 } } as const;
-
-function StatTile({ label, value }: { label: string; value: string }) {
-  return <View style={{ flex: 1, padding: 14, borderRadius: 14, backgroundColor: DS.bg2, gap: 6 }}>
-    <Text style={{ fontSize: 13, color: DS.label2 }}>{label}</Text>
-    <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 17, fontWeight: '600', color: DS.label }}>{value}</Text>
-  </View>;
-}
-
-function KV({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-    <Text style={{ fontSize: 14, color: DS.label2 }}>{label}</Text>
-    <Text style={{ fontSize: 16, fontWeight: '600', color: warn ? DS.warn : DS.label }}>{value}</Text>
-  </View>;
-}
-
-function ApprovedRow({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
-  return <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-    <Text style={{ fontSize: 14, color: DS.label2 }}>{label}</Text>
-    <Text style={{ fontSize: 20, fontWeight: '700', color: accent ? DS.accent : DS.label }}>{value}</Text>
-  </View>;
+  </Screen>;
 }

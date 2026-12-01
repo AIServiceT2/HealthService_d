@@ -1,17 +1,40 @@
 // 길드 가입 (시안 'GuildJoin'). 초대 코드(API-013) 또는 추천 길드([추가] API) 중 하나로 가입. 건너뛸 수 있다.
+// 가입·건너뛰기 뒤에는 시안대로 홈으로 가서 그 위에 출석 알림 팝업(AttendancePopup)을 띄운다.
+// 홈의 '길드 가입' 링크에서도 이 화면을 연다 (이미 로그인한 계정).
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { RecommendedGuild } from '../../src/api/account';
 import { HttpError } from '../../src/api/http';
 import { api } from '../../src/auth/session';
 import { useDraft } from '../../src/onboarding/draft';
 import { isInviteCode, normalizeInviteCode } from '../../src/onboarding/rules';
-import { Cta, DS, Page } from '../../src/design/kit';
-import { ErrorLine, InputField, QuietButton, StepHeading } from '../../src/onboarding/parts';
+import { BoxInput, ErrorLine, QuietLink } from '../../src/onboarding/design';
+import { BottomArea, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../src/ui/kit';
+
+// 추천 길드 카드. 고르면 2px 라임 테두리
+function GuildCard({ guild, selected, onPress }: { guild: RecommendedGuild; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio" accessibilityState={{ checked: selected }} accessibilityLabel={`${guild.name}, 길드원 ${guild.memberCount}명`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 14, backgroundColor: colors.surface,
+        borderWidth: selected ? 2 : 1, borderColor: selected ? colors.accent : colors.surface2, opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface2, flexShrink: 0 }} />
+      <View style={{ gap: 4, flexGrow: 1, flexShrink: 1 }}>
+        <Txt w={600} size={16}>{guild.name}</Txt>
+        <Txt size={13} color={colors.textSecondary}>길드원 {guild.memberCount}명</Txt>
+      </View>
+    </Pressable>
+  );
+}
 
 export default function Guild() {
   const router = useRouter();
+  const go = useGo();
   const { reset } = useDraft();
   const [code, setCode] = useState('');
   const [guilds, setGuilds] = useState<RecommendedGuild[] | null>(null);
@@ -26,7 +49,13 @@ export default function Guild() {
   }, []);
   useEffect(() => { void load(); }, [load]);
 
-  const finish = () => { reset(); router.dismissAll(); router.replace('/home'); };
+  // 가입 단계에서 모은 값은 지우고 홈으로 (뒤로가기로 가입 단계에 돌아오지 않게)
+  const finish = () => {
+    reset();
+    if (router.canDismiss()) router.dismissAll();
+    go('Home', undefined, { replace: true });
+    go('AttendancePopup');
+  };
   const usingCode = code.trim().length > 0;
   const codeError = usingCode && !isInviteCode(code) ? '초대 코드는 영문·숫자 6자예요.' : null;
 
@@ -44,49 +73,51 @@ export default function Guild() {
     }
   };
 
-  return <Page>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <StepHeading title="함께할 길드를 골라요" sub="애매한 기록은 길드장에게 확인을 요청할 수 있습니다." />
-        <InputField variant="box" label="초대 코드" value={code} onChangeText={(v) => { setCode(v); if (v) setSelected(null); }}
-          placeholder="길드장에게 받은 코드" autoCapitalize="characters" autoCorrect={false} maxLength={8} error={codeError} />
-        <Text style={styles.section}>추천 길드</Text>
-        <View style={{ gap: 10 }}>
-          {guilds === null && !loadError && <ActivityIndicator color={DS.accent} accessibilityLabel="추천 길드 불러오는 중" />}
-          {loadError && <View style={{ gap: 4 }}><ErrorLine>{loadError}</ErrorLine><QuietButton title="다시 불러오기" onPress={load} /></View>}
-          {guilds?.length === 0 && <Text style={styles.empty}>아직 추천할 길드가 없어요. 초대 코드로 가입하거나 나중에 할 수 있어요.</Text>}
-          {guilds?.map((g) => {
-            const on = selected === g.guildId;
-            return <Pressable key={g.guildId} accessibilityRole="radio" accessibilityState={{ checked: on }}
-              accessibilityLabel={`${g.name}, 길드원 ${g.memberCount}명`}
-              onPress={() => { setSelected(on ? null : g.guildId); setCode(''); }}
-              style={[styles.card, on && styles.cardOn]}>
-              <View style={styles.emblem} />
-              <View style={{ gap: 4, flex: 1 }}>
-                <Text style={styles.cardName}>{g.name}</Text>
-                <Text style={styles.cardSub}>길드원 {g.memberCount}명</Text>
+  return (
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Screen>
+        {/* 시안 프레임: padding 56 20, 세로 flex gap 24 */}
+        <View style={{ position: 'absolute', left: 20, right: 20, top: 56, gap: 24 }}>
+          <View style={{ gap: 8 }}>
+            <Txt accessibilityRole="header" face="display" size={24} style={{ lineHeight: 32 }}>함께할 길드를 골라요</Txt>
+            <Txt size={14} color={colors.textSecondary} lh={1.5}>길드원과 함께 운동하고 주간 보스를 공략합니다.</Txt>
+          </View>
+          <View style={{ gap: 8 }}>
+            <Txt size={13} color={colors.textSecondary}>초대 코드</Txt>
+            <BoxInput
+              accessibilityLabel="초대 코드" placeholder="길드장에게 받은 코드" value={code}
+              onChangeText={(v) => { setCode(v); if (v) setSelected(null); }}
+              autoCapitalize="characters" autoCorrect={false} maxLength={8} error={!!codeError}
+            />
+            <ErrorLine>{codeError}</ErrorLine>
+          </View>
+          <Txt size={13} color={colors.textSecondary}>추천 길드</Txt>
+          <View accessibilityRole="radiogroup" accessibilityLabel="추천 길드" style={{ gap: 10 }}>
+            {guilds === null && !loadError && <ActivityIndicator color={colors.accent} accessibilityLabel="추천 길드 불러오는 중" />}
+            {loadError && (
+              <View style={{ gap: 8, alignItems: 'center' }}>
+                <ErrorLine>{loadError}</ErrorLine>
+                <SecondaryButton label="다시 불러오기" onPress={load} />
               </View>
-            </Pressable>;
-          })}
+            )}
+            {guilds?.length === 0 && (
+              <Txt size={14} color={colors.textSecondary} lh={1.5}>아직 추천할 길드가 없어요. 초대 코드로 가입하거나 나중에 할 수 있어요.</Txt>
+            )}
+            {guilds?.map((g) => (
+              <GuildCard
+                key={g.guildId} guild={g} selected={selected === g.guildId}
+                onPress={() => { setSelected(selected === g.guildId ? null : g.guildId); setCode(''); }}
+              />
+            ))}
+          </View>
+          <ErrorLine>{error}</ErrorLine>
         </View>
-        <ErrorLine>{error}</ErrorLine>
-      </ScrollView>
-      <View style={styles.bottom}>
-        <Cta title="가입하고 시작" onPress={join} loading={busy} disabled={usingCode ? !!codeError : !selected} />
-        <QuietButton title="나중에 하겠습니다" onPress={finish} disabled={busy} />
-      </View>
-    </KeyboardAvoidingView>
-  </Page>;
-}
 
-const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 24 },
-  section: { fontSize: 13, color: DS.label2, marginBottom: -14 },
-  empty: { color: DS.label2, fontSize: 14, lineHeight: 21 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 14, borderWidth: 1, borderColor: DS.bg3, backgroundColor: DS.bg2 },
-  cardOn: { borderWidth: 2, borderColor: DS.accent, padding: 15 },
-  emblem: { width: 44, height: 44, borderRadius: 12, backgroundColor: DS.bg3 },
-  cardName: { fontSize: 16, fontWeight: '600', color: DS.label },
-  cardSub: { fontSize: 13, color: DS.label2 },
-  bottom: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 4 },
-});
+        <BottomArea style={{ bottom: 4 }}>
+          <PrimaryButton label="가입하고 시작" onPress={join} loading={busy} disabled={usingCode ? !!codeError : !selected} />
+          <QuietLink label="나중에 하겠습니다" underline onPress={finish} disabled={busy} />
+        </BottomArea>
+      </Screen>
+    </KeyboardAvoidingView>
+  );
+}
