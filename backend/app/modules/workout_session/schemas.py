@@ -187,6 +187,13 @@ class VoiceCueOut(_CamelModel):
     audio_url: str | None = None  # 녹음 전이면 null (노션 API-071)
 
 
+class VoiceOut(_CamelModel):
+    id: str
+    name: str
+
+
 class VoiceCuesResponse(_CamelModel):
     version: str
+    voice_id: str  # audioUrl이 가리키는 목소리
+    voices: list[VoiceOut]  # 고를 수 있는 목소리 5개 (선택은 폰에만 저장)
     cues: list[VoiceCueOut]

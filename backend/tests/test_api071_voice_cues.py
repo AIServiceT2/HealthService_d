@@ -82,27 +82,51 @@ def test_us01_api071_unknown_exercise_is_400(client):
     assert res.json()["code"] == "VALIDATION_FAILED"
 
 
-def test_us01_api071_recorded_file_fills_audio_url(client, tmp_path, monkeypatch):
-    # 녹음 파일을 멘트 코드 이름으로 넣으면 그 멘트만 audioUrl이 채워진다 (backend/static/voice/README.md)
-    (tmp_path / "SET_DONE.m4a").write_bytes(b"fake-audio")
-    (tmp_path / "COUNT_1.mp3").write_bytes(b"fake-audio")
+def test_us01_api071_lists_five_voices_and_defaults_to_first(client):
+    _, headers = new_player(client)
+
+    body = _cues(client, headers).json()
+
+    assert [v["id"] for v in body["voices"]] == ["voice1", "voice2", "voice3", "voice4", "voice5"]
+    assert all(v["name"] for v in body["voices"])
+    assert body["voiceId"] == "voice1"
+
+
+def test_us01_api071_unknown_voice_is_400(client):
+    _, headers = new_player(client)
+
+    res = _cues(client, headers, voiceId="voice9")
+
+    assert res.status_code == 400
+    assert res.json()["code"] == "VALIDATION_FAILED"
+
+
+def test_us01_api071_audio_url_follows_chosen_voice(client, tmp_path, monkeypatch):
+    # 목소리마다 폴더가 있고, 고른 목소리의 파일만 audioUrl에 나온다 (backend/static/voice/README.md)
+    (tmp_path / "voice2").mkdir()
+    (tmp_path / "voice2" / "SET_DONE.m4a").write_bytes(b"fake-audio")
+    (tmp_path / "voice2" / "COUNT_1.mp3").write_bytes(b"fake-audio")
+    (tmp_path / "voice3").mkdir()
+    (tmp_path / "voice3" / "COUNT_2.m4a").write_bytes(b"fake-audio")
     monkeypatch.setattr(voice_cues, "VOICE_DIR", tmp_path)
     _, headers = new_player(client)
 
-    by_code = {c["code"]: c for c in _cues(client, headers).json()["cues"]}
+    body = _cues(client, headers, voiceId="voice2").json()
+    by_code = {c["code"]: c for c in body["cues"]}
 
-    assert by_code["SET_DONE"]["audioUrl"].endswith("/static/voice/SET_DONE.m4a")
-    assert by_code["COUNT_1"]["audioUrl"].endswith("/static/voice/COUNT_1.mp3")
-    assert by_code["COUNT_2"]["audioUrl"] is None
+    assert body["voiceId"] == "voice2"
+    assert by_code["SET_DONE"]["audioUrl"].endswith("/static/voice/voice2/SET_DONE.m4a")
+    assert by_code["COUNT_1"]["audioUrl"].endswith("/static/voice/voice2/COUNT_1.mp3")
+    assert by_code["COUNT_2"]["audioUrl"] is None  # voice3에만 있는 파일은 나오지 않음
 
 
 def test_us01_api071_static_voice_file_is_served(client):
     # 실제 녹음 파일과 겹치지 않는 이름으로 잠깐 넣었다가 지운다
     name = f"__test_{uuid.uuid4().hex}.m4a"
-    path = voice_cues.VOICE_DIR / name
+    path = voice_cues.VOICE_DIR / "voice1" / name
     path.write_bytes(b"fake-audio")
     try:
-        res = client.get(f"/static/voice/{name}")
+        res = client.get(f"/static/voice/voice1/{name}")
     finally:
         path.unlink()
 
