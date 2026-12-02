@@ -16,10 +16,11 @@
 
 | 폴더 | 무엇이 있나 | 처음 볼 파일 |
 | --- | --- | --- |
-| `mobile/` | 앱 (React Native + Expo, TypeScript, expo-router). 화면은 `app/`, 공용 코드는 `src/`, 테스트는 `tests/` | `mobile/package.json` |
+| `mobile/` | 앱 (React Native + Expo, TypeScript, expo-router). 화면은 `app/`의 기능별 폴더(`(auth)`·`onboarding`·`home`·`guild`·`workout`·`submission`, 디자인 시스템 확인용 `dev/`), 공용 코드는 `src/`, 테스트는 `tests/` (2026-12-01 PR #194로 새 디자인 화면을 기능별로 합침) | `mobile/package.json` |
 | `backend/` | 서버 (FastAPI + SQLAlchemy). 기능별 폴더 `app/modules/<기능>/`에 `router.py`·`service.py`·`models.py`·`schemas.py`, 테스트는 `tests/` | `backend/app/main.py` |
 | `ai/` | AI 렙 판정 엔진 `rep_engine` + 내부 API(`service/`) + 개발 도구(`tools/`). 서버가 렙 수·확신도를 다시 계산할 때 부름 | [ai/README.md](ai/README.md) |
 | `docs/` | 요구사항·결정·설계 문서. 아래 [문서 지도](#문서-지도) 참고 | [docs/PRD.md](docs/PRD.md) |
+| `tools/voice-clone/` | 음성 안내 멘트(API-071) 파일을 만드는 목소리 복제 도구 (GPT-SoVITS, 개발 중 로컬 Mac에서 한 번만 돌림). 녹음 원본·학습 결과는 저장소에 올리지 않음 | [tools/voice-clone/README.md](tools/voice-clone/README.md) |
 | `frontend/design/` | 화면 시안 HTML (브라우저로 열어 봄, 팀 검토 전 제안) | `screens-draft.html` |
 | `logs/` | 개인 회고(`pre-GitHub아이디.md`), 매일 작업 기록(`daily/YYYY-MM-DD-이름.md`) | — |
 | `.github/` | 이슈·PR 양식, CI(`backend-ci.yml`, `ai-ci.yml`) | — |
@@ -98,7 +99,7 @@ docker compose up -d db-test
 cd backend
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python -m pytest -q        # 2026-11-24: 448 passed (경고 StarletteDeprecationWarning 1건은 알려진 것)
+.venv/bin/python -m pytest -q        # 2026-12-01: 450 passed (PR #187 CI. 경고 StarletteDeprecationWarning 1건은 알려진 것)
 cd ..
 
 # AI 엔진
@@ -111,12 +112,14 @@ cd ..
 # 앱
 cd mobile
 npm ci
-npm test              # 2026-11-23: 34 pass
+npm test              # 2026-11-23: 34 pass (2026-12-01 화면 개편(PR #194) 뒤에 다시 돌린 기록은 없음)
 npm run typecheck     # 오류 없음
 cd ..
 ```
 
-(출처: [CLAUDE.md](CLAUDE.md) '기술 스택' 테스트 명령, `logs/daily/2026-11-23-성민규.md`·`2026-11-24-강준석.md`, [ai/README.md](ai/README.md) '설치')
+(출처: [CLAUDE.md](CLAUDE.md) '기술 스택' 테스트 명령, `logs/daily/2026-11-23-성민규.md`·`2026-12-01-성민규.md`, [ai/README.md](ai/README.md) '설치')
+
+`docker compose up -d db-test`가 `project name must not be empty`로 실패하면 아래 [자주 막히는 곳](#자주-막히는-곳)을 봅니다.
 
 ### 3. 서버 띄우기 (backend)
 
@@ -166,6 +169,7 @@ AI_INTERNAL_TOKEN=<로컬용 값> .venv/bin/uvicorn service.app:app --port 8001
 | `column "user_id" of relation "workout_submission" does not exist`, `column "gender" of relation "app_user" does not exist` | 예전에 만든 DB에 옛 테이블이 남음. 마이그레이션 도구가 없고 `create_all`은 기존 테이블에 칼럼을 추가하지 않음 | 로컬 DB를 비움: `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` (개발 DB면 시드를 다시 실행) | `logs/daily/2026-11-23-손범수.md`, `2026-11-24-강준석.md` |
 | 로그인 400 | 로그인 요청에 `"provider":"EMAIL"`이 없음 | 요청 본문에 `provider` 추가 | `logs/daily/2026-11-23-손범수.md` |
 | 길드 채팅 WebSocket 404, 로그 `No supported WebSocket library detected` | `backend/requirements.txt`에 `websockets`가 없음 (테스트는 통과) | 공유 파일이라 테크리더에게 요청 | `logs/daily/2026-11-24-강준석.md` |
+| `project name must not be empty` (`docker compose up -d db-test`) | 저장소 폴더 이름이 한글이라 compose가 프로젝트 이름을 만들지 못하는 것으로 보임 [추정] | 이미 만든 컨테이너가 있으면 `docker start jeonunsi-db-test-1`로 켜기 (2026-12-01 강준석 성공). 처음이면 `docker compose -p jeonunsi up -d db-test`처럼 이름을 직접 주기 (`확인 필요`) | `logs/daily/2026-12-01-강준석.md` |
 | `fatal: not a git repository` | 저장소를 iCloud 동기화 폴더에 두어 `.git/HEAD`가 내려받기 전 상태가 됨 | iCloud 밖 폴더에 받기 | `logs/daily/2026-11-23-손범수.md` |
 | 테스트를 돌렸더니 개발 DB 시드가 사라짐 | (예전) 테스트가 개발 DB를 비움 | 지금은 `db-test`(55432)를 따로 씀. 테스트 전에 `docker compose up -d db-test` | [first-feature.md](docs/decisions/first-feature.md) 4절 |
 
@@ -183,7 +187,7 @@ AI_INTERNAL_TOKEN=<로컬용 값> .venv/bin/uvicorn service.app:app --port 8001
 | 문서 | 무엇을 알 수 있나 |
 | --- | --- |
 | [docs/PRD.md](docs/PRD.md) | 제품 요구사항 v1.0: 첫 데모 흐름, 기능 표, 완료 기준, 미정 표 |
-| [docs/requirements/backlog.md](docs/requirements/backlog.md) | 스토리 US-01~08, 인수 조건, 완료 표시와 근거 테스트 (인수 조건은 사람만 고침) |
+| [docs/requirements/backlog.md](docs/requirements/backlog.md) | 스토리 US-01~08, 인수 조건, 완료 표시와 근거 테스트 (2026-12-01 US-01·02·04·05 최종 확인. 인수 조건은 사람만 고침) |
 | [docs/requirements/user-flows.md](docs/requirements/user-flows.md) | 첫 데모 사용자 흐름 |
 | [docs/decisions/mvp-scope.md](docs/decisions/mvp-scope.md) | MVP 포함·제외와 이유, 제안서와 달라진 점 |
 | [docs/STACK.md](docs/STACK.md) | 기술 스택 결정·이유·검증 계획 (LLM 제공사·예산은 보류) |
@@ -235,7 +239,8 @@ AI_INTERNAL_TOKEN=<로컬용 값> .venv/bin/uvicorn service.app:app --port 8001
 | [ai/README.md](ai/README.md) | AI 엔진 설치·검사·내부 API·도구·데이터 수집 가이드 |
 | [ai/docs/DECISIONS.md](ai/docs/DECISIONS.md) | 엔진 구현 결정·가정·팀 합의 필요 항목 (D-xx) |
 | [ai/test_vectors/README.md](ai/test_vectors/README.md) | 앱 구현과 엔진 결과를 맞추는 테스트 벡터 |
-| [backend/static/voice/README.md](backend/static/voice/README.md) | 운동 중 음성 안내 파일 |
+| [backend/static/voice/README.md](backend/static/voice/README.md) | 운동 중 음성 안내 녹음 파일: 목소리 5개(`voice1`~`voice5`) 폴더와 파일 이름 규칙 (API-071) |
+| [tools/voice-clone/README.md](tools/voice-clone/README.md) | 목소리 복제로 음성 안내 멘트를 만드는 순서 (녹음 → 설치 → 학습 → 생성) |
 
 ---
 
