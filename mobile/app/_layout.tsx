@@ -30,6 +30,8 @@ export default function Layout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         <Stack.Screen name="workout/camera" options={{ gestureEnabled: false }} />
         <Stack.Screen name="submission/[id]/replay" options={{ animation: 'fade' }} />
+        {/* 운동 검색: 홈 검색창에서 이어지는 화면이라 옆으로 밀지 않고 겹쳐 바꾼다 */}
+        <Stack.Screen name="home/search" options={{ animation: 'fade' }} />
         {/* 사이드 메뉴: 홈 위에 투명하게 띄우고, 밀려나는 움직임은 화면 안에서 직접 그린다 */}
         <Stack.Screen name="home/menu" options={{ ...MODAL, animation: 'none' }} />
         {/* 팝업 화면들: 아래 화면 위에 어둡게 겹친다 */}
