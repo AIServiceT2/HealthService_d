@@ -1,7 +1,8 @@
 """음성 안내 멘트 목록 (노션 API-071, 기능명세 JN-039).
 
 노션 ERD는 VOICE_CUE 테이블이지만, 값을 바꾸는 API가 없어 catalog.py처럼 코드 상수로 둔다 [제안·팀 확인 필요].
-녹음 파일은 backend/static/voice/<멘트 코드>.m4a(또는 .mp3)로 넣으면 서버가 /static/voice/로 내려 주고,
+목소리는 5개이고 대본(멘트 코드·문구)은 모두 같다. 사용자가 고른 목소리는 폰에만 저장한다 (2026-11-24 팀 결정).
+녹음 파일은 backend/static/voice/<목소리 id>/<멘트 코드>.m4a(또는 .mp3)로 넣으면 서버가 /static/voice/로 내려 주고,
 API-071의 audioUrl이 그 주소로 채워진다. 파일을 넣고 서버만 다시 배포하면 된다 (앱은 다시 빌드하지 않음).
 
 미정 (노션 JN-039 '미정 사항'):
@@ -18,6 +19,19 @@ STATIC_DIR = Path(__file__).resolve().parents[3] / "static"
 VOICE_DIR = STATIC_DIR / "voice"
 # 같은 코드에 여러 개가 있으면 앞의 확장자를 쓴다. 파일 형식은 팀 확인 필요
 AUDIO_EXTENSIONS = (".m4a", ".mp3")
+
+
+
+@dataclass(frozen=True)
+class Voice:
+    id: str  # 폴더 이름과 같음
+    name: str  # 앱에 보여 줄 이름
+
+
+# 목소리 5개. id·표시 이름은 [가안] (팀이 정하면 바꿈). 첫 번째가 기본 목소리
+VOICES: tuple[Voice, ...] = tuple(Voice(f"voice{i}", f"목소리 {i}") for i in range(1, 6))
+VOICES_BY_ID: dict[str, Voice] = {v.id: v for v in VOICES}
+DEFAULT_VOICE_ID = VOICES[0].id
 
 # 멘트가 바뀌면 올린다. 앱은 이 값이 바뀌었을 때만 다시 받는다 (노션 API-071). 값은 노션 예시를 따름
 VOICE_CUE_VERSION = "2026.11-1"
@@ -66,10 +80,9 @@ def cues_for(exercise_code: str | None) -> list[VoiceCue]:
     return [c for c in VOICE_CUES if c.exercise_code is None or c.exercise_code == exercise_code]
 
 
-def audio_file_for(code: str, voice_dir: Path | None = None) -> str | None:
-    """멘트 코드에 맞는 녹음 파일 이름. 녹음 전이면 None."""
-    folder = voice_dir if voice_dir is not None else VOICE_DIR
+def audio_path_for(voice_id: str, code: str) -> str | None:
+    """그 목소리의 멘트 녹음 파일 경로(VOICE_DIR 기준, 예: 'voice2/COUNT_1.m4a'). 녹음 전이면 None."""
     for ext in AUDIO_EXTENSIONS:
-        if (folder / f"{code}{ext}").is_file():
-            return f"{code}{ext}"
+        if (VOICE_DIR / voice_id / f"{code}{ext}").is_file():
+            return f"{voice_id}/{code}{ext}"
     return None

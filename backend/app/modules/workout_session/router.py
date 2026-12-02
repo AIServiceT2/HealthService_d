@@ -44,6 +44,7 @@ from app.modules.workout_session.schemas import (
     StartSessionResponse,
     VoiceCueOut,
     VoiceCuesResponse,
+    VoiceOut,
 )
 
 # 입력 오류는 전역 처리기가 422가 아니라 400 VALIDATION_FAILED로 돌려준다 (API-021 LIVENESS_FAILED만 422).
@@ -276,7 +277,9 @@ def api_027(
     description=(
         "권한: PLAYER. 운동 시작 전에 불러 녹음 파일을 미리 받아 둔다 (운동 중에는 서버를 부르지 않음). "
         "exerciseCode가 없으면 공통 멘트만, 있으면 공통 + 그 운동 멘트. "
-        "audioUrl은 backend/static/voice/<code>.m4a(.mp3)가 있으면 /static/voice/ 주소, 녹음 전이면 null. "
+        "voiceId(voice1~voice5, 없으면 voice1)의 녹음 주소를 audioUrl에 넣는다. "
+        "backend/static/voice/<voiceId>/<code>.m4a(.mp3)가 있으면 /static/voice/ 주소, 녹음 전이면 null. "
+        "고른 목소리는 폰에만 저장한다. "
         "카운트 최대 횟수(30)·멘트 문구는 [가안] (노션 JN-039 미정)"
     ),
     response_model=VoiceCuesResponse,
@@ -284,12 +287,17 @@ def api_027(
 def api_071(
     request: Request,
     exercise_code: str | None = Query(default=None, alias="exerciseCode"),
+    voice_id: str = Query(default=voice_cues.DEFAULT_VOICE_ID, alias="voiceId"),
     _: User = Depends(get_current_user),
 ) -> VoiceCuesResponse:
     if exercise_code is not None and exercise_code not in EXERCISES:
         raise AppError(400, "VALIDATION_FAILED", "모르는 운동 종류입니다.", {"reason": "UNKNOWN_EXERCISE"})
+    if voice_id not in voice_cues.VOICES_BY_ID:
+        raise AppError(400, "VALIDATION_FAILED", "모르는 목소리입니다.", {"reason": "UNKNOWN_VOICE"})
     return VoiceCuesResponse(
         version=VOICE_CUE_VERSION,
+        voice_id=voice_id,
+        voices=[VoiceOut(id=v.id, name=v.name) for v in voice_cues.VOICES],
         cues=[
             VoiceCueOut(
                 code=c.code,
@@ -298,16 +306,16 @@ def api_071(
                 number=c.number,
                 reason_code=c.reason_code,
                 text=c.text,
-                audio_url=_audio_url(request, c.code),
+                audio_url=_audio_url(request, voice_id, c.code),
             )
             for c in voice_cues.cues_for(exercise_code)
         ],
     )
 
 
-def _audio_url(request: Request, code: str) -> str | None:
-    """backend/static/voice/에 녹음 파일이 있으면 그 주소, 없으면 None (녹음 전)."""
-    file_name = voice_cues.audio_file_for(code)
-    if file_name is None:
+def _audio_url(request: Request, voice_id: str, code: str) -> str | None:
+    """backend/static/voice/<voice_id>/에 녹음 파일이 있으면 그 주소, 없으면 None (녹음 전)."""
+    path = voice_cues.audio_path_for(voice_id, code)
+    if path is None:
         return None
-    return str(request.url_for("static", path=f"voice/{file_name}"))
+    return str(request.url_for("static", path=f"voice/{path}"))
