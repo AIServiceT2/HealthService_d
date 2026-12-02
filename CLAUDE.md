@@ -16,7 +16,7 @@
 > `@문서경로` 줄은 코드 블록이나 백틱 밖에 씁니다. 가져온 문서도 컨텍스트를 차지하니 꼭 필요한 것만 둡니다.
 
 - 기술 스택: @docs/STACK.md
-- 무엇을, 왜 만드는지: @docs/PRD.md
+- 무엇을, 왜 만드는지: @docs/prd-review.md
 - 스토리와 인수 조건: @docs/requirements/backlog.md
 - MVP 포함·제외: @docs/decisions/mvp-scope.md
 - 코딩 스타일: @docs/CODE-STYLE.md
