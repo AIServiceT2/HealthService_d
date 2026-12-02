@@ -1,119 +1,142 @@
 // 운동 선택 (시안 'WorkoutSelectCard'). F-02·F-10 / US-01
-// 운동 목록(API-018). MVP 운동은 스쿼트 1종이라 나머지 카드는 잠금·'준비 중'으로 보여 주고 고를 수 없다 (mvp-scope.md 제외 표).
-// 다음: 튜토리얼(/workout/tutorial) → 목표 설정(/workout/goal) → 카메라(/workout/camera)
+// 운동 목록(API-018). MVP 운동은 스쿼트 1종이라 나머지 카드는 잠금으로 보여 주고 고를 수 없다 (mvp-scope.md 제외 표).
+// 다음: 튜토리얼 → 목표 설정 → 카메라 동의 → 촬영 안내 → 카메라
 import { useMemo, useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { game } from '../../src/auth/session';
-import { BottomBar, Cta, DS, ErrorState, Header, Icon, Loading, Page, T } from '../../src/design/kit';
 import { useLoad } from '../../src/game/useLoad';
+import { BackButton, ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+
+const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
+const BARS = 'M20 4a1 1 0 0 1 1 1v14a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v11a1 1 0 1 1-2 0V8a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0v-8a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1';
 
 type Group = 'LOWER' | 'UPPER' | 'CORE';
-type Card = { key: string; name: string; part: string | null; code: string | null };
+type Card = { key: string; name: string; img: keyof typeof IMG; part: string; code: string | null };
 
 const TABS: { id: Group; label: string }[] = [
   { id: 'LOWER', label: '하체 운동' }, { id: 'UPPER', label: '상체 운동' }, { id: 'CORE', label: '코어 운동' },
 ];
 const CARD_W = 216;
 const GAP = 18;
+const START: Record<Group, number> = { LOWER: 1, UPPER: 0, CORE: 0 };
 
-export default function WorkoutSelect() {
-  const router = useRouter();
+export default function WorkoutSelectCard() {
   const { width } = useWindowDimensions();
   const [group, setGroup] = useState<Group>('LOWER');
-  const [index, setIndex] = useState(1);
+  const [index, setIndex] = useState(START.LOWER);
   const scroller = useRef<ScrollViewInstance>(null);
   const { data, error, loading, reload } = useLoad(() => game.exercises(), []);
 
   const squat = data?.items.find((e) => e.code === 'SQUAT') ?? null;
-  // 잠금 카드는 이름만 보여 준다. 난이도·목표 값은 정해지지 않아 넣지 않는다.
+  // 잠금 카드는 이름·부위만 실제 값. 난이도·목표 값은 정해지지 않아 시안 자리 표시 그대로 둔다.
   const cards = useMemo<Card[]>(() => ({
     LOWER: [
-      { key: 'lunge', name: '런지', part: '허벅지', code: null },
-      { key: 'squat', name: '스쿼트', part: '허벅지 앞', code: squat ? squat.code : null },
-      { key: 'rope', name: '줄넘기', part: '종아리', code: null },
+      { key: 'lunge', name: '런지', img: 'legs_back_v2', part: '단련 부위 · 허벅지', code: null },
+      { key: 'squat', name: '스쿼트', img: 'legs_front_v2', part: '단련 부위 · 허벅지 앞', code: squat ? squat.code : null },
+      { key: 'rope', name: '줄넘기', img: 'calves_back', part: '단련 부위 · 종아리', code: null },
     ],
-    UPPER: [{ key: 'pushup', name: '푸시업', part: null, code: null }],
-    CORE: [{ key: 'plank', name: '플랭크', part: null, code: null }],
-  }[group]), [group, squat]);
+    UPPER: [{ key: 'pushup', name: '푸시업', img: 'g_upper', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
+    CORE: [{ key: 'plank', name: '플랭크', img: 'g_core', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
+  } as Record<Group, Card[]>)[group], [group, squat]);
 
-  const side = Math.max(16, (width - CARD_W) / 2);
+  // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75)
+  const side = Math.max(16, (width - CARD_W) / 2 - 12);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / (CARD_W + GAP)))));
   };
-  const pickTab = (g: Group) => {
-    setGroup(g);
-    const start = g === 'LOWER' ? 1 : 0;
-    setIndex(start);
-  };
+  const pickTab = (g: Group) => { setGroup(g); setIndex(START[g]); };
+  const tabLabel = TABS.find((t) => t.id === group)?.label ?? '';
 
-  if (!data && loading) return <Page><Header /><Loading label="운동 목록을 불러오는 중" /></Page>;
-  if (!data) return <Page><Header /><ErrorState message={error ?? '운동 목록을 불러오지 못했어요'} onRetry={reload} /></Page>;
+  if (!data) {
+    return (
+      <Screen>
+        <BackButton fallback="Home" />
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 104, bottom: 0 }}>
+          {loading ? <Loading label="운동 목록을 불러오는 중" /> : <ErrorState message={error ?? '운동 목록을 불러오지 못했어요'} onRetry={reload} />}
+        </View>
+      </Screen>
+    );
+  }
 
-  const next = () => {
-    if (!squat) return;
-    router.push({ pathname: '/workout/tutorial', params: { exerciseCode: squat.code } });
-  };
+  return (
+    <Screen>
+      <BackButton fallback="Home" />
 
-  return <Page>
-    <Header />
-    <View accessibilityRole="tablist" style={{ height: 68, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center',
-      paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: DS.bg2 }}>
-      {TABS.map((t) => {
-        const on = t.id === group;
-        return <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => pickTab(t.id)}
-          style={{ minHeight: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <Text style={{ fontSize: 16, fontWeight: on ? '700' : '500', color: on ? DS.label : DS.gray }}>{t.label}</Text>
-          <View style={{ width: on ? 60 : 28, height: 3, borderRadius: 999, backgroundColor: on ? DS.accent : 'transparent' }} />
-        </Pressable>;
-      })}
-    </View>
+      {/* 운동 분야 탭 */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 104, height: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.surface, backgroundColor: colors.bg, shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6, zIndex: 1 }}>
+        <View accessibilityRole="tablist" accessibilityLabel="운동 분야" style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-around' }}>
+          {TABS.map((t) => {
+            const on = t.id === group;
+            return (
+              <Tap key={t.id} label={t.label} onPress={() => pickTab(t.id)} style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <View accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 6 }}>
+                  <Txt w={on ? 700 : 500} size={16} color={on ? colors.text : colors.textTertiary}>{t.label}</Txt>
+                  <View style={{ width: on ? 60 : 28, height: 3, borderRadius: 999, backgroundColor: on ? colors.accent : 'transparent' }} />
+                </View>
+              </Tap>
+            );
+          })}
+        </View>
+      </View>
 
-    <View style={{ marginHorizontal: 32, marginTop: 20, height: 44, borderRadius: 12, backgroundColor: DS.bg2, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 13, fontWeight: '700', color: DS.label }}>한 번에 하나만 선택할 수 있습니다</Text>
-    </View>
+      {/* 안내 */}
+      <View style={{ position: 'absolute', left: 32, right: 32, top: 192, height: 44, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt w={700} size={13}>한 번에 하나만 선택할 수 있습니다</Txt>
+      </View>
 
-    <ScrollView ref={scroller} key={group} horizontal showsHorizontalScrollIndicator={false} snapToInterval={CARD_W + GAP} decelerationRate="fast"
-      onLayout={() => scroller.current?.scrollTo({ x: (group === 'LOWER' ? 1 : 0) * (CARD_W + GAP), animated: false })} onMomentumScrollEnd={onScroll}
-      contentContainerStyle={{ paddingHorizontal: side, gap: GAP, alignItems: 'center' }} style={{ flexGrow: 0, marginTop: 32 }}>
-      {cards.map((c) => <ExerciseCard key={c.key} card={c} selected={c.code != null} />)}
-    </ScrollView>
+      {/* 운동 카드 줄 (가로로 넘김) */}
+      <ScrollView
+        ref={scroller} key={group} horizontal showsHorizontalScrollIndicator={false}
+        snapToInterval={CARD_W + GAP} decelerationRate="fast"
+        onLayout={() => scroller.current?.scrollTo({ x: START[group] * (CARD_W + GAP), animated: false })}
+        onMomentumScrollEnd={onScroll}
+        contentContainerStyle={{ paddingHorizontal: side, gap: GAP }}
+        style={{ position: 'absolute', left: 0, right: 0, top: 268, height: 404 }}
+      >
+        {cards.map((c) => <ExerciseCard key={c.key} card={c} />)}
+      </ScrollView>
 
-    <View accessibilityLabel={`${TABS.find((t) => t.id === group)?.label} ${cards.length}개 중 ${index + 1}번째`}
-      style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 20 }}>
-      {cards.map((c, i) => <View key={c.key} style={{ width: i === index ? 22 : 8, height: 8, borderRadius: 999, backgroundColor: i === index ? DS.accent : '#48484A' }} />)}
-    </View>
+      {/* 페이지 점 */}
+      <View accessibilityLabel={`${tabLabel} ${cards.length}개 중 ${index + 1}번째`} style={{ position: 'absolute', left: 0, right: 0, top: 692, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+        {cards.map((c, i) => (
+          <View key={c.key} style={{ width: i === index ? 22 : 8, height: 8, borderRadius: 999, backgroundColor: i === index ? colors.accent : colors.borderStrong }} />
+        ))}
+      </View>
 
-    <View style={{ flex: 1 }} />
-    <BottomBar>
-      <Cta title="튜토리얼로 넘어가기" disabled={!squat} onPress={next} />
-    </BottomBar>
-  </Page>;
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
+        <PrimaryButton
+          label="튜토리얼로 넘어가기" to="Tutorial" params={squat ? { exerciseCode: squat.code } : undefined}
+          disabled={!squat} style={{ alignSelf: 'center' }}
+        />
+      </View>
+    </Screen>
+  );
 }
 
-function ExerciseCard({ card, selected }: { card: Card; selected: boolean }) {
-  const locked = card.code == null;
-  return <View accessible accessibilityLabel={locked ? `${card.name}, 준비 중` : `${card.name}, 선택됨`}
-    accessibilityState={{ selected, disabled: locked }}
-    style={{ width: CARD_W, height: 404, borderRadius: 26, borderWidth: 2, borderColor: selected ? DS.accent : '#48484A',
-      overflow: 'hidden', backgroundColor: '#F7F7F7', opacity: locked ? 0.6 : 1 }}>
-    <View style={{ height: 248, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14 }}>
-      <Image source={locked ? require('../../assets/onboarding/avatar-skirt.png') : require('../../assets/onboarding/avatar-pants.png')}
-        style={{ width: 150, height: 200 }} resizeMode="contain" />
-    </View>
-    <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: locked ? '#D1D1D6' : DS.accent }}>
-      <Icon name={locked ? 'lock' : 'check'} size={locked ? 14 : 15} color={locked ? '#3A3A3C' : DS.onAccent} />
-    </View>
-    <View style={{ flex: 1, marginTop: -14, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: DS.bg,
-      paddingTop: 16, paddingHorizontal: 12, paddingBottom: 14, alignItems: 'center', gap: 8 }}>
-      <Text style={[T.display, { fontSize: 17 }]}>{card.name}</Text>
-      {locked
-        ? <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: DS.bg3, justifyContent: 'center' }}>
-          <Text style={{ fontSize: 13, color: DS.label }}>준비 중</Text>
+function ExerciseCard({ card }: { card: Card }) {
+  const on = card.code != null;
+  return (
+    <View
+      accessible accessibilityLabel={on ? `${card.name}, 선택됨` : `${card.name}, 준비 중`} accessibilityState={{ selected: on, disabled: !on }}
+      style={{ width: CARD_W, height: 404, borderRadius: 26, borderWidth: 2, borderColor: on ? colors.accent : colors.borderStrong, overflow: 'hidden', backgroundColor: '#000000', opacity: on ? 1 : 0.6 }}
+    >
+      <View style={{ height: 248, alignItems: 'center', justifyContent: 'center', paddingBottom: 10 }}>
+        <Img src={card.img} style={{ height: 220, width: 120 }} />
+      </View>
+      <View style={{ flexGrow: 1, marginTop: -14, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#000000', paddingTop: 16, paddingHorizontal: 12, paddingBottom: 14, alignItems: 'center', gap: 8 }}>
+        <Txt face="display" size={17} align="center">{card.name}</Txt>
+        {/* 난이도 칩 TODO: 값 미정 */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface2 }}>
+          <Icon d={BARS} size={14} color={colors.accent} />
+          <Txt size={13}>난이도 [미정]</Txt>
         </View>
-        : <Text style={{ fontSize: 13, color: DS.label }}>30회 / 1세트</Text>}
-      {card.part ? <Text style={{ fontSize: 13, color: DS.label }}>단련 부위 · {card.part}</Text> : null}
+        {/* 스쿼트 기본 목표는 30회 × 1세트 (user-flows 1단계). 잠금 카드는 값 미정 TODO: 값 미정 */}
+        <Txt size={13} align="center">{on ? '30회 / 1세트' : '[횟수] / [세트]'}</Txt>
+        <Txt size={13} align="center">{card.part}</Txt>
+      </View>
+      <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, backgroundColor: on ? colors.accent : '#D1D1D6', alignItems: 'center', justifyContent: 'center' }}>
+        {on ? <Icon d={ICON.check} size={15} color="#000000" /> : <Icon d={LOCK} size={14} color="#3A3A3C" />}
+      </View>
     </View>
-  </View>;
+  );
 }

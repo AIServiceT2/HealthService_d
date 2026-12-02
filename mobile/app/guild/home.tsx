@@ -1,0 +1,40 @@
+// 길드 홈 (시안 'GuildHome', 가입 후 내 길드). API-005·010·046.
+// 2026-11-24 팀 결정으로 사람 확인 기능이 빠져 '확인 요청 목록' 들어가기를 '길드 채팅'으로 바꿨다.
+// 친구 초대는 초대 코드를 만들 수 있는 길드장에게만 보인다 (API-012 GUILD_LEADER).
+import { View } from 'react-native';
+import { BackButton, EmptyState, ErrorState, Loading, PrimaryButton, Screen, useGo } from '../../src/ui/kit';
+import { GuildHomeBody } from '../../src/guild/design';
+import { useMyGuild } from '../../src/guild/useMyGuild';
+
+export default function GuildHome() {
+  const go = useGo();
+  const { data, error, loading, reload } = useMyGuild();
+
+  if (!data || !data.guild) {
+    return (
+      <Screen>
+        <BackButton />
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
+          {!data
+            ? (loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} onRetry={reload} />)
+            : <EmptyState message={'아직 가입한 길드가 없어요.\n길드를 만들어 친구와 주간 보스를 공략해 보세요.'}
+              action={<PrimaryButton label="길드 만들기" to="GuildCreate" style={{ marginTop: 8 }} />} />}
+        </View>
+      </Screen>
+    );
+  }
+
+  const { me, guild, boss } = data;
+  const isLeader = me.id === guild.leader.userId;
+  return (
+    <Screen>
+      <GuildHomeBody
+        name={guild.name}
+        memberCount={guild.memberCount}
+        boss={boss}
+        onInvite={isLeader ? () => go('GuildInvite', { id: guild.id, name: guild.name }) : undefined}
+        onChat={() => go('GuildChat')}
+      />
+    </Screen>
+  );
+}

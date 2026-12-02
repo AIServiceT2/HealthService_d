@@ -1,19 +1,25 @@
 // 시작 화면 (시안 'Start'). 저장된 로그인이 살아 있으면 바로 홈(또는 캐릭터 만들기)으로 보낸다.
-// 시안의 '시작하기'는 소개 화면(Intro1)으로 가지만 소개 화면은 MVP 밖이라 바로 생년월일 단계로 간다.
+// 시작하기 → 소개 1(Intro1), 로그인 → 로그인 화면(SignIn).
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
-import Svg, { G, Path } from 'react-native-svg';
+import { ActivityIndicator, View } from 'react-native';
+import Svg, { Circle, G, Line, Path } from 'react-native-svg';
 import { api, tokenStore } from '../src/auth/session';
 import { HttpError } from '../src/api/http';
-import { DS, Page } from '../src/design/kit';
-import { BodyHero, FadeToBlack } from '../src/onboarding/ui';
-import { QuietButton, StepDots } from '../src/onboarding/parts';
+import { Gradient, Img, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../src/ui/kit';
 
-const ARROW = 'm14.707 5.636 5.657 5.657a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 0 1-1.414-1.414l3.95-3.95H4a1 1 0 1 1 0-2h13.243l-3.95-3.95a1 1 0 1 1 1.414-1.414Z';
+// 관절선 (시안 svg, viewBox 30 110 540 865)
+const BONES: [number, number, number, number][] = [
+  [300, 262, 215, 295], [300, 262, 385, 295], [215, 295, 150, 420], [150, 420, 85, 560], [385, 295, 450, 420],
+  [450, 420, 515, 560], [215, 295, 255, 525], [385, 295, 345, 525], [255, 525, 345, 525], [255, 525, 240, 730],
+  [240, 730, 238, 915], [345, 525, 360, 730], [360, 730, 362, 915],
+];
+const JOINTS: [number, number][] = [
+  [300, 262], [215, 295], [385, 295], [150, 420], [450, 420], [85, 560], [515, 560],
+  [255, 525], [345, 525], [240, 730], [360, 730], [238, 915], [362, 915],
+];
 
 export default function Start() {
-  const router = useRouter();
+  const go = useGo();
   const [checking, setChecking] = useState(true);
 
   useEffect(() => {
@@ -23,7 +29,8 @@ export default function Start() {
         if (await tokenStore.get()) {
           const me = await api.me();
           if (!alive) return;
-          router.replace(me.hasCharacter ? '/home' : { pathname: '/onboarding/avatar', params: { existing: '1' } });
+          if (me.hasCharacter) go('Home', undefined, { replace: true });
+          else go('CharacterCreate', { existing: '1' }, { replace: true });
           return;
         }
       } catch (error) {
@@ -33,52 +40,76 @@ export default function Start() {
       if (alive) setChecking(false);
     })();
     return () => { alive = false; };
-  }, [router]);
+    // 처음 한 번만 확인한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  return <Page>
-    <Svg width={390} height={420} style={styles.lines} pointerEvents="none">
-      <G stroke="#2E2E2E" strokeWidth={1} fill="none">
-        <Path d="M-20 40 C 80 120, 140 20, 220 110 S 360 60, 420 150" />
-        <Path d="M-10 160 C 60 90, 150 200, 240 130 S 330 230, 410 180" />
-        <Path d="M40 -10 C 70 80, 20 160, 90 240" />
-        <Path d="M330 -10 C 300 90, 370 170, 310 260" />
-      </G>
-    </Svg>
-    <View style={styles.top}><StepDots count={3} active={0} /></View>
-    <View style={styles.heading}>
-      <Text style={styles.kicker}>전지적 운동 시점</Text>
-      <Text accessibilityRole="header" style={styles.h1}>운동한 만큼{'\n'}<Text style={{ color: DS.accent }}>캐릭터가 싸운다</Text></Text>
-    </View>
-    <View style={styles.hero}>
-      <BodyHero width={300} height={481} feet label="카메라가 관절 위치를 인식해 몸 위에 관절선을 그린 모습. 얼굴은 인식하지 않음" />
-      <FadeToBlack top={360} height={160} />
-    </View>
-    <View style={styles.bottom}>
-      {checking
-        ? <ActivityIndicator color={DS.accent} accessibilityLabel="로그인 상태 확인 중" style={{ height: 60 }} />
-        : <>
-          <Pressable accessibilityRole="button" accessibilityLabel="시작하기" onPress={() => router.push('/onboarding/birth')} style={styles.start}>
-            <Text style={styles.startText}>시작하기</Text>
-            <View style={styles.arrow}>
-              <Svg width={18} height={18} viewBox="0 0 24 24" fill="none"><Path fill={DS.accent} fillRule="evenodd" d={ARROW} /></Svg>
-            </View>
-          </Pressable>
-          {/* 시안 시작 화면에는 없지만 기존 계정으로 들어갈 길이 필요해 남겨 둔다 [팀 확인 필요] */}
-          <QuietButton title="이미 계정이 있습니다" onPress={() => router.push('/login')} />
-        </>}
-    </View>
-  </Page>;
+  return (
+    <Screen>
+      {/* 배경 곡선 */}
+      <Svg width={390} height={420} viewBox="0 0 390 420" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+        <G stroke="#2E2E2E" strokeWidth={1} fill="none">
+          <Path d="M-20 40 C 80 120, 140 20, 220 110 S 360 60, 420 150" />
+          <Path d="M-10 160 C 60 90, 150 200, 240 130 S 330 230, 410 180" />
+          <Path d="M40 -10 C 70 80, 20 160, 90 240" />
+          <Path d="M330 -10 C 300 90, 370 170, 310 260" />
+        </G>
+      </Svg>
+
+      {/* 페이지 점 */}
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 28, top: 56, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <View style={{ width: 18, height: 3, borderRadius: 999, backgroundColor: colors.accent }} />
+        <View style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: '#F7F7F7' }} />
+        <View style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: '#F7F7F7' }} />
+      </View>
+
+      {/* 제목 */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 84, alignItems: 'center', gap: 2 }}>
+        <Txt w={600} size={14} ls={2} color="#CCCCCC" align="center">전지적 운동 시점</Txt>
+        <Txt accessibilityRole="header" face="display" size={30} lh={1.25} ls={-0.5} color="#F7F7F7" align="center" style={{ marginTop: 6 }}>
+          운동한 만큼{'\n'}<Txt face="display" size={30} color={colors.accent}>캐릭터가 싸운다</Txt>
+        </Txt>
+      </View>
+
+      {/* 몸 그림 + 관절선 */}
+      <Img src="start_body_3d" style={{ position: 'absolute', left: 45, top: 200, width: 300, height: 481 }} />
+      <Svg
+        width={300} height={481} viewBox="30 110 540 865" style={{ position: 'absolute', left: 45, top: 200 }}
+        accessibilityLabel="카메라가 관절 위치를 인식해 몸 위에 관절선을 그린 모습. 얼굴은 인식하지 않음"
+      >
+        <G stroke={colors.accent} strokeWidth={4} strokeLinecap="round" fill="none">
+          {BONES.map(([x1, y1, x2, y2], i) => <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
+        </G>
+        <G fill={colors.accent} opacity={0.25}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={16} />)}</G>
+        <G fill={colors.accent}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={7} />)}</G>
+      </Svg>
+
+      {/* 아래쪽 어둡게 */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 560, height: 160 }}>
+        <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
+      </View>
+
+      {/* 버튼 (로그인 상태를 확인하는 동안은 돌림표) */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+        {checking ? (
+          <ActivityIndicator color={colors.accent} accessibilityLabel="로그인 상태 확인 중" />
+        ) : (
+          <>
+            <PrimaryButton label="시작하기" to="Intro1" arrow />
+            <Txt size={13} color={colors.textTertiary}>또는</Txt>
+            <Tap to="SignIn" label="로그인" style={{ height: 44, justifyContent: 'center' }}>
+              <Txt w={600} size={15}>로그인</Txt>
+            </Tap>
+          </>
+        )}
+      </View>
+
+      {/* [개발용] 화면 목록. 개발 빌드에서만 보이고 시연 APK(release)에는 나오지 않는다 */}
+      {__DEV__ && !checking && (
+        <Tap to="DevIndex" label="화면 목록 (개발용)" style={{ position: 'absolute', left: 0, right: 0, bottom: 12, height: 28, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt size={12} color={colors.textTertiary}>화면 목록 (개발용)</Txt>
+        </Tap>
+      )}
+    </Screen>
+  );
 }
-
-const styles = StyleSheet.create({
-  lines: { position: 'absolute', left: 0, top: 0 },
-  top: { paddingHorizontal: 28, paddingTop: 12 },
-  heading: { alignItems: 'center', marginTop: 24, gap: 2 },
-  kicker: { fontSize: 14, fontWeight: '600', letterSpacing: 2, color: '#CCCCCC' },
-  h1: { marginTop: 6, fontSize: 30, lineHeight: 38, fontWeight: '800', letterSpacing: -0.5, color: '#F7F7F7', textAlign: 'center' },
-  hero: { flex: 1, alignItems: 'center', marginTop: 16 },
-  bottom: { paddingHorizontal: 24, paddingBottom: 16, gap: 4 },
-  start: { height: 60, borderRadius: 999, backgroundColor: DS.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 28, paddingRight: 10 },
-  startText: { color: DS.onAccent, fontSize: 17, fontWeight: '800' },
-  arrow: { width: 40, height: 40, borderRadius: 999, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center' },
-});

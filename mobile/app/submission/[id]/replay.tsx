@@ -1,19 +1,35 @@
 // 전투 리플레이 (시안 'Replay'). F-06 / US-05
 // API-048. 콤보 수 = 결과 카드 타격 수, 최대 30초, 건너뛰기 가능. 모션 감소 설정이면 결과 카드로 바로 이동 (DESIGN.md 6절)
-// 공략 대상 이름·남은 체력 %는 리플레이 응답에 없어 넣지 않는다.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { AccessibilityInfo, Animated, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { game } from '../../../src/auth/session';
-import { BottomBar, Cta, DS, ErrorState, Loading, Page, ProgressBar, T } from '../../../src/design/kit';
+import { ErrorState, Img, Loading, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../../src/ui/kit';
+import { BottomStack, Col } from '../../../src/submission/design';
 import { REPLAY_MAX_SECONDS, scheduleHits } from '../../../src/game/rules';
 import { useLoad } from '../../../src/game/useLoad';
 
+// 시안 filter: drop-shadow(0 0 14px rgba(185,253,80,0.28)) — 그림 윤곽을 따라 번지는 라임 빛 (웹·새 아키텍처 RN에서 그려짐)
+const BOSS_GLOW = { filter: 'drop-shadow(0 0 14px rgba(185, 253, 80, 0.28))' } as object;
+
+/** 시안 위쪽 줄: 공략 대상 + 건너뛰기 (220 pill, 글자는 시안처럼 왼쪽). */
+function TopRow({ onSkip }: { onSkip: () => void }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      {/* TODO: 값 미정 — 공략 대상 이름은 리플레이 응답(API-048)에 없어 시안 글을 그대로 둔다 */}
+      <Txt size={14} color={colors.textSecondary} accessibilityRole="header">주간 보스 · 골렘</Txt>
+      <Tap label="건너뛰기" onPress={onSkip} style={{ width: 220, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center' }}>
+        <Txt w={700} size={15}>건너뛰기</Txt>
+      </Tap>
+    </View>
+  );
+}
+
 export default function ReplayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const router = useRouter();
-  const toResult = () => router.replace({ pathname: '/submission/[id]/result', params: { id } });
+  const go = useGo();
+  const toResult = () => go('ResultCard', { id }, { replace: true });
   const { data, error, loading, reload } = useLoad(() => game.replay(id), [id]);
   const [combo, setCombo] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -50,55 +66,70 @@ export default function ReplayScreen() {
 
   const skip = () => { done.current = true; toResult(); };
 
-  if (!data && loading) return <Page>
-    <Loading label="리플레이를 준비하는 중" />
-    <BottomBar><Cta title="결과 카드 보기" variant="secondary" onPress={toResult} /></BottomBar>
-  </Page>;
-  if (!data) return <Page>
-    <ErrorState message={error ?? '리플레이를 불러오지 못했어요'} onRetry={reload} />
-    <BottomBar><Cta title="결과 카드 보기" variant="secondary" onPress={toResult} /></BottomBar>
-  </Page>;
+  if (!data) return <Screen>
+    <Col pt={52} gap={20}>
+      <TopRow onSkip={skip} />
+      {loading
+        ? <Loading label="리플레이를 준비하는 중" />
+        : <ErrorState message={error ?? '리플레이를 불러오지 못했어요'} onRetry={reload} />}
+      {/* 리플레이 준비 중에도 결과 보기 제공 (DESIGN.md 5절) */}
+      <BottomStack><SecondaryButton label="결과 카드 보기" onPress={toResult} /></BottomStack>
+    </Col>
+  </Screen>;
 
   const hits = times.length;
   const ratio = total > 0 ? Math.min(1, elapsed / total) : 0;
+  const hp = hits > 0 ? 1 - combo / hits : 1; // 리플레이 안에서 줄어드는 연출용 비율 (실제 보스 체력 아님)
   const shakeX = shake.interpolate({ inputRange: [0, 1], outputRange: [0, 8] });
 
-  return <Page>
-    <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 4, paddingBottom: 16, gap: 20 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text accessibilityRole="header" style={{ fontSize: 14, color: DS.label2 }}>전투 리플레이</Text>
-        <Cta title="건너뛰기" variant="secondary" height={56} style={{ paddingHorizontal: 16 }} onPress={skip} />
-      </View>
+  return (
+    <Screen>
+      <Col pt={52} gap={20}>
+        <TopRow onSkip={skip} />
 
-      <View style={{ gap: 6 }}>
-        <Text style={T.foot}>적 체력</Text>
-        <ProgressBar ratio={hits > 0 ? 1 - combo / hits : 1} color={DS.warn} track={DS.bg3} height={10} />
-      </View>
-
-      <View style={{ flex: 1, borderRadius: 16, backgroundColor: DS.bg2, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end',
-        justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 48 }}>
-        <Image source={require('../../../assets/design/character-stomp.png')} accessibilityLabel="내 캐릭터가 충격파 스톰프 중"
-          style={{ width: 150, height: 132, marginLeft: -14 }} resizeMode="contain" />
-        <Animated.Image source={require('../../../assets/design/boss.png')} accessibilityLabel="적"
-          style={{ width: 160, height: 186, marginRight: -14, transform: [{ translateX: shakeX }] }} resizeMode="contain" />
-        <Svg width={340} height={40} viewBox="0 0 340 40" style={{ position: 'absolute', left: 25, bottom: 30 }}
-          accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Path d="M10 30 Q 90 0 170 30 T 330 30" stroke={DS.accent} strokeWidth={3} fill="none" strokeDasharray="10 8" opacity={combo > 0 ? 1 : 0.3} />
-        </Svg>
-        <View style={{ position: 'absolute', top: 40, left: 0, right: 0, alignItems: 'center', gap: 4 }}
-          accessible accessibilityLiveRegion="polite" accessibilityLabel={`${combo} 콤보, 총 ${data.hitCount}`}>
-          <Text style={[T.display, { fontSize: 64, lineHeight: 68, color: DS.accent }]}>{combo}</Text>
-          <Text style={{ fontSize: 20, fontWeight: '600', letterSpacing: 4, color: DS.label }}>COMBO</Text>
+        {/* 골렘 체력 */}
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt size={13} color={colors.textSecondary}>골렘 체력</Txt>
+            <Txt size={13} color={colors.textSecondary}>[N]%</Txt>{/* TODO: 값 미정 — 실제 남은 체력은 API-048 응답에 없음 */}
+          </View>
+          <View style={{ height: 10, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.round(hp * 100)}%`, height: '100%', backgroundColor: colors.warning }} />
+          </View>
         </View>
-      </View>
 
-      <View style={{ gap: 8 }}>
-        <ProgressBar ratio={ratio} color={DS.label} track={DS.bg3} height={4} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <Text style={T.foot}>{combo} / {data.hitCount}타</Text>
-          <Text style={T.foot}>최대 {REPLAY_MAX_SECONDS}초</Text>
+        {/* 전투 장면 */}
+        <View style={{ flexGrow: 1, borderRadius: 16, backgroundColor: colors.surface, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 48 }}>
+          <View accessible accessibilityLabel="내 캐릭터가 충격파 스톰프 중">
+            <Img src="boy_kick_r" style={{ width: 150, height: 132, marginLeft: -14 }} />
+          </View>
+          <Animated.View accessible accessibilityLabel="적" style={[{ width: 160, height: 186, marginRight: -14, transform: [{ translateX: shakeX }] }, BOSS_GLOW]}>
+            <Img src="boss_attack" style={{ width: 160, height: 186 }} />
+          </Animated.View>
+          {/* 장식 그림이라 읽지 않는다 (accessibilityElementsHidden은 웹에서 경고가 나서 aria-hidden 사용) */}
+          <View style={{ position: 'absolute', left: 25, bottom: 30 }} aria-hidden>
+            <Svg width={340} height={40} viewBox="0 0 340 40">
+              <Path d="M10 30 Q 90 0 170 30 T 330 30" stroke={colors.accent} strokeWidth={3} fill="none" strokeDasharray="10 8" opacity={combo > 0 ? 1 : 0.3} />
+            </Svg>
+          </View>
+          <View style={{ position: 'absolute', top: 40, left: 0, right: 0, alignItems: 'center', gap: 4 }}
+            accessible accessibilityLiveRegion="polite" accessibilityLabel={`${combo} 콤보, 총 ${data.hitCount}`}>
+            <Txt face="display" size={64} lh={1} color={colors.accent}>{combo}</Txt>
+            <Txt w={600} size={20} ls={4}>COMBO</Txt>
+          </View>
         </View>
-      </View>
-    </View>
-  </Page>;
+
+        {/* 재생 진행 */}
+        <View style={{ gap: 8 }}>
+          <View style={{ height: 4, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.round(ratio * 100)}%`, height: '100%', backgroundColor: '#FFFFFF' }} />
+          </View>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt size={13} color={colors.textSecondary}>{combo} / {data.hitCount}타</Txt>
+            <Txt size={13} color={colors.textSecondary}>최대 {REPLAY_MAX_SECONDS}초</Txt>
+          </View>
+        </View>
+      </Col>
+    </Screen>
+  );
 }
