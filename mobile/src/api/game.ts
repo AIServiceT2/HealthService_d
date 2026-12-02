@@ -30,6 +30,11 @@ export type StartedSession = {
 export type Keypoint = [number, number, number] | null;
 export type Frame = { t: number; kp: Keypoint[] };
 export type Rep = { repNo: number; ts: string; counted: boolean };
+/** 관절 좌표를 뽑은 영상·모델 정보 (API-026 제출 본문). */
+export type PoseCapture = {
+  fps: number; imageWidth: number; imageHeight: number; mirrored: boolean;
+  platform: 'IOS' | 'ANDROID'; modelVersion: string;
+};
 
 export type Submission = {
   id: string; sessionId: string; exerciseCode: string; status: SubmissionStatus; version: number;
@@ -96,8 +101,11 @@ export function createGameApi(http: Http) {
     discardSession: (sessionId: string) =>
       http.request<void>(`/workout-sessions/${id(sessionId)}`, { method: 'DELETE' }),
     // 같은 제출을 다시 보낼 때는 같은 idempotencyKey를 써야 중복 제출건이 생기지 않는다 (API-026)
+    // poseCapture: 신규 제출에 필수, 이미 접수된 제출을 다시 보낼 때는 생략 가능
+    // (서버가 이 정보로 AI 렙 재계산, backend submission/schemas.py PoseCaptureIn)
     submitSession: (sessionId: string, idempotencyKey: string, body: {
       totalChunks: number; endedAt: string; clientRepCount: number; reps: Rep[]; aiConfidence: number;
+      poseCapture?: PoseCapture;
     }) => http.request<{ submissionId: string; status: string; countedReps: number; reservedReps: number; version: number }>(
       `/workout-sessions/${id(sessionId)}/submit`, { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }),
 

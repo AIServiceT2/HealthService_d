@@ -13,11 +13,11 @@
 // 카메라 권한 거부 화면은 카메라 모듈이 붙을 때 권한 요청 결과로 phase 'cameraDenied'를 연결한다.
 // 지금은 경로 매개변수 camera=denied 로만 열 수 있다 (화면 확인용).
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Platform, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { game } from '../../src/auth/session';
-import type { Frame, Rep, StartedSession, Submission, Target } from '../../src/api/game';
+import type { Frame, PoseCapture, Rep, StartedSession, Submission, Target } from '../../src/api/game';
 import { HttpError } from '../../src/api/http';
 import { LIVENESS_LABELS, devFrame, exerciseName, skillName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
 import { errorMessage } from '../../src/game/useLoad';
@@ -46,6 +46,17 @@ const SPINNER = [
 const SHIELD = 'M11.298 2.195a2 2 0 0 1 1.232-.055l.172.055 7 2.625a2 2 0 0 1 1.291 1.708l.007.165v5.363a9 9 0 0 1-4.709 7.911l-.266.139-3.354 1.677a1.5 1.5 0 0 1-1.198.062l-.144-.062-3.354-1.677a9 9 0 0 1-4.97-7.75l-.005-.3V6.693a2 2 0 0 1 1.145-1.808l.153-.065zM12 4.068 5 6.693v5.363a7 7 0 0 0 3.635 6.138l.235.123L12 19.882l3.13-1.565a7 7 0 0 0 3.865-5.997l.005-.264V6.693zm-.492 3.448a1.4 1.4 0 0 1 .846-.043l.138.043 2.8 1.05a1.4 1.4 0 0 1 .902 1.178l.006.133v2.145a4.2 4.2 0 0 1-2.131 3.655l-.19.102-1.342.67a1.2 1.2 0 0 1-.944.056l-.13-.055-1.341-.671a4.2 4.2 0 0 1-2.316-3.54l-.006-.217V9.877a1.4 1.4 0 0 1 .786-1.258l.122-.053zM12 9.468l-2.2.825v1.73a2.2 2.2 0 0 0 1.07 1.887l.146.08.984.492.984-.492a2.2 2.2 0 0 0 1.21-1.802l.006-.166v-1.729z';
 
 const isDuplicate = (e: unknown) => e instanceof HttpError && e.code === 'DUPLICATE_SUBMISSION';
+// 서버가 요청 내용을 거절한 경우(400·422 등). 연결 문제와 달리 같은 내용으로 다시 보내도 결과가 같다
+const isRejected = (e: unknown) => e instanceof HttpError && e.status != null && e.status >= 400 && e.status < 500;
+
+// [임시] 카메라·자세 모델 연결 전: 개발용 가짜 좌표(devFrame, 0~1 비율)를 만든 '영상' 정보.
+// 실제 카메라가 붙으면 VisionCamera 프레임 크기·fps·전면 카메라 반전·모델 버전으로 바꾼다.
+const DEV_POSE_CAPTURE: PoseCapture = {
+  fps: 30, imageWidth: 720, imageHeight: 1280, mirrored: false,
+  // AI 엔진은 modelVersion 접두어로 좌표 형식을 고른다 ('movenet'·'mediapipe-pose', ai rep_engine/adapters.py).
+  // 가짜 좌표는 MoveNet 17점 형식이라 'movenet-'으로 시작하고, 개발용임을 뒤에 표시한다
+  platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', modelVersion: 'movenet-dev-fake',
+};
 
 export default function CameraSession() {
   const router = useRouter();
@@ -62,6 +73,7 @@ export default function CameraSession() {
   const [session, setSession] = useState<StartedSession | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [submitRejected, setSubmitRejected] = useState(false); // 서버가 내용을 거절(4xx)했는지, 연결 문제인지
   const [livenessPassed, setLivenessPassed] = useState<boolean | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [reps, setReps] = useState<Rep[]>([]);
@@ -171,9 +183,12 @@ export default function CameraSession() {
   const countedCount = tally(reps).counted; // 제출할 인정량 (다시 하기 렙은 목표 횟수까지만 시도하므로 합계가 곧 인정량)
 
   const addRep = (counted: boolean) => {
-    const now = Date.now();
-    frames.current.push(devFrame(now - 600, 0), devFrame(now - 300, counted ? 1 : 0.5), devFrame(now, 0));
-    setReps((prev) => appendRep(prev, counted, new Date(now)));
+    // AI 엔진은 프레임 시각이 엄격히 늘어나야 받는다(ai rep_engine/validation.py validate_time_order).
+    // 개발 버튼을 0.6초보다 빨리 눌러도 이전 프레임보다 뒤 시각이 되도록 시작점을 민다.
+    const last = frames.current.length > 0 ? frames.current[frames.current.length - 1].t : -Infinity;
+    const start = Math.max(Date.now() - 600, last + 1);
+    frames.current.push(devFrame(start, 0), devFrame(start + 300, counted ? 1 : 0.5), devFrame(start + 600, 0));
+    setReps((prev) => appendRep(prev, counted, new Date(start + 600)));
   };
 
   // 다시 하기는 보류 횟수만큼만 시도한다. 다 하면 결과로 넘어간다
@@ -191,12 +206,14 @@ export default function CameraSession() {
       setSubmitStep(1);
       const res = await game.submitSession(session.sessionId, idempotencyKey.current, {
         totalChunks: chunks.length, endedAt: new Date().toISOString(), clientRepCount: countedCount, reps, aiConfidence: confidence,
+        poseCapture: DEV_POSE_CAPTURE,
       });
       setSubmitStep(2);
       go('Preview', { id: res.submissionId }, { replace: true });
     } catch (e) {
       // 결과가 불명확할 수 있으니 같은 키로 다시 보내게 한다 (DESIGN.md 5절: 이미 완료된 처리를 새로 만들지 않음)
       setActionError(errorMessage(e, '제출하지 못했어요. 같은 기록으로 다시 보내 주세요.'));
+      setSubmitRejected(isRejected(e) && !isDuplicate(e));
       setPhase(isDuplicate(e) ? 'duplicate' : 'submitFailed');
     }
   };
@@ -276,10 +293,16 @@ export default function CameraSession() {
 
   if (phase === 'submitFailed') return (
     <StateLayout
-      icon={STATE_ICON.retry} title="연결이 끊겨 보내지 못했습니다"
-      desc={'기록은 폰에 안전하게 남아 있습니다.\n다시 보내도 두 번 들어가지 않습니다.'}
+      icon={STATE_ICON.retry}
+      // 연결 문제면 다시 보내기를, 서버가 내용을 거절했으면(다시 보내도 같음) 원인 안내와 홈 이동을 먼저 둔다
+      title={submitRejected ? '기록을 보낼 수 없었습니다' : '연결이 끊겨 보내지 못했습니다'}
+      desc={submitRejected
+        ? '서버가 이 기록을 받지 않았습니다.\n아래 이유를 확인해 주세요.'
+        : '기록은 폰에 안전하게 남아 있습니다.\n다시 보내도 두 번 들어가지 않습니다.'}
       primary={{ label: '다시 보내기', onPress: () => void submit(), disabled: checking }}
-      secondary={{ label: '제출 상태 확인', onPress: () => void checkSubmitted(), loading: checking }}
+      secondary={submitRejected
+        ? { label: '홈으로', onPress: () => go('Home', undefined, { replace: true }) }
+        : { label: '제출 상태 확인', onPress: () => void checkSubmitted(), loading: checking }}
       extra={actionError ? <Txt size={13} color={colors.warning} align="center" accessibilityLiveRegion="polite">{actionError}</Txt> : null}
     />
   );
