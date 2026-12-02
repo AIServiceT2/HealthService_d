@@ -1,48 +1,72 @@
-// 카메라 운동 (시안 'LivenessCheck'·'CameraSession'·'Submitting', 상태 화면 'StateInterrupted'·'StateRetry'·'StateDuplicate'). F-02·F-11 / US-01·03
+// 카메라 운동 (시안 'LivenessCheck'·'CameraSession'·'HoldSession'·'HoldPreview'·'HoldApproved'·'Submitting',
+// 상태 화면 'StateInterrupted'·'StateRetry'·'StateDuplicate'·'StateCameraDenied'). F-02·F-11 / US-01·03
 // 세션 시작(API-020) → 무작위 동작 확인(021) → 관절 좌표 청크(022) → 제출(026). 일시중지·재개(023·024), 폐기(027).
+//
+// 판정 보류 렙 (2026-11-24 팀 결정, 길드장 확인 대신): 세션이 끝났을 때 인정되지 않은 렙이 있으면
+// 그 횟수만큼 '한 번만' 다시 할 수 있다. 다시 하지 않으면 인정된 렙만 반영된다.
+// 다시 하기는 제출 전에 같은 세션(ACTIVE)에서 렙·좌표를 이어 붙이므로 서버 변경이 없고, 제출은 세션당 한 번 그대로다.
+// 규칙 계산은 src/workout/retry.ts (순수 함수).
 //
 // [임시] 카메라·자세 인식(VisionCamera + fast-tflite)이 아직 설치·선택되지 않아(STACK.md 확인할 것),
 // 렙 판정은 '개발용 입력' 버튼으로 대신하고 관절 좌표는 MoveNet 17점 형식의 가짜 값(얼굴 null)을 보낸다.
 // 확신도(aiConfidence)도 아직 앱이 정해서 보낸다 (API.md '노션 명세와 구현이 다른 곳': 서버 재계산 전 임시).
-// 카메라 권한 거부 화면(시안 'StateCameraDenied')은 카메라 모듈이 붙을 때 권한 상태로 연결한다 (src/workout/StateView의 'cameraDenied' 그림).
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, AppState, ScrollView, Text, View } from 'react-native';
+// 카메라 권한 거부 화면은 카메라 모듈이 붙을 때 권한 요청 결과로 phase 'cameraDenied'를 연결한다.
+// 지금은 경로 매개변수 camera=denied 로만 열 수 있다 (화면 확인용).
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, AppState, Linking, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { game } from '../../src/auth/session';
 import type { Frame, Rep, StartedSession, Submission, Target } from '../../src/api/game';
 import { HttpError } from '../../src/api/http';
-import { Chip, Cta, DS, ErrorState, IconButton, Loading, Page, ProgressBar, T } from '../../src/design/kit';
-import { StateBody } from '../../src/workout/StateView';
-import { LIVENESS_LABELS, devFrame, exerciseName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
+import { LIVENESS_LABELS, devFrame, exerciseName, skillName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
 import { errorMessage } from '../../src/game/useLoad';
+import { ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import {
+  BottomStack, CamChip, CloseButton, Col, DIM, DevButton, DevPanel, H1, RewardHero, STATE_ICON, Skeleton, StatGrid, StateLayout,
+} from '../../src/workout/design';
+import { workoutParams } from '../../src/workout/params';
+import { appendRep, canOfferRetry, mergeRetry, retryFinished, retryTarget, tally } from '../../src/workout/retry';
 
-type Phase = 'starting' | 'liveness' | 'counting' | 'submitting' | 'failed' | 'submitFailed' | 'duplicate';
+type Phase =
+  | 'starting' | 'liveness' | 'counting'
+  | 'held' | 'choice' | 'retry' | 'retryResult' // 판정 보류 → 다시 하기 / 포기
+  | 'submitting' | 'failed' | 'submitFailed' | 'duplicate' | 'cameraDenied';
 
 const OTHER_ACTION: Record<string, string> = {
   RAISE_LEFT_HAND: 'RAISE_RIGHT_HAND', RAISE_RIGHT_HAND: 'RAISE_LEFT_HAND', RAISE_BOTH_HANDS: 'RAISE_LEFT_HAND',
 };
 const ACTIVE = ['SUBMITTED', 'PREPARED', 'PENDING_REVIEW', 'APPROVED'];
-const SUBMIT_STEPS = ['기록 보내는 중 (얼굴 정보 제외)', '오늘 상한과 중복 확인', '보상 계산 중'];
-const OVERLAY = 'rgba(0,0,0,0.65)';
+// 제출 단계 (시안 Submitting 문구). 0 = 좌표 올리는 중, 1 = 제출(상한·중복 확인), 2 = 접수됨 → 보상 계산
+const SUBMIT_STEPS = ['기록 저장', '하루 상한 · 중복 확인', 'AI 판정 · 보상 계산'];
+const SPINNER = [
+  'M8.886.006a1 1 0 0 1 .22 1.988A8.001 8.001 0 0 0 10 17.944v2c-5.523 0-10-4.476-10-10C0 4.838 3.848.566 8.886.007Z',
+  'M14.322 1.985a1 1 0 0 1 1.392-.248A9.988 9.988 0 0 1 20 9.945c0 5.523-4.477 10-10 10v-2a8 8 0 0 0 4.57-14.567 1 1 0 0 1-.248-1.393',
+];
+const SHIELD = 'M11.298 2.195a2 2 0 0 1 1.232-.055l.172.055 7 2.625a2 2 0 0 1 1.291 1.708l.007.165v5.363a9 9 0 0 1-4.709 7.911l-.266.139-3.354 1.677a1.5 1.5 0 0 1-1.198.062l-.144-.062-3.354-1.677a9 9 0 0 1-4.97-7.75l-.005-.3V6.693a2 2 0 0 1 1.145-1.808l.153-.065zM12 4.068 5 6.693v5.363a7 7 0 0 0 3.635 6.138l.235.123L12 19.882l3.13-1.565a7 7 0 0 0 3.865-5.997l.005-.264V6.693zm-.492 3.448a1.4 1.4 0 0 1 .846-.043l.138.043 2.8 1.05a1.4 1.4 0 0 1 .902 1.178l.006.133v2.145a4.2 4.2 0 0 1-2.131 3.655l-.19.102-1.342.67a1.2 1.2 0 0 1-.944.056l-.13-.055-1.341-.671a4.2 4.2 0 0 1-2.316-3.54l-.006-.217V9.877a1.4 1.4 0 0 1 .786-1.258l.122-.053zM12 9.468l-2.2.825v1.73a2.2 2.2 0 0 0 1.07 1.887l.146.08.984.492.984-.492a2.2 2.2 0 0 0 1.21-1.802l.006-.166v-1.729z';
 
 const isDuplicate = (e: unknown) => e instanceof HttpError && e.code === 'DUPLICATE_SUBMISSION';
 
-export default function Camera() {
+export default function CameraSession() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ exerciseCode?: string; reps?: string; sets?: string; targetType?: string; targetId?: string }>();
-  const exerciseCode = params.exerciseCode ?? 'SQUAT';
+  const go = useGo();
+  const raw = useLocalSearchParams<{ camera?: string }>();
+  const params = workoutParams(raw);
+  const exerciseCode = params.exerciseCode;
   const goalReps = Math.max(1, Number(params.reps) || 30);
   const goalSets = Math.max(1, Number(params.sets) || 1);
   const totalGoal = goalReps * goalSets;
+  const cameraDenied = raw.camera === 'denied';
 
-  const [phase, setPhase] = useState<Phase>('starting');
+  const [phase, setPhase] = useState<Phase>(cameraDenied ? 'cameraDenied' : 'starting');
   const [session, setSession] = useState<StartedSession | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [livenessPassed, setLivenessPassed] = useState<boolean | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [reps, setReps] = useState<Rep[]>([]);
+  // 첫 세션이 끝났을 때의 렙 개수. null이면 아직 첫 세션 중 (이후 렙은 다시 하기 렙)
+  const [firstRoundLength, setFirstRoundLength] = useState<number | null>(null);
   const [confidence, setConfidence] = useState(0.95);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,7 +95,7 @@ export default function Camera() {
     }
   }, [exerciseCode, params.targetId, params.targetType, goalReps, goalSets]);
 
-  useEffect(() => { void start(); }, [start]);
+  useEffect(() => { if (!cameraDenied) void start(); }, [start, cameraDenied]);
 
   // 무작위 동작 제한 시간 표시 (판정은 서버 시각 기준, API-021)
   useEffect(() => {
@@ -80,11 +104,11 @@ export default function Camera() {
     return () => clearInterval(timer);
   }, [phase, paused]);
 
-  // 앱이 백그라운드로 가면 촬영·추론을 멈추고 세션을 일시중지한다 (DESIGN.md 5절, API-023)
+  // 앱이 백그라운드로 가면 촬영·추론을 멈추고 세션을 일시중지한다 (DESIGN.md 5절, API-023). 다시 하기 중에도 같다
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active' || !session) return;
-      if (phaseRef.current !== 'liveness' && phaseRef.current !== 'counting') return;
+      if (phaseRef.current !== 'liveness' && phaseRef.current !== 'counting' && phaseRef.current !== 'retry') return;
       setPaused((already) => {
         if (!already) game.pauseSession(session.sessionId, 'APP_BACKGROUND').catch(() => undefined);
         return true;
@@ -117,7 +141,7 @@ export default function Camera() {
     if (session) await game.discardSession(session.sessionId).catch(() => undefined);
     frames.current = [];
     idempotencyKey.current = uuidV4();
-    setReps([]); setLivenessPassed(null); setPaused(false); setSession(null);
+    setReps([]); setFirstRoundLength(null); setLivenessPassed(null); setPaused(false); setSession(null);
     setBusy(false);
     void start();
   };
@@ -137,14 +161,25 @@ export default function Camera() {
     } finally { setBusy(false); }
   };
 
+  // 첫 세션 / 다시 하기 구분
+  const firstRound = firstRoundLength == null ? reps : reps.slice(0, firstRoundLength);
+  const retryReps = firstRoundLength == null ? [] : reps.slice(firstRoundLength);
+  const first = tally(firstRound);
+  const target = retryTarget(firstRound);
+  const again = tally(retryReps);
+  const merged = firstRoundLength == null ? null : mergeRetry(reps, firstRoundLength);
+  const countedCount = tally(reps).counted; // 제출할 인정량 (다시 하기 렙은 목표 횟수까지만 시도하므로 합계가 곧 인정량)
+
   const addRep = (counted: boolean) => {
     const now = Date.now();
     frames.current.push(devFrame(now - 600, 0), devFrame(now - 300, counted ? 1 : 0.5), devFrame(now, 0));
-    setReps((prev) => [...prev, { repNo: prev.length + 1, ts: new Date(now).toISOString(), counted }]);
+    setReps((prev) => appendRep(prev, counted, new Date(now)));
   };
 
-  const countedCount = reps.filter((r) => r.counted).length;
-  const missCount = reps.length - countedCount;
+  // 다시 하기는 보류 횟수만큼만 시도한다. 다 하면 결과로 넘어간다
+  useEffect(() => {
+    if (phase === 'retry' && firstRoundLength != null && retryFinished(reps.slice(firstRoundLength), target)) setPhase('retryResult');
+  }, [phase, reps, firstRoundLength, target]);
 
   const submit = async () => {
     if (!session) return;
@@ -158,13 +193,24 @@ export default function Camera() {
         totalChunks: chunks.length, endedAt: new Date().toISOString(), clientRepCount: countedCount, reps, aiConfidence: confidence,
       });
       setSubmitStep(2);
-      router.replace({ pathname: '/submission/[id]', params: { id: res.submissionId } });
+      go('Preview', { id: res.submissionId }, { replace: true });
     } catch (e) {
       // 결과가 불명확할 수 있으니 같은 키로 다시 보내게 한다 (DESIGN.md 5절: 이미 완료된 처리를 새로 만들지 않음)
       setActionError(errorMessage(e, '제출하지 못했어요. 같은 기록으로 다시 보내 주세요.'));
       setPhase(isDuplicate(e) ? 'duplicate' : 'submitFailed');
     }
   };
+
+  // 운동 끝내기: 보류 렙이 있으면 (한 번만) 다시 하기를 묻고, 없으면 바로 제출한다
+  const endSession = () => {
+    if (canOfferRetry(reps, firstRoundLength != null)) {
+      setFirstRoundLength(reps.length);
+      setPhase('held');
+      return;
+    }
+    void submit();
+  };
+  const startRetry = () => { setActionError(null); setPhase('retry'); };
 
   // 응답을 잃었을 수 있으니 이 세션으로 접수된 기록이 있는지 먼저 확인한다 (DESIGN.md 5절)
   const checkSubmitted = async () => {
@@ -173,18 +219,19 @@ export default function Camera() {
     try {
       const page = await game.mySubmissions(20);
       const found = page.items.find((s) => s.sessionId === session.sessionId);
-      if (found) { router.replace({ pathname: '/submission/[id]', params: { id: found.id } }); return; }
+      if (found) { go('Preview', { id: found.id }, { replace: true }); return; }
       setActionError('아직 접수된 기록이 없어요. 다시 보내 주세요.');
     } catch (e) {
       setActionError(errorMessage(e, '제출 상태를 확인하지 못했어요.'));
     } finally { setChecking(false); }
   };
 
+  const leave = async () => {
+    if (session) await game.discardSession(session.sessionId).catch(() => undefined);
+    if (router.canGoBack()) router.back(); else go('Home', undefined, { replace: true });
+  };
+  // 그만두기·제출 취소: 세션을 폐기한다 (API-027). 센 기록이 있으면 먼저 묻는다
   const quit = () => {
-    const leave = async () => {
-      if (session) await game.discardSession(session.sessionId).catch(() => undefined);
-      if (router.canGoBack()) router.back(); else router.replace('/home');
-    };
     if (!session || reps.length === 0) { void leave(); return; }
     Alert.alert('운동을 그만둘까요?', '지금까지 센 기록은 저장되지 않고 사라져요.', [
       { text: '계속하기', style: 'cancel' }, { text: '그만두기', style: 'destructive', onPress: () => void leave() },
@@ -192,181 +239,348 @@ export default function Camera() {
   };
   const leaveNow = async () => {
     if (session) await game.discardSession(session.sessionId).catch(() => undefined);
-    router.replace('/home');
+    go('Home', undefined, { replace: true });
   };
 
-  if (phase === 'starting') return <Page><Loading label="카메라와 세션을 준비하는 중" /></Page>;
-  if (phase === 'failed') return <Page>
-    <View style={{ paddingHorizontal: 8, height: 56, justifyContent: 'center' }}><IconButton name="close" label="닫기" onPress={quit} /></View>
-    <ErrorState message={startError ?? '운동 세션을 시작하지 못했어요.'} onRetry={start} />
-  </Page>;
+  const exercise = exerciseName(exerciseCode);
+  const skill = skillName(exerciseCode);
 
-  if (phase === 'duplicate') return <Page>
-    <StateBody art="duplicate" title="이미 처리 중인 기록이 있습니다"
-      body={'같은 시간대에 제출한 기록이 아직 처리 중이라\n새 기록을 받지 않았습니다.'}
-      tag={active ? `처리 중인 기록 · ${statusCopy(active.status).chip}` : null}
-      primary={active ? { title: '처리 중인 기록 보기', onPress: () => router.replace({ pathname: '/submission/[id]', params: { id: active.id } }) } : undefined}
-      secondary={{ title: '홈으로', onPress: () => router.replace('/home') }} />
-  </Page>;
+  // ── 준비 · 시작 실패 ───────────────────────────────────────────────
+  if (phase === 'starting') return <Screen><Loading label="카메라와 세션을 준비하는 중" /></Screen>;
+  if (phase === 'failed') return (
+    <Screen>
+      <View style={{ position: 'absolute', left: 20, top: 52 }}><CloseButton label="닫기" onPress={quit} /></View>
+      <ErrorState message={startError ?? '운동 세션을 시작하지 못했어요.'} onRetry={start} />
+    </Screen>
+  );
 
-  if (phase === 'submitFailed') return <Page>
-    <StateBody art="retry" title="연결이 끊겨 보내지 못했습니다"
-      body={'기록은 폰에 안전하게 남아 있습니다.\n다시 보내도 두 번 들어가지 않습니다.'}
-      extra={actionError ? <Text accessibilityLiveRegion="polite" style={[T.foot, { color: DS.danger, textAlign: 'center' }]}>{actionError}</Text> : null}
-      primary={{ title: '다시 보내기', onPress: submit, disabled: checking }}
-      secondary={{ title: '제출 상태 확인', onPress: checkSubmitted, loading: checking }} />
-  </Page>;
+  // ── 상태 화면 ─────────────────────────────────────────────────────
+  if (phase === 'cameraDenied') return (
+    <StateLayout
+      icon={STATE_ICON.cameraDenied} title="카메라를 쓸 수 없습니다"
+      desc={'렙을 세려면 카메라 권한이 필요합니다.\n영상은 저장하거나 보내지 않습니다.'}
+      primary={{ label: '설정에서 권한 켜기', onPress: () => void Linking.openSettings().catch(() => undefined) }}
+      secondary={{ label: '나중에', onPress: () => go('WorkoutSelectCard', undefined, { replace: true }) }}
+    />
+  );
 
-  if (paused) return <Page>
-    <StateBody art="interrupted" title="운동이 잠시 멈췄습니다"
-      body={'앱이 화면 밖으로 나가서 세기를 멈췄습니다.\n멈추기 전까지 센 횟수는 아직 제출되지 않았습니다.'}
-      tag={phase === 'counting' ? `${countedCount} / ${totalGoal}회에서 멈춤` : null}
-      primary={{ title: '처음부터 다시 하기', onPress: restart, loading: busy }}
-      extra={<View style={{ alignItems: 'center', gap: 8 }}>
-        <Cta title="이어서 하기" variant="outline" height={48} disabled={busy} onPress={resume} />
-        {actionError ? <Text style={[T.foot, { color: DS.danger, textAlign: 'center' }]}>{actionError}</Text> : null}
-      </View>}
-      secondary={{ title: '그만하기', onPress: leaveNow, disabled: busy }} />
-  </Page>;
+  if (phase === 'duplicate') return (
+    <StateLayout
+      icon={STATE_ICON.duplicate} title="이미 처리 중인 기록이 있습니다"
+      desc={'같은 시간대에 제출한 기록이 아직 처리 중이라\n새 기록을 받지 않았습니다.'}
+      chip={active ? `처리 중인 기록 · ${statusCopy(active.status).chip}` : null}
+      primary={active ? { label: '처리 중인 기록 보기', onPress: () => go('Preview', { id: active.id }, { replace: true }) } : undefined}
+      secondary={{ label: '홈으로', onPress: () => go('Home', undefined, { replace: true }) }}
+    />
+  );
 
-  if (phase === 'submitting') return <Page>
-    <View style={{ flex: 1, paddingTop: 72, paddingHorizontal: 20, gap: 32 }}>
-      <View style={{ alignItems: 'center', gap: 14 }}>
-        <Text style={[T.display, { fontSize: 72, lineHeight: 76, color: DS.accent }]}>{countedCount}</Text>
-        <Text style={{ fontSize: 16, color: DS.label2 }}>회 인정 · {exerciseName(exerciseCode)}</Text>
-      </View>
-      <View accessibilityLiveRegion="polite" style={{ gap: 14, padding: 20, borderRadius: 16, backgroundColor: DS.bg2 }}>
-        {SUBMIT_STEPS.map((label, i) => {
-          const done = i < submitStep; const now = i === submitStep;
-          return <View key={label} accessible accessibilityLabel={`${label}${done ? ', 완료' : now ? ', 진행 중' : ''}`}
-            style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-            <View style={{ width: 22, height: 22, alignItems: 'center', justifyContent: 'center' }}>
-              {done ? <StepCheck /> : now ? <ActivityIndicator size="small" color={DS.accent} />
-                : <View style={{ width: 18, height: 18, borderRadius: 999, borderWidth: 2, borderColor: DS.gray2 }} />}
-            </View>
-            <Text style={{ fontSize: 14, color: done || now ? DS.label : DS.label2, fontWeight: now ? '600' : '400' }}>{label}</Text>
-          </View>;
-        })}
-      </View>
-      <Text style={{ fontSize: 13, lineHeight: 21, color: DS.label2, textAlign: 'center' }}>
-        {'앱을 닫아도 기록은 안전하게 처리됩니다.\n연결이 끊기면 같은 기록으로 다시 보냅니다.'}
-      </Text>
-    </View>
-  </Page>;
+  if (phase === 'submitFailed') return (
+    <StateLayout
+      icon={STATE_ICON.retry} title="연결이 끊겨 보내지 못했습니다"
+      desc={'기록은 폰에 안전하게 남아 있습니다.\n다시 보내도 두 번 들어가지 않습니다.'}
+      primary={{ label: '다시 보내기', onPress: () => void submit(), disabled: checking }}
+      secondary={{ label: '제출 상태 확인', onPress: () => void checkSubmitted(), loading: checking }}
+      extra={actionError ? <Txt size={13} color={colors.warning} align="center" accessibilityLiveRegion="polite">{actionError}</Txt> : null}
+    />
+  );
 
-  const action = session?.liveness.action ?? '';
-  const known = LIVENESS_LABELS[action];
-
-  if (phase === 'liveness') return <Page bg={DS.bg} edges={['bottom']}>
-    <View style={{ flex: 1, backgroundColor: DS.bg3 }}>
-      <Page bg="transparent" edges={['top']} style={{ flex: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 20, justifyContent: 'space-between' }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <IconButton name="close" label="운동 그만두기" onPress={quit} style={{ borderRadius: 999, backgroundColor: 'rgba(0,0,0,0.6)' }} />
-          <OverlayChip label="영상 저장 안 함" muted />
+  if (paused) return (
+    <StateLayout
+      icon={STATE_ICON.interrupted} title="운동이 잠시 멈췄습니다"
+      desc={'앱이 화면 밖으로 나가서 세기를 멈췄습니다.\n멈추기 전까지 센 횟수는 아직 제출되지 않았습니다.'}
+      chip={phase === 'counting' ? `${countedCount} / ${totalGoal}회에서 멈춤` : phase === 'retry' ? `다시 하기 ${retryReps.length} / ${target}회에서 멈춤` : null}
+      primary={{ label: '처음부터 다시 하기', onPress: () => void restart(), loading: busy }}
+      extra={(
+        <View style={{ alignItems: 'center', gap: 8 }}>
+          <SecondaryButton label="이어서 하기" onPress={() => void resume()} disabled={busy} style={{ width: 'auto', paddingHorizontal: 24 }} />
+          {actionError ? <Txt size={13} color={colors.warning} align="center">{actionError}</Txt> : null}
         </View>
-        <View style={{ alignSelf: 'center', alignItems: 'center', gap: 10 }}>
-          <LivenessFigure action={action} />
-          <Text style={{ fontSize: 13, color: DS.label2 }}>얼굴은 인식하지 않습니다</Text>
-        </View>
-        <View />
-      </Page>
-    </View>
-    <View style={{ paddingTop: 24, paddingHorizontal: 20, paddingBottom: 16, gap: 14 }}>
-      <Text style={{ fontSize: 13, fontWeight: '600', color: DS.accent }}>시작 전 확인</Text>
-      <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31, fontWeight: '700', color: DS.label }}>
-        {known ? `${known.lead} ${known.accent}\n들어 주십시오` : '화면의 동작을\n따라 해 주십시오'}
-      </Text>
-      <Text style={{ marginTop: -6, fontSize: 14, lineHeight: 21, color: DS.label2 }}>실제 사람인지 확인하는 동작입니다. 매번 다른 동작이 나옵니다.</Text>
-      <View accessible accessibilityLabel={secondsLeft > 0 ? `${secondsLeft}초 남음` : '시간이 지났어요'} style={{ gap: 6 }}>
-        <ProgressBar ratio={session ? secondsLeft / session.liveness.timeoutSec : 0} track={DS.bg3} height={6} />
-        <Text style={T.cap}>{secondsLeft > 0 ? `${secondsLeft}초 안에 해 주세요` : '시간이 지났어요. 지금 보내면 확인에 실패해요'}</Text>
-      </View>
-      {actionError ? <Text style={[T.foot, { color: DS.danger }]}>{actionError}</Text> : null}
-      {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다 */}
-      <DevPanel>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Cta title="지시 동작 함" height={44} loading={busy} style={{ flex: 1 }} onPress={() => sendLiveness(true)} />
-          <Cta title="다른 동작" variant="secondary" height={44} disabled={busy} style={{ flex: 1 }} onPress={() => sendLiveness(false)} />
-        </View>
-      </DevPanel>
-    </View>
-  </Page>;
+      )}
+      secondary={{ label: '그만하기', onPress: () => void leaveNow(), disabled: busy }}
+    />
+  );
 
-  // phase === 'counting'
-  return <Page bg={DS.bg3}>
-    <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16, justifyContent: 'space-between', gap: 12 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <IconButton name="close" label="운동 그만두기" onPress={quit} style={{ borderRadius: 999, backgroundColor: OVERLAY }} />
-        <OverlayChip label={`${exerciseName(exerciseCode)} · ${goalSets}세트`} />
-        <View style={{ flex: 1 }} />
-        <OverlayChip label="영상 저장 안 함" muted />
-      </View>
-
-      <View style={{ alignItems: 'center', gap: 4 }} accessible accessibilityLiveRegion="polite" accessibilityLabel={`인정 ${countedCount}회, 목표 ${totalGoal}회`}>
-        <Text style={[T.display, { fontSize: 112, lineHeight: 116, color: DS.accent }]}>{countedCount}</Text>
-        <Text style={{ fontSize: 18, fontWeight: '600', color: DS.label2 }}>/ {totalGoal}회</Text>
-      </View>
-
-      <View style={{ alignSelf: 'center' }}>
-        <Svg width={170} height={200} viewBox="0 0 170 220" accessibilityLabel="관절선: 스쿼트 앉은 자세. 카메라 연결 전 자리 표시">
-          <G stroke={DS.accent} strokeWidth={4} strokeLinecap="round" fill="none">
-            <Line x1={70} y1={40} x2={80} y2={110} /><Line x1={72} y1={55} x2={120} y2={75} />
-            <Line x1={80} y1={110} x2={130} y2={120} /><Line x1={130} y1={120} x2={125} y2={200} />
-          </G>
-          <G fill={DS.label}>{[[72, 55], [120, 75], [80, 110], [130, 120], [125, 200]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={5} />)}</G>
+  // ── 제출 중 (시안 Submitting) ─────────────────────────────────────
+  if (phase === 'submitting') {
+    const ring = 439.8 * (submitStep / SUBMIT_STEPS.length); // 끝난 단계 비율 (시안: 3단계 중 2단계 끝 = 290.3)
+    return (
+      <Screen>
+        <Svg width={280} height={280} style={{ position: 'absolute', left: 55, top: 96 }}>
+          <Defs>
+            <RadialGradient id="subGlow" cx={140} cy={140} r={197.99} gradientUnits="userSpaceOnUse">
+              <Stop offset={0} stopColor="#B9FD50" stopOpacity={0.16} />
+              <Stop offset={0.7} stopColor="#B9FD50" stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={280} height={280} rx={140} fill="url(#subGlow)" />
         </Svg>
-      </View>
-
-      <View style={{ gap: 12 }}>
-        {livenessPassed === false && <Text style={[T.foot, { color: DS.warn, textAlign: 'center' }]}>
-          시작 전 동작 확인에 실패했어요. 이 기록은 자동 승인되지 않고, 제출 뒤 확인 요청이 필요해요.
-        </Text>}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-          <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: DS.accent }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: DS.onAccent }}>{countedCount}회 인정</Text>
-          </View>
-          {missCount > 0 && <View accessibilityLiveRegion="polite" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: DS.warn, backgroundColor: OVERLAY }}>
-            <Text style={{ fontSize: 14, fontWeight: '600', color: DS.warn }}>{missCount}회 미인정 · 더 깊이 앉기</Text>
-          </View>}
+        <Svg width={180} height={180} viewBox="0 0 180 180" style={{ position: 'absolute', left: 105, top: 146 }} accessibilityLabel={`기록 처리 중, ${SUBMIT_STEPS.length}단계 중 ${submitStep + 1}단계`}>
+          <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.surface} strokeWidth={12} />
+          {ring > 0 && <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.accent} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${ring} 439.8`} transform="rotate(-90 90 90)" />}
+        </Svg>
+        <View style={{ position: 'absolute', left: 105, top: 146, width: 180, height: 180, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          <Txt face="display" size={56} lh={1} color={colors.accent}>{countedCount}</Txt>
+          <Txt size={14} color={colors.textSecondary}>회 인정</Txt>
         </View>
-        {actionError ? <Text style={[T.foot, { color: DS.danger, textAlign: 'center' }]}>{actionError}</Text> : null}
 
-        {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다 */}
-        <DevPanel>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Cta title="인정 렙 +1" height={44} style={{ flex: 1 }} onPress={() => addRep(true)} />
-            <Cta title="미인정 렙" variant="secondary" height={44} style={{ flex: 1 }} onPress={() => addRep(false)} />
-          </View>
-          <Text style={T.cap}>AI 판정 확신도 (서버 재계산 전 임시로 앱이 보냄)</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Chip label="95% · 자동 승인" on={confidence === 0.95} onPress={() => setConfidence(0.95)} />
-            <Chip label="70% · 확인 필요" on={confidence === 0.7} onPress={() => setConfidence(0.7)} />
-          </View>
-        </DevPanel>
+        <View style={{ position: 'absolute', left: 20, right: 20, top: 352, alignItems: 'center', gap: 6 }}>
+          <Txt w={700} size={20} align="center" accessibilityRole="header">기록을 보내는 중입니다</Txt>
+          <Txt size={13} color={colors.textSecondary} align="center">{exercise} · {skill} 준비 중</Txt>
+        </View>
 
-        <Cta title="운동 끝내기" variant="secondary" height={56} style={{ backgroundColor: 'rgba(0,0,0,0.75)' }} onPress={submit} />
+        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, top: 442, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface }}>
+          {SUBMIT_STEPS.map((label, i) => {
+            const done = i < submitStep; const now = i === submitStep;
+            return (
+              <Fragment key={label}>
+                {i > 0 && <View style={{ height: 1, backgroundColor: colors.surface2, marginLeft: 40 }} />}
+                <View accessible accessibilityLabel={`${label}, ${done ? '완료' : now ? '진행 중' : '대기'}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, height: 48 }}>
+                  {done ? (
+                    <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon d={ICON.check} size={16} color="#000000" />
+                    </View>
+                  ) : (
+                    <View style={{ width: 28, height: 28, borderRadius: 999, borderWidth: 2, borderColor: now ? colors.accent : colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                      {now && <Icon d={SPINNER} size={14} color={colors.accent} />}
+                    </View>
+                  )}
+                  <Txt w={600} size={14} color={done || now ? colors.text : colors.textTertiary} style={{ flexGrow: 1 }}>{label}</Txt>
+                  <Txt size={13} color={colors.textTertiary}>{done ? '완료' : now ? '진행 중' : '대기'}</Txt>
+                </View>
+              </Fragment>
+            );
+          })}
+        </View>
+
+        <View style={{ position: 'absolute', left: 20, right: 20, top: 618, flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+          <Icon d={SHIELD} size={16} color={colors.textTertiary} />
+          <Txt size={13} color={colors.textTertiary} style={{ lineHeight: 19.5 }}>앱을 닫아도 기록은 안전하게 처리됩니다</Txt>
+        </View>
+      </Screen>
+    );
+  }
+
+  // ── 무작위 동작 확인 (시안 LivenessCheck) ───────────────────────────
+  if (phase === 'liveness') {
+    const action = session?.liveness.action ?? '';
+    const known = LIVENESS_LABELS[action];
+    const ratio = session ? secondsLeft / session.liveness.timeoutSec : 0;
+    return (
+      <Screen>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+          {/* 카메라 자리 (카메라 연결 전 정적 그림) */}
+          <View style={{ height: 560, backgroundColor: colors.surface2, justifyContent: 'space-between', paddingTop: 52, paddingHorizontal: 20, paddingBottom: 20 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <CloseButton onPress={quit} />
+              <CamChip label="영상 저장 안 함" muted small />
+            </View>
+            <View style={{ alignSelf: 'center', alignItems: 'center', gap: 10 }}>
+              <LivenessFigure action={action} />
+              <Txt size={13} color={colors.textSecondary}>얼굴은 인식하지 않습니다</Txt>
+            </View>
+            <View />
+          </View>
+
+          {/* 아래 안내 */}
+          <View style={{ flexGrow: 1, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 32, gap: 14 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Txt w={600} size={13} color={colors.accent}>시작 전 확인</Txt>
+              <Txt size={13} color={secondsLeft > 0 ? colors.textSecondary : colors.warning}>{secondsLeft > 0 ? `${secondsLeft}초 남음` : '시간이 지났어요'}</Txt>
+            </View>
+            <Txt face="display" size={24} lh={1.3} accessibilityRole="header">
+              {known ? `${known.lead} ${known.accent}\n들어 주십시오` : '화면의 동작을\n따라 해 주십시오'}
+            </Txt>
+            {actionError
+              ? <Txt size={14} color={colors.warning} lh={1.5} style={{ marginTop: -6 }} accessibilityLiveRegion="polite">{actionError}</Txt>
+              : <Txt size={14} color={colors.textSecondary} lh={1.5} style={{ marginTop: -6 }}>실제 사람인지 확인하는 동작입니다. 매번 다른 동작이 나옵니다.</Txt>}
+            <View
+              accessible accessibilityLabel={secondsLeft > 0 ? `${secondsLeft}초 남음` : '시간이 지났어요. 지금 보내면 확인에 실패해요'}
+              style={{ marginTop: 'auto', height: 6, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}
+            >
+              <View style={{ width: `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`, height: '100%', backgroundColor: colors.accent }} />
+            </View>
+            {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 줄을 지운다 (시안의 '다음 화면' 자리) */}
+            <View style={{ flexDirection: 'row', gap: 8, height: 44, alignItems: 'center' }}>
+              {busy ? <ActivityIndicator color={colors.accent} style={{ flex: 1 }} /> : <>
+                <DevButton label="[개발] 지시 동작 함" onPress={() => void sendLiveness(true)} />
+                <DevButton label="[개발] 다른 동작" on={false} onPress={() => void sendLiveness(false)} />
+              </>}
+            </View>
+          </View>
+        </View>
+      </Screen>
+    );
+  }
+
+  // ── 판정 보류 안내 (시안 HoldSession) ───────────────────────────────
+  if (phase === 'held') return (
+    <Screen bg={colors.surface2}>
+      <Col pt={52} gap={0} style={{ justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <CamChip label={`${exercise} · ${goalSets}세트`} />
+          <CamChip label="영상 저장 안 함" muted />
+        </View>
+        <View style={{ alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`운동 끝. ${first.total}회 중 ${first.counted}회 인정, ${first.held}회 판정 보류`}>
+          <Txt face="display" size={112} lh={1} color={colors.accent}>{first.total}</Txt>
+          <Txt w={600} size={18} color={colors.textSecondary}>/ {totalGoal}회</Txt>
+        </View>
+        <View style={{ alignSelf: 'center', height: 224 }}>
+          <Skeleton width={170} height={220} stroke={4} />
+        </View>
+        <View style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }} accessibilityLiveRegion="polite">
+            <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accent }}>
+              <Txt w={600} size={14} color={colors.onAccent}>{first.counted}회 인정</Txt>
+            </View>
+            <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.warning, backgroundColor: DIM }}>
+              <Txt w={600} size={14} color={colors.warning}>{first.held}회 판정 보류 · 자세가 흔들림</Txt>
+            </View>
+          </View>
+          <SecondaryButton label="다음" onPress={() => setPhase('choice')} style={{ alignSelf: 'center' }} />
+        </View>
+      </Col>
+    </Screen>
+  );
+
+  // ── 다시 하기 / 포기 선택 (시안 HoldPreview, 문구는 팀 결정으로 바꿈) ───────
+  if (phase === 'choice') return (
+    <Screen>
+      <Col pt={56} gap={18}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <H1>판정 보류 {target}회</H1>
+          <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.warning }}>
+            <Txt w={600} size={13} color={colors.warning}>다시 하기 1번</Txt>
+          </View>
+        </View>
+        <RewardHero caption={`${exercise} ${first.counted}회가 인정됐습니다`} skill={skill} count={`×${first.counted}`} target={params.targetName || null} />
+        <StatGrid items={[['인정', `${first.counted}회`], ['판정 보류', `${first.held}회`]]} />
+        <Txt size={13} color={colors.textSecondary} style={{ lineHeight: 20.8 }}>
+          자세가 흔들려 {target}회를 인정하지 못했습니다. {target}회를 한 번 더 하면 채울 수 있습니다. 다시 하지 않으면 인정된 {first.counted}회만 반영됩니다.
+        </Txt>
+        <BottomStack>
+          <PrimaryButton label={`${target}회 다시 하기`} onPress={startRetry} />
+          <SecondaryButton label={`포기하고 ${first.counted}회만 반영`} onPress={() => void submit()} style={{ width: 'auto', minWidth: 220, paddingHorizontal: 24 }} />
+          {/* 제출 취소 = 세션 폐기 (API-027). 기록은 남지 않는다 */}
+          <Tap label="제출 취소" onPress={quit} style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+            <Txt w={600} size={14} color={colors.textSecondary}>제출 취소</Txt>
+          </Tap>
+        </BottomStack>
+      </Col>
+    </Screen>
+  );
+
+  // ── 다시 하기 결과 (시안 HoldApproved, 문구는 팀 결정으로 바꿈) ─────────
+  if (phase === 'retryResult' && merged) {
+    const full = merged.short === 0;
+    return (
+      <Screen>
+        <Col pt={64} pb={0} gap={20}>
+          <View style={{ width: 72, height: 72, borderRadius: 999, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon d={full ? ICON.check : STATE_ICON.interrupted} size={34} color={full ? colors.accent : colors.warning} />
+          </View>
+          <View style={{ gap: 8 }}>
+            <Txt w={600} size={14} color={colors.accent}>다시 하기 결과</Txt>
+            <Txt face="display" size={24} accessibilityRole="header" style={{ lineHeight: 31.2 }}>
+              {full ? `보류된 ${merged.target}회가\n모두 인정되었습니다`
+                : merged.recovered > 0 ? `보류된 ${merged.target}회 중\n${merged.recovered}회가 인정되었습니다`
+                  : `다시 한 ${merged.target}회가\n인정되지 않았습니다`}
+            </Txt>
+          </View>
+          <View style={{ padding: 20, borderRadius: 16, backgroundColor: colors.surface, gap: 16 }}>
+            <View
+              accessible accessibilityLabel={`인정 횟수 ${merged.before}회에서 ${merged.after}회`}
+              style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}
+            >
+              <Txt size={14} color={colors.textSecondary}>인정 횟수</Txt>
+              <Txt size={14} color={colors.textSecondary}>
+                {merged.before}회 → <Txt face="display" size={20} color={colors.accent}>{merged.after}회</Txt>
+              </Txt>
+            </View>
+            <View style={{ height: 1, backgroundColor: colors.border }} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Txt size={14} color={colors.textSecondary}>다시 하기</Txt>
+              <Txt face="display" size={20}>{merged.recovered} / {merged.target}회</Txt>
+            </View>
+          </View>
+          <Txt size={14} lh={1.5} color={colors.textSecondary}>
+            {full ? '다시 하기는 한 번만 할 수 있습니다.' : `${merged.short}회는 반영되지 않습니다. 다시 하기는 한 번만 할 수 있습니다.`}
+          </Txt>
+        </Col>
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48, gap: 10, alignItems: 'center' }}>
+          <PrimaryButton label="결과 제출하기" onPress={() => void submit()} />
+        </View>
+      </Screen>
+    );
+  }
+
+  // ── 카메라 운동 (시안 CameraSession) · 다시 하기도 같은 화면 ──────────────
+  const retrying = phase === 'retry';
+  const shownCount = retrying ? again.counted : countedCount;
+  const shownGoal = retrying ? target : totalGoal;
+  const shownMiss = retrying ? again.held : first.held;
+  return (
+    <Screen bg={colors.surface2}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'space-between', paddingTop: 52, paddingHorizontal: 20, paddingBottom: 48 }}>
+        {/* 상단 칩 */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <CloseButton onPress={quit} />
+            <CamChip label={retrying ? `다시 하기 · ${target}회` : `${exercise} · ${goalSets}세트`} />
+          </View>
+          <CamChip label="영상 저장 안 함" muted />
+        </View>
+
+        {/* 렙 카운트 */}
+        <View style={{ alignItems: 'center', gap: 4 }} accessible accessibilityLiveRegion="polite"
+          accessibilityLabel={retrying ? `다시 하기 ${retryReps.length} / ${target}회, 인정 ${again.counted}회` : `인정 ${countedCount}회, 목표 ${totalGoal}회`}>
+          <Txt face="display" size={112} lh={1} color={colors.accent}>{shownCount}</Txt>
+          <Txt w={600} size={18} color={colors.textSecondary}>/ {shownGoal}회</Txt>
+        </View>
+
+        {/* 관절선 (카메라 연결 전 자리 표시) */}
+        <View style={{ alignSelf: 'center', paddingBottom: 4 }}>
+          <Skeleton width={170} height={220} stroke={4} label="관절선: 스쿼트 앉은 자세. 카메라 연결 전 자리 표시" />
+        </View>
+
+        {/* 인정·미인정 + 끝내기 */}
+        <View style={{ gap: 12 }}>
+          {livenessPassed === false && !retrying && (
+            <Txt size={13} color={colors.warning} align="center">시작 전 동작 확인에 실패했어요. 이 기록은 자동 승인되지 않아요.</Txt>
+          )}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+            <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accent }}>
+              <Txt w={600} size={14} color={colors.onAccent}>{shownCount}회 인정</Txt>
+            </View>
+            {shownMiss > 0 && (
+              <View accessibilityLiveRegion="polite" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.warning, backgroundColor: DIM }}>
+                <Txt w={600} size={14} color={colors.warning}>{shownMiss}회 미인정 · 더 깊이 앉기</Txt>
+              </View>
+            )}
+          </View>
+          {actionError ? <Txt size={13} color={colors.warning} align="center">{actionError}</Txt> : null}
+
+          {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다 */}
+          <DevPanel>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <DevButton label="인정 렙 +1" onPress={() => addRep(true)} />
+              <DevButton label="미인정 렙" on={false} onPress={() => addRep(false)} />
+            </View>
+            {!retrying && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <DevButton label="확신도 95% · 자동 승인" on={confidence === 0.95} onPress={() => setConfidence(0.95)} />
+                <DevButton label="70% · 확인 필요" on={confidence === 0.7} onPress={() => setConfidence(0.7)} />
+              </View>
+            )}
+          </DevPanel>
+
+          <SecondaryButton
+            label="운동 끝내기" style={{ alignSelf: 'center' }}
+            onPress={retrying ? () => setPhase('retryResult') : endSession}
+          />
+        </View>
       </View>
-    </ScrollView>
-  </Page>;
-}
-
-function OverlayChip({ label, muted }: { label: string; muted?: boolean }) {
-  return <View style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: OVERLAY }}>
-    <Text style={{ fontSize: 13, fontWeight: muted ? '400' : '600', color: muted ? DS.label2 : DS.label }}>{label}</Text>
-  </View>;
-}
-
-function DevPanel({ children }: { children: ReactNode }) {
-  return <View style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: DS.gray2, backgroundColor: OVERLAY }}>
-    <Text style={[T.cap, { color: DS.warn }]}>개발용 입력 (카메라 연결 전)</Text>
-    {children}
-  </View>;
-}
-
-function StepCheck() {
-  return <Svg width={22} height={22} viewBox="0 0 24 24" accessibilityElementsHidden importantForAccessibility="no">
-    <Path fill={DS.accent} fillRule="evenodd" d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m3.535 4.381a1 1 0 0 1 1.498 1.32l-.083.094-5.586 5.587a1.1 1.1 0 0 1-1.46.085l-.096-.085-2.758-2.758a1 1 0 0 1 1.32-1.498l.094.084 2.122 2.121 4.95-4.95Z" />
-  </Svg>;
+    </Screen>
+  );
 }
 
 /** 무작위 동작 안내 관절선. 시안은 오른손 자세이고, 왼손·양손은 같은 선을 좌우로 바꿔 그린다 */
@@ -376,15 +590,17 @@ function LivenessFigure({ action }: { action: string }) {
   const lHand: [number, number] = left ? [38, 22] : [40, 110];
   const rHand: [number, number] = right ? [112, 22] : [110, 110];
   const label = LIVENESS_LABELS[action] ? `관절선: ${LIVENESS_LABELS[action].lead} ${LIVENESS_LABELS[action].accent} 든 자세` : '관절선: 선 자세';
-  return <Svg width={150} height={260} viewBox="0 0 150 260" accessibilityLabel={label}>
-    <G stroke={DS.accent} strokeWidth={4} strokeLinecap="round" fill="none">
-      <Line x1={75} y1={60} x2={75} y2={140} />
-      <Line x1={75} y1={70} x2={lHand[0]} y2={lHand[1]} />
-      <Line x1={75} y1={70} x2={rHand[0]} y2={rHand[1]} />
-      <Line x1={75} y1={140} x2={55} y2={240} /><Line x1={75} y1={140} x2={95} y2={240} />
-    </G>
-    <G fill={DS.label}>
-      {[[75, 70], lHand, rHand, [75, 140], [55, 240], [95, 240]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={5} />)}
-    </G>
-  </Svg>;
+  return (
+    <Svg width={150} height={260} viewBox="0 0 150 260" accessibilityLabel={label}>
+      <G stroke={colors.accent} strokeWidth={4} strokeLinecap="round" fill="none">
+        <Line x1={75} y1={60} x2={75} y2={140} />
+        <Line x1={75} y1={70} x2={lHand[0]} y2={lHand[1]} />
+        <Line x1={75} y1={70} x2={rHand[0]} y2={rHand[1]} />
+        <Line x1={75} y1={140} x2={55} y2={240} /><Line x1={75} y1={140} x2={95} y2={240} />
+      </G>
+      <G fill="#FFFFFF">
+        {[[75, 70], lHand, rHand, [75, 140], [55, 240], [95, 240]].map(([x, y]) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={5} />)}
+      </G>
+    </Svg>
+  );
 }

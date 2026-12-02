@@ -1,0 +1,27 @@
+# 대본(VOICE_CUES) 밖 추가 멘트 [가안]. 형식: 파일 이름|문구   (# 줄은 무시)
+# generate_cues.py <voice> --extra 로 만들면 work/extra/<voice>/<파일 이름>.m4a 에 저장된다 (저장소·서버에 안 올라감).
+# 앱에서 쓰려면 서버 VOICE_CUES에 코드를 추가하는 별도 PR이 필요하다 (API-071 응답·노션·테스트 함께).
+
+# 덜 앉음 (SHALLOW_DEPTH)
+SHALLOW_DEPTH_2|조금 더 자세를 낮춰 주세요
+SHALLOW_DEPTH_3|엉덩이를 조금 더 내려 주세요
+SHALLOW_DEPTH_4|허벅지가 바닥과 나란해질 때까지 앉아 주세요
+
+# 너무 빠름 (TOO_FAST)
+TOO_FAST_2|속도를 조금 늦춰 볼까요?
+TOO_FAST_3|천천히, 정확하게 해 볼게요
+
+# 화면 이탈 (OUT_OF_FRAME)
+OUT_OF_FRAME_2|카메라에서 조금 뒤로 물러나 주세요
+OUT_OF_FRAME_3|발끝까지 화면에 보이게 서 주세요
+
+# 응원 (절반·마지막은 앱에서 목표 횟수와 비교해야 함)
+CHEER_GOOD|좋아요, 아주 잘하고 있어요!
+CHEER_KEEP_FORM|지금 자세 좋아요, 그대로 유지하세요
+CHEER_HALF|절반 왔어요!
+CHEER_ALMOST|거의 다 왔어요, 힘내세요!
+CHEER_LAST|마지막 하나!
+
+# 시작·휴식
+START_READY|준비됐으면 시작해 볼까요?
+REST_BETWEEN_SETS|잠깐 쉬었다가 다음 세트 가요

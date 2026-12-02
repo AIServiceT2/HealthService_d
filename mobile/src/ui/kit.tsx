@@ -1,0 +1,291 @@
+// 앱 공통 화면 부품 (디자인 인수 자료 design 2 기준). 모든 화면은 이 부품과 src/theme/theme.ts 토큰으로 그린다.
+// 규칙: 색·크기는 src/theme/theme.ts 값을 쓰고, 시안에만 있는 값은 시안 숫자를 그대로 쓴다 (화면이 시안과 똑같아야 함).
+import type { ReactNode } from 'react';
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useRouter } from 'expo-router';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import { colors, fonts, radius, size, space } from '../theme/theme';
+import { ROUTES, type ScreenName } from './routes';
+
+export { colors, fonts, radius, size, space };
+
+/** 시안 기준 화면 크기 (390 × 844). */
+export const FRAME = size.screen;
+
+// ── 글꼴 ──────────────────────────────────────────────────────────────
+// 시안: 본문 Pretendard(400/600/700~900), 제목·큰 숫자 GmarketSans(Bold 한 가지), 로고 Black Han Sans.
+// 안드로이드는 사용자 글꼴에 fontWeight를 같이 주면 시스템 글꼴로 바뀌므로, 굵기는 글꼴 파일로만 고른다.
+export type Weight = 400 | 500 | 600 | 700 | 800 | 900;
+export type Face = 'body' | 'display' | 'logo';
+
+export function familyOf(face: Face = 'body', w: Weight = 400): string {
+  if (face === 'display') return fonts.display;
+  if (face === 'logo') return fonts.logo;
+  if (w >= 700) return fonts.bold;
+  if (w >= 600) return fonts.semibold;
+  return fonts.regular;
+}
+
+type TxtProps = TextProps & {
+  /** 시안 font-weight. 기본 400 */
+  w?: Weight;
+  /** 'display' = 시안 font-family 'GmarketSans', 'logo' = 'Black Han Sans' */
+  face?: Face;
+  /** 시안 font-size (px). 기본 14 */
+  size?: number;
+  /** 시안 color. 기본 흰색 */
+  color?: string;
+  /** 시안 line-height 배수(1.5 등). 숫자 그대로 px로 주려면 style.lineHeight */
+  lh?: number;
+  /** 시안 letter-spacing (px) */
+  ls?: number;
+  align?: TextStyle['textAlign'];
+  style?: StyleProp<TextStyle>;
+  children?: ReactNode;
+};
+
+/** 시안의 span·p·h1·label 등 모든 글자. 글자는 반드시 이 안에. */
+export function Txt({ w = 400, face = 'body', size: fs = 14, color = colors.text, lh, ls, align, style, children, ...rest }: TxtProps) {
+  return (
+    <Text
+      {...rest}
+      style={[
+        { fontFamily: familyOf(face, w), fontSize: fs, color, includeFontPadding: false },
+        lh != null && { lineHeight: Math.round(fs * lh) },
+        ls != null && { letterSpacing: ls },
+        align && { textAlign: align },
+        style,
+      ]}
+    >
+      {children}
+    </Text>
+  );
+}
+
+// ── 화면 틀 ────────────────────────────────────────────────────────────
+/**
+ * 시안의 390×844 프레임. 자식 블록은 시안처럼 position: 'absolute'와 top/left/right/bottom으로 놓는다.
+ * 폰 높이가 844보다 작으면 세로 스크롤해서 블록끼리 겹치지 않게 한다. 크면 화면 높이에 맞춰 bottom 기준 블록이 바닥에 붙는다.
+ */
+export function Screen({ children, bg = colors.bg, style }: { children: ReactNode; bg?: string; style?: StyleProp<ViewStyle> }) {
+  const { height } = useWindowDimensions();
+  const h = Math.max(height, FRAME.height);
+  const body = <View style={[{ height: h, backgroundColor: bg, overflow: 'hidden' }, style]}>{children}</View>;
+  if (height >= FRAME.height) return <View style={{ flex: 1, backgroundColor: bg }}>{body}</View>;
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: bg }} bounces={false} showsVerticalScrollIndicator={false}>
+      {body}
+    </ScrollView>
+  );
+}
+
+// ── 이동 ──────────────────────────────────────────────────────────────
+/** 경로 매개변수 ([id] 등). */
+export type Params = Record<string, string>;
+
+/** 화면 이름으로 이동한다. replace면 뒤로가기로 돌아오지 않는다. */
+export function useGo() {
+  const router = useRouter();
+  return (to: ScreenName, params?: Params, opts?: { replace?: boolean }) => {
+    const href = { pathname: ROUTES[to], params } as never;
+    if (opts?.replace) router.replace(href);
+    else router.navigate(href);
+  };
+}
+
+/** 시안 <a href="X.html"> / 버튼. to가 없으면 onPress만 실행한다 (시안의 href="#"). */
+export function Tap({ to, params, replace, onPress, style, children, label, disabled }: {
+  to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void;
+  style?: StyleProp<ViewStyle>; children?: ReactNode; label?: string; disabled?: boolean;
+}) {
+  const go = useGo();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => {
+        onPress?.();
+        if (to) go(to, params, { replace });
+      }}
+      style={({ pressed }) => [style as ViewStyle, pressed && { opacity: 0.7 }]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+// ── 아이콘 (MingCute) ──────────────────────────────────────────────────
+/** 시안 인라인 <svg viewBox="0 0 24 24"><path d=… fill-rule="evenodd"></svg>의 path를 그대로 넣는다. */
+export function Icon({ d, size: s = 22, color = colors.text, viewBox = '0 0 24 24', evenOdd = true }: {
+  d: string | string[]; size?: number; color?: string; viewBox?: string; evenOdd?: boolean;
+}) {
+  const paths = Array.isArray(d) ? d : [d];
+  return (
+    <Svg width={s} height={s} viewBox={viewBox} fill="none">
+      {paths.map((p, i) => <Path key={i} d={p} fill={color} fillRule={evenOdd ? 'evenodd' : 'nonzero'} />)}
+    </Svg>
+  );
+}
+
+/** 자주 쓰는 MingCute 경로 (시안에서 복사). */
+export const ICON = {
+  back: 'M8.293 12.707a1 1 0 0 1 0-1.414l5.657-5.657a1 1 0 1 1 1.414 1.414L10.414 12l4.95 4.95a1 1 0 0 1-1.414 1.414l-5.657-5.657Z',
+  arrowRight: 'm14.707 5.636 5.657 5.657a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 0 1-1.414-1.414l3.95-3.95H4a1 1 0 1 1 0-2h13.243l-3.95-3.95a1 1 0 1 1 1.414-1.414Z',
+  check: 'M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z',
+  eyeOff: 'M3.05 9.31a1 1 0 1 1 1.914-.577c2.086 6.986 11.982 6.987 14.07.004a1 1 0 1 1 1.918.57 9.509 9.509 0 0 1-1.813 3.417L20.414 14A1 1 0 0 1 19 15.414l-1.311-1.311a9.116 9.116 0 0 1-2.32 1.269l.357 1.335a1 1 0 1 1-1.931.518l-.364-1.357c-.947.14-1.915.14-2.862 0l-.364 1.357a1 1 0 1 1-1.931-.518l.357-1.335a9.118 9.118 0 0 1-2.32-1.27l-1.31 1.312A1 1 0 0 1 3.585 14l1.275-1.275c-.784-.936-1.41-2.074-1.812-3.414Z',
+} as const;
+
+// ── 그라데이션 ─────────────────────────────────────────────────────────
+/**
+ * 시안 linear-gradient. 부모 크기를 꽉 채운다 (부모에 크기·position을 준다).
+ * stops: [offset 0~1, color, opacity 0~1]. 기본 방향 위→아래 (to bottom).
+ */
+export function Gradient({ stops, direction = 'down', style }: {
+  stops: [number, string, number?][]; direction?: 'down' | 'up' | 'right' | 'left'; style?: StyleProp<ViewStyle>;
+}) {
+  const id = `g${stops.map((s) => s.join('')).join('').replace(/[^a-z0-9]/gi, '')}${direction}`;
+  const v = { down: [0, 0, 0, 1], up: [0, 1, 0, 0], right: [0, 0, 1, 0], left: [1, 0, 0, 0] }[direction];
+  return (
+    <View pointerEvents="none" style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, style]}>
+      <Svg width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={id} x1={v[0]} y1={v[1]} x2={v[2]} y2={v[3]}>
+            {stops.map(([o, c, op = 1], i) => <Stop key={i} offset={o} stopColor={c} stopOpacity={op} />)}
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+// ── 이미지 ────────────────────────────────────────────────────────────
+export const IMG = {
+  body_back: require('../../assets/publish/body_back.png'),
+  body_front: require('../../assets/publish/body_front.png'),
+  boss_attack: require('../../assets/publish/boss_attack.png'),
+  boy_kick_r: require('../../assets/publish/boy_kick_r.png'),
+  calves_back: require('../../assets/publish/calves_back.png'),
+  char_boy: require('../../assets/publish/char_boy.png'),
+  char_girl: require('../../assets/publish/char_girl.png'),
+  g_cardio: require('../../assets/publish/g_cardio.png'),
+  g_core: require('../../assets/publish/g_core.png'),
+  g_lower: require('../../assets/publish/g_lower.png'),
+  g_upper: require('../../assets/publish/g_upper.png'),
+  legs_back_v2: require('../../assets/publish/legs_back_v2.png'),
+  legs_front_v2: require('../../assets/publish/legs_front_v2.png'),
+  legs_zoom: require('../../assets/publish/legs_zoom.png'),
+  start_body_3d: require('../../assets/publish/start_body_3d.png'),
+} as const;
+
+/** 시안 <img>. object-fit: contain → fit="contain", cover → "cover". */
+export function Img({ src, style, fit = 'contain' }: { src: keyof typeof IMG; style?: StyleProp<ImageStyle>; fit?: 'contain' | 'cover' | 'stretch' }) {
+  return <Image source={IMG[src]} style={style} resizeMode={fit} />;
+}
+
+// ── 버튼 ──────────────────────────────────────────────────────────────
+const btnBase: ViewStyle = {
+  width: size.button.width, height: size.button.height, borderRadius: radius.pill,
+  flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
+};
+
+/** 주요 버튼: 220×48 라임 pill, 글자 15 Bold 검정. arrow면 시작 화면처럼 오른쪽에 검은 원 + 화살표. */
+export function PrimaryButton({ label, to, params, replace, onPress, arrow, style, disabled, loading }: {
+  label: string; to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void; arrow?: boolean;
+  style?: StyleProp<ViewStyle>; disabled?: boolean; loading?: boolean;
+}) {
+  return (
+    <Tap
+      to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading}
+      style={[btnBase, { backgroundColor: colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 }, (disabled || loading) && { opacity: 0.5 }, style]}
+    >
+      {loading ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{label}</Txt>}
+      {arrow && (
+        <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon d={ICON.arrowRight} size={18} color={colors.accent} />
+        </View>
+      )}
+    </Tap>
+  );
+}
+
+/** 보조 버튼: 220×48 pill, surface2 배경, 흰 글자. */
+export function SecondaryButton({ label, to, params, replace, onPress, style, color = colors.text, bg = colors.surface2, disabled, loading }: {
+  label: string; to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>;
+  color?: string; bg?: string; disabled?: boolean; loading?: boolean;
+}) {
+  return (
+    <Tap to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading}
+      style={[btnBase, { backgroundColor: bg }, (disabled || loading) && { opacity: 0.5 }, style]}>
+      {loading ? <ActivityIndicator color={color} /> : <Txt w={700} size={15} color={color}>{label}</Txt>}
+    </Tap>
+  );
+}
+
+/**
+ * 뒤로가기: 44×44, radius 14, 1.5px #2C2C2E 테두리. 시안 기본 위치 left 20, top 48.
+ * to가 없으면 이전 화면으로, 이전 화면이 없으면(딥링크 등) fallback 화면(기본 홈)으로 간다.
+ */
+export function BackButton({ to, params, fallback = 'Home', style, border = colors.surface2 }: {
+  to?: ScreenName; params?: Params; fallback?: ScreenName; style?: StyleProp<ViewStyle>; border?: string;
+}) {
+  const router = useRouter();
+  const go = useGo();
+  return (
+    <Tap
+      to={to}
+      params={params}
+      onPress={to ? undefined : () => (router.canGoBack() ? router.back() : go(fallback, undefined, { replace: true }))}
+      label="뒤로"
+      style={[{
+        position: 'absolute', left: 20, top: 48, width: size.backButton, height: size.backButton,
+        borderRadius: radius.backButton, borderWidth: 1.5, borderColor: border, alignItems: 'center', justifyContent: 'center',
+      }, style]}
+    >
+      <Icon d={ICON.back} size={18} color={colors.text} />
+    </Tap>
+  );
+}
+
+/** 화면 아래 가운데 주요 버튼 자리 (시안: left 20, right 20, bottom 48). */
+export function BottomArea({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton, alignItems: 'center' }, style]}>{children}</View>;
+}
+
+/** 팝업 뒤 어둡게 (colors.scrim). */
+export function Scrim({ color = colors.scrim }: { color?: string }) {
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: color }} />;
+}
+
+// ── 불러오는 중 · 오류 · 빈 화면 (DESIGN.md 5절) ─────────────────────────
+// 실패한 조회를 빈 목록으로 보여 주지 않는다. 오류에는 항상 다시 시도를 둔다.
+const centerFill: ViewStyle = { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.screenX, gap: 12 };
+
+export function Loading({ label = '불러오는 중' }: { label?: string }) {
+  return (
+    <View style={centerFill} accessibilityLiveRegion="polite">
+      <ActivityIndicator color={colors.accent} />
+      <Txt size={13} color={colors.textSecondary}>{label}</Txt>
+    </View>
+  );
+}
+
+export function ErrorState({ message, onRetry, retryLabel = '다시 불러오기' }: { message: string; onRetry?: () => void; retryLabel?: string }) {
+  return (
+    <View style={centerFill}>
+      <Txt w={600} size={15} align="center">{message}</Txt>
+      {onRetry && <SecondaryButton label={retryLabel} onPress={onRetry} style={{ marginTop: 8 }} />}
+    </View>
+  );
+}
+
+export function EmptyState({ message, action }: { message: string; action?: ReactNode }) {
+  return (
+    <View style={centerFill}>
+      <Txt size={14} color={colors.textSecondary} align="center">{message}</Txt>
+      {action}
+    </View>
+  );
+}

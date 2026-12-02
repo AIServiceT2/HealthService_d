@@ -3,6 +3,7 @@
 - 작성일: 2026-10-26
 - 기준 문서: user-flows.md, 03-rules-states-llm.md, mvp-assumptions-questions.md(5-2), client-meeting-1.md
 - 완료 표시 (2026-11-23, 성민규·손범수 PR #170 판단 반영): `main` 0338917에서 `backend/`의 `.venv/bin/python -m pytest -q` → 371 passed로 확인한 **서버 동작**만 `[x]`로 표시하고 근거 테스트를 아래에 적음. 화면(폰)에서 확인해야 하는 부분이 남았거나 테스트가 없는 조건은 `[ ]`로 두고 '미완료'에 이유를 적음. 인수 조건 문장은 고치지 않음
+- 최종 확인 (2026-12-01, 강준석, US-01·02·04·05): `main` 5f6fd46에서 `backend/`의 `.venv/bin/python -m pytest -q -rA` → 448 passed. 아래 US-01·02·04·05에 적힌 근거 테스트 36개가 모두 통과함을 확인함. 2026-11-23 이후 미완료 조건을 확인하는 테스트가 새로 생기지 않아 체크 상태는 바꾸지 않음. 화면(폰)에서 확인해야 하는 조건은 폰 확인 전이라 `[ ]`로 둠. US-03·06·07·08은 이번 확인 범위가 아님. 인수 조건 문장은 고치지 않음
 
 ---
 
@@ -20,19 +21,19 @@
 
 ### 인수 조건
 - [x] (정상) 스쿼트를 고르고 세션을 끝내면, 기기가 센 인정 렙 수(예: 30)를 인정량으로 가진 `SUBMITTED` 제출건이 1개 생기고, 운동 종류는 스쿼트 하나만 기록된다
-  - 확인: `test_us01_api026_submit_creates_submitted_with_counted_reps` (2026-11-23 pytest 통과)
+  - 확인: `test_us01_api026_submit_creates_submitted_with_counted_reps` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (정상) 제출 후 그날(KST) 스쿼트 상한 예약량이 인정 렙 수만큼 늘어난다 (0회 → 30회)
-  - 확인: `test_us01_api026_session_and_daily_cap_are_updated` (2026-11-23 pytest 통과)
+  - 확인: `test_us01_api026_session_and_daily_cap_are_updated` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (정상) 서버로 전송된 데이터에는 영상 파일과 얼굴 랜드마크 좌표가 없고, 얼굴을 뺀 관절 좌표와 렙 타임스탬프만 있다
-  - 미완료: 얼굴 좌표 거부는 `test_us01_api022_rejects_face_landmarks`로 확인. '영상이 전송되지 않음'을 단언하는 테스트는 없음 (PR #170)
+  - 미완료: 얼굴 좌표 거부는 `test_us01_api022_rejects_face_landmarks`로 확인. '영상이 전송되지 않음'을 단언하는 테스트는 없음 (PR #170) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (실패·거절) 그날 스쿼트 인정량이 이미 200회인 상태에서 30회를 하면 제출건은 기록되지만 보상 대상 인정량은 0이다
-  - 확인: `test_us01_api026_daily_cap_full_reserves_zero` (2026-11-23 pytest 통과)
+  - 확인: `test_us01_api026_daily_cap_full_reserves_zero` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (실패·거절) 같은 사용자에게 같은 시간대의 활성 스쿼트 제출건이 있으면 새 제출건이 만들어지지 않고 거부 응답이 온다
-  - 확인: `test_us01_api026_duplicate_time_range_is_409` (2026-11-23 pytest 통과)
+  - 확인: `test_us01_api026_duplicate_time_range_is_409` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (실패·거절) 가동범위 기준에 못 미친 렙은 화면에 미인정으로 표시되고 인정량에 들어가지 않는다. 사용자가 인정 렙 수를 늘리는 요청은 거부된다
-  - 미완료: 서버 부분만 확인: `test_us01_api026_client_count_above_server_is_422`. 화면의 '미인정' 표시는 폰에서 확인 전
+  - 미완료: 서버 부분만 확인: `test_us01_api026_client_count_above_server_is_422`. 화면의 '미인정' 표시는 폰에서 확인 전 (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (권한) 제출건은 로그인한 본인 계정으로만 만들어지고, 다른 사용자의 계정으로 제출을 요청하면 거부된다
-  - 확인: `test_us01_api026_other_users_session_is_403`, `test_us01_api026_without_token_is_401` (2026-11-23 pytest 통과)
+  - 확인: `test_us01_api026_other_users_session_is_403`, `test_us01_api026_without_token_is_401` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 
 ### 미확정
 - 세션 시작 시 무작위 동작 확인에 실패하면 세션을 다시 시작하게 할지, 제출은 하되 자동 승인 대상에서 뺄지
@@ -55,19 +56,19 @@
 
 ### 인수 조건
 - [x] (정상) `SUBMITTED` 건의 계산이 끝나면 상태가 `PREPARED`가 되고, 인정 렙 30회 스쿼트의 타격 수는 30으로 저장된다
-  - 확인: `test_us02_ac1_submitted_squat_30_becomes_prepared_with_30_hits`, `test_us02_api031_fixes_snapshot_and_moves_to_prepared` (2026-11-23 pytest 통과)
+  - 확인: `test_us02_ac1_submitted_squat_30_becomes_prepared_with_30_hits`, `test_us02_api031_fixes_snapshot_and_moves_to_prepared` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (정상) 스냅샷에 카탈로그 버전·확정 능력치·약점 배율·AI 판정 확신도가 저장되고, 이후 운영자가 카탈로그를 바꿔도 이 제출건의 보상 수치는 바뀌지 않는다
-  - 미완료: 카탈로그를 바꿔도 수치 고정은 `test_us02_api031_snapshot_does_not_change_after_rules_change`로 확인. 확정 능력치(축 미정)·확신도는 스냅샷에 저장하지 않음 (DATA-MODEL 12절)
+  - 미완료: 카탈로그를 바꿔도 수치 고정은 `test_us02_api031_snapshot_does_not_change_after_rules_change`로 확인. 확정 능력치(축 미정)·확신도는 스냅샷에 저장하지 않음 (DATA-MODEL 12절) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (실패·거절) 보상 계산이 실패하면 상태는 `SUBMITTED`에 남고, 재시도해서 계산이 성공했을 때만 `PREPARED`가 된다
-  - 확인: `test_us02_ac3_calculation_failure_keeps_submitted_then_retry_succeeds` (2026-11-23 pytest 통과)
+  - 확인: `test_us02_ac3_calculation_failure_keeps_submitted_then_retry_succeeds` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (실패·거절) LLM 호출이 실패해도 상태는 `PREPARED`가 되고, `ai_story`·`ai_form_tip`에는 미리 정한 기본 문구가 저장된다
-  - 확인: `test_us02_api049_llm_failure_falls_back_without_changing_state_or_numbers`, `test_us02_api050_llm_failure_falls_back`. 기본 문구 내용은 가안, LLM은 모의 응답 (2026-11-23 pytest 통과)
+  - 확인: `test_us02_api049_llm_failure_falls_back_without_changing_state_or_numbers`, `test_us02_api050_llm_failure_falls_back`. 기본 문구 내용은 가안, LLM은 모의 응답 (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (권한) 보상 미리보기는 제출한 본인에게만 보이고, 다른 사용자가 같은 제출건의 미리보기를 요청하면 거부된다
-  - 확인: `test_us02_api032_other_user_is_403` (2026-11-23 pytest 통과)
+  - 확인: `test_us02_api032_other_user_is_403` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (LLM) LLM이 만든 `ai_story`·`ai_form_tip`은 제출건 상태와 보상 수치(경험치·피해량·타격 수)를 바꾸지 않는다. 같은 제출건에서 LLM 출력이 달라져도 보상 수치는 같다
-  - 확인: `test_us02_api049_llm_failure_falls_back_without_changing_state_or_numbers`, `test_us05_saved_llm_texts_are_shown_and_numbers_unchanged` (2026-11-23 pytest 통과)
+  - 확인: `test_us02_api049_llm_failure_falls_back_without_changing_state_or_numbers`, `test_us05_saved_llm_texts_are_shown_and_numbers_unchanged` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (LLM) L3 요청에는 스킬명·운동 종류·적 이름·약점 적중 여부만, L4 요청에는 판정 기준·관절 각도 요약 통계·미인정 사유만 담기고, 수치·메모·관절 좌표 원본·얼굴 정보·닉네임·길드명은 담기지 않는다 (제안서 Ⅳ-13)
-  - 확인: `test_us02_api049_sends_only_allowed_fields`, `test_us02_api050_sends_only_exercise_criteria_and_angle_stats` (2026-11-23 pytest 통과)
+  - 확인: `test_us02_api049_sends_only_allowed_fields`, `test_us02_api050_sends_only_exercise_criteria_and_angle_stats` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 
 ### 미확정
 - AI 자동 승인 건에도 L1·L2를 만들지 (보는 사람이 없어 호출 비용만 듦)
@@ -120,17 +121,17 @@
 
 ### 인수 조건
 - [ ] (정상) `APPROVED` 건이 지급되면 상태가 `REWARDED`가 되고, 경험치·아이템·능력치 경험치·보스(또는 던전) 피해가 스냅샷에 저장된 값만큼 한 번 늘어난다
-  - 미완료: 경험치·아이템·피해 1회 반영은 `test_us04_grant_applies_snapshot_once_and_rewards`로 확인. 능력치 경험치는 아직 구현되지 않음 (PR #170)
+  - 미완료: 경험치·아이템·피해 1회 반영은 `test_us04_grant_applies_snapshot_once_and_rewards`로 확인. 능력치 경험치는 아직 구현되지 않음 (PR #170) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [ ] (정상) 지급 직후 얻은 아이템은 `LOCKED`, 능력치 경험치는 '확정 대기'로 표시되고, 지급 후 24시간이 지나기 전에는 위력·방어 계산에 들어가지 않는다
-  - 미완료: `LOCKED`·확정 대기·24시간 해제는 `test_us04_grant_applies_snapshot_once_and_rewards`, `test_us04_release_before_24h_keeps_locked`, `test_us04_release_at_24h_unlocks`로 확인. 위력·방어 계산 반영 여부는 확인 못 함
+  - 미완료: `LOCKED`·확정 대기·24시간 해제는 `test_us04_grant_applies_snapshot_once_and_rewards`, `test_us04_release_before_24h_keeps_locked`, `test_us04_release_at_24h_unlocks`로 확인. 위력·방어 계산 반영 여부는 확인 못 함 (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (실패·거절) 같은 지급 요청이 두 번 오면 두 번째 요청은 첫 번째 결과를 그대로 돌려주고, 경험치·아이템·피해량은 다시 늘지 않는다
-  - 확인: `test_us04_same_request_twice_returns_first_result`, `test_us04_concurrent_grants_apply_once` (2026-11-23 pytest 통과)
+  - 확인: `test_us04_same_request_twice_returns_first_result`, `test_us04_concurrent_grants_apply_once` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (실패·거절) 지급 중 오류가 나면 상태는 `APPROVED`에 남고 보상은 하나도 반영되지 않으며, 재시도가 성공했을 때만 `REWARDED`가 된다
-  - 확인: `test_us04_failure_in_middle_applies_nothing` (2026-11-23 pytest 통과)
+  - 확인: `test_us04_failure_in_middle_applies_nothing` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (실패·거절) `APPROVED`가 아닌 건(`PREPARED`, `CANCELED` 등)에 대한 지급 요청은 거부된다
-  - 확인: `test_us04_not_approved_is_409` (2026-11-23 pytest 통과)
+  - 확인: `test_us04_not_approved_is_409` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [x] (권한) 지급은 시스템만 실행하고, 플레이어가 지급을 직접 요청하면 거부된다. 다른 사용자는 남의 지급 내역을 볼 수 없다
-  - 확인: `test_us04_player_cannot_grant`. 지급 내역은 본인 것만 주는 `/me/rewards`(`test_us04_my_rewards_lists_latest_first`) (2026-11-23 pytest 통과)
+  - 확인: `test_us04_player_cannot_grant`. 지급 내역은 본인 것만 주는 `/me/rewards`(`test_us04_my_rewards_lists_latest_first`) (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 
 ### 미확정
 - 데모에서 공략 대상을 던전 적으로 할지 주간 보스로 할지 (반영되는 값이 던전 공략 / 보스 체력으로 달라짐)
@@ -151,21 +152,21 @@
 
 ### 인수 조건
 - [x] (정상) `REWARDED` 건의 리플레이 콤보 수는 결과 카드의 타격 수와 같다 (인정 렙 30회 → 30 COMBO)
-  - 확인: `test_us05_replay_combo_equals_hit_count_and_fits_30s` (2026-11-23 pytest 통과)
+  - 확인: `test_us05_replay_combo_equals_hit_count_and_fits_30s` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (정상) 리플레이는 30초를 넘지 않고, 스킵을 누르면 결과 카드로 넘어간다
-  - 미완료: 30초 이하는 `test_us05_replay_combo_equals_hit_count_and_fits_30s`로 확인. 스킵 → 결과 카드는 폰에서 확인 전
+  - 미완료: 30초 이하는 `test_us05_replay_combo_equals_hit_count_and_fits_30s`로 확인. 스킵 → 결과 카드는 폰에서 확인 전 (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (실패·거절) `REWARDED`가 아닌 건(`PREPARED`, `CANCELED` 등)은 리플레이를 열 수 없다
-  - 확인: `test_us05_not_rewarded_cannot_open_replay` (2026-11-23 pytest 통과)
+  - 확인: `test_us05_not_rewarded_cannot_open_replay` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (실패·거절) 일일 상한 초과로 타격 수가 0이면 리플레이 없이 "일일 상한 초과" 카드가 나온다
-  - 미완료: 서버 부분만 확인: `test_us05_daily_cap_exceeded_has_no_replay`, `test_us05_daily_cap_exceeded_card`. 화면 카드는 폰에서 확인 전 (PR #170)
+  - 미완료: 서버 부분만 확인: `test_us05_daily_cap_exceeded_has_no_replay`, `test_us05_daily_cap_exceeded_card`. 화면 카드는 폰에서 확인 전 (PR #170) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [ ] (실패·거절) 서사 후보에 숫자·다른 스킬명·아이템명이 있으면 저장하지 않고 다시 만들며, 2번 실패하면 기본 문구가 나온다
-  - 미완료: 숫자 검사·2회 실패 시 기본 문구는 `test_us05_api049_retries_output_with_number_then_succeeds`, `test_us05_api049_two_bad_outputs_fall_back`로 확인. 다른 스킬명·아이템명 검사 테스트는 없음 (PR #170)
+  - 미완료: 숫자 검사·2회 실패 시 기본 문구는 `test_us05_api049_retries_output_with_number_then_succeeds`, `test_us05_api049_two_bad_outputs_fall_back`로 확인. 다른 스킬명·아이템명 검사 테스트는 없음 (PR #170) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [x] (권한) 리플레이·결과 카드·교정 코멘트는 본인에게만 보이고, 다른 사용자가 요청하면 거부된다
-  - 확인: `test_us05_other_user_is_403`, `test_us05_replay_only_for_owner` (2026-11-23 pytest 통과)
+  - 확인: `test_us05_other_user_is_403`, `test_us05_replay_only_for_owner` (2026-11-23 pytest 통과, 2026-12-01 최종 확인 통과)
 - [ ] (LLM) 서사·코멘트를 표시하거나 다시 만드는 일은 제출건 상태와 결과 카드의 수치를 바꾸지 않는다
-  - 미완료: 표시는 `test_us05_result_does_not_change_state`, `test_us05_saved_llm_texts_are_shown_and_numbers_unchanged`로 확인. 다시 만드는 경우의 테스트는 없음 (PR #170)
+  - 미완료: 표시는 `test_us05_result_does_not_change_state`, `test_us05_saved_llm_texts_are_shown_and_numbers_unchanged`로 확인. 다시 만드는 경우의 테스트는 없음 (PR #170) (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 - [ ] (LLM) 서사를 다시 만드는 요청에도 수치·메모·관절 좌표 원본·닉네임은 담기지 않는다 (제안서 Ⅳ-13)
-  - 미완료: 첫 요청 입력은 `test_us02_api049_sends_only_allowed_fields`로 확인. 다시 만드는 요청의 입력만 따로 검사한 테스트는 없음
+  - 미완료: 첫 요청 입력은 `test_us02_api049_sends_only_allowed_fields`로 확인. 다시 만드는 요청의 입력만 따로 검사한 테스트는 없음 (2026-12-01 최종 확인: 이 부분을 확인하는 테스트·화면 확인이 아직 없어 미완료 유지)
 
 ### 미확정
 - 같은 길드원에게 리플레이를 공개할지
