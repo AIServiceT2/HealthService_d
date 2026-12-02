@@ -1,4 +1,5 @@
-// 레이드 결과 성공 (시안 'GuildRaidSuccess'). 지난 주 레이드 결과 API가 없어 시안 그대로 (값은 TODO: 값 미정)
+// 레이드 결과 성공 (시안 'GuildRaidSuccess'). 지난 주 레이드 결과 API가 없어 모양은 시안 그대로, 값은 빈 상태로 둔다.
+// TODO(API 없음): 지난 주 레이드 결과(기간·참여 인원·길드 총 피해·길드원별 기여·길드 보상) API
 import { View } from 'react-native';
 import { BackButton, BottomArea, Icon, Img, PrimaryButton, Screen, Txt, colors } from '../../src/ui/kit';
 import { DICON, Glow, MvpCard, ResultRankCard } from '../../src/guild/design';
@@ -7,7 +8,7 @@ export default function GuildRaidSuccess() {
   return (
     <Screen>
       <BackButton fallback="GuildHome" />
-      <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 0, right: 0, top: 60 }}>레이드 결과</Txt>
+      <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>레이드 결과</Txt>
 
       {/* 쓰러진 보스 + 도장 */}
       <Glow id="raidSuccessGlow" size={180} alpha={0.22} style={{ left: 105, top: 92 }} />
@@ -22,7 +23,7 @@ export default function GuildRaidSuccess() {
 
       <View style={{ position: 'absolute', left: 20, right: 20, top: 238, alignItems: 'center', gap: 6 }}>
         <Txt face="display" size={24} align="center">주간 보스를 쓰러뜨렸습니다!</Txt>
-        <Txt size={13} color={colors.textSecondary} align="center">[기간] · 길드원 [N]명 참여 · 길드 총 피해 [N]</Txt>{/* TODO: 값 미정 */}
+        <Txt size={13} color={colors.textSecondary} align="center">지난 레이드 기록이 아직 없어요</Txt>
       </View>
 
       <MvpCard style={{ top: 318 }} />
@@ -32,7 +33,7 @@ export default function GuildRaidSuccess() {
       <View style={{ position: 'absolute', left: 20, right: 20, top: 672, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Icon d={DICON.gift} size={18} color={colors.accent} />
         <Txt size={13} color={colors.textSecondary}>
-          길드 보상: <Txt w={600} size={13} color="#FFFFFF">[보상 미정]</Txt>{/* TODO: 값 미정 */}
+          길드 보상: <Txt w={600} size={13} color="#FFFFFF">—</Txt>
         </Txt>
       </View>
 

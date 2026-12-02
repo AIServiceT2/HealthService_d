@@ -1,7 +1,7 @@
 // 친구 초대 (시안 'GuildInvite'). 투명 팝업이라 뒤 화면이 그대로 보이고, 여기서는 어둡게 + 팝업만 그린다.
 // API-012 초대 코드 발급 (길드장만, 아니면 403), React Native Share로 보낸다.
 // 초대 링크 API가 없어 링크 칸에는 초대 코드를 보여 주고, 복사 버튼은 공유로 대신한다.
-// 친구에게 보내기 목록은 친구 목록·초대 보내기 API가 없어 시안 모양만 둔다 (TODO: 값 미정).
+// 친구에게 보내기 목록은 친구 목록·초대 보내기 API가 없어 같은 자리에 빈 상태 안내만 둔다.
 import { Pressable, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HttpError } from '../../src/api/http';
@@ -10,12 +10,6 @@ import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
 import { ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 import { DICON, kstShort } from '../../src/guild/design';
-
-// 보낼 친구 (on = 선택됨). [닉네임]은 TODO: 값 미정
-const FRIENDS = [
-  { fill: '#636366', on: false }, { fill: '#8E8E93', on: true }, { fill: '#48484A', on: false }, { fill: '#AEAEB2', on: false },
-  { fill: '#3A3A3C', on: true }, { fill: '#7C7C80', on: true }, { fill: '#5A5A5E', on: false }, { fill: '#9A9AA0', on: false },
-];
 
 export default function GuildInvite() {
   const router = useRouter();
@@ -96,23 +90,10 @@ export default function GuildInvite() {
             </Txt>
 
             <Txt w={700} size={14} style={{ marginTop: 22 }}>친구에게 보내기</Txt>
-            {/* TODO: 친구 목록·초대 보내기 API 없음 — 시안 모양만 (API-017 지인 목록은 길드원만 줌) */}
-            <View accessibilityLabel="보낼 친구 (준비 중)" style={{ marginTop: 14, flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 }}>
-              {FRIENDS.map((f, i) => (
-                <View key={i} style={{ width: '25%', alignItems: 'center', gap: 6 }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 999, backgroundColor: f.fill }}>
-                    {f.on && (
-                      <>
-                        <View style={{ position: 'absolute', left: -4, top: -4, right: -4, bottom: -4, borderRadius: 999, borderWidth: 2, borderColor: colors.accent }} />
-                        <View style={{ position: 'absolute', right: -2, bottom: -2, width: 20, height: 20, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 2, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
-                          <Icon d={ICON.check} size={10} color="#000000" />
-                        </View>
-                      </>
-                    )}
-                  </View>
-                  <Txt size={13} color={f.on ? '#FFFFFF' : colors.textSecondary}>[닉네임]</Txt>
-                </View>
-              ))}
+            {/* TODO(API 없음): 친구 목록·초대 보내기 API (API-017 지인 목록은 길드원만 줌). 시안의 친구 2줄 자리에 안내만 보인다 */}
+            <View accessibilityLabel="보낼 친구" style={{ marginTop: 14, height: 152, borderRadius: 18, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 4 }}>
+              <Txt size={14} color={colors.textSecondary} align="center">아직 친구가 없어요</Txt>
+              <Txt size={13} color={colors.textTertiary} align="center">아래 버튼으로 초대 코드를 공유해 주세요</Txt>
             </View>
 
             {/* 시안: 버튼이 왼쪽 정렬로 그려짐. 지금은 공유 시트로 초대 코드를 보낸다 */}

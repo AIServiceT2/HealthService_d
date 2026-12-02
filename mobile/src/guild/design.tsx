@@ -1,5 +1,5 @@
 // 길드 화면 공통 부품 (시안 design 2 '02 길드' 묶음, src/publish/parts/d.tsx에서 옮김).
-// 값이 있으면 실제 값, 없으면 시안의 자리표시([N]·[닉네임])를 그대로 보여 준다.
+// 값이 있으면 실제 값, 서버에 없는 값은 빈 상태('—' 또는 짧은 안내)로 보여 준다. 자리표시 글자는 보이지 않는다.
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
@@ -125,7 +125,7 @@ export function Bar({ pct, height, track = colors.surface2, fill = colors.accent
 }
 
 /** 기여 순위 한 줄 (시안: 52px, radius 14, 순위·아바타·닉네임+막대·점수). */
-export function RankRow({ rank, avatar, name, pct, value = '[N]', rankColor = colors.accent, bg = colors.surface, outline }: {
+export function RankRow({ rank, avatar, name, pct, value = '—', rankColor = colors.accent, bg = colors.surface, outline }: {
   rank: string; avatar: string; name: string; pct: number; value?: string; rankColor?: string; bg?: string; outline?: string;
 }) {
   return (
@@ -159,25 +159,19 @@ export function MvpCard({ style }: { style?: StyleProp<ViewStyle> }) {
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt w={700} size={13} color={colors.accent}>1위 · 이번 주 MVP</Txt>
-        <Txt w={700} size={16}>[닉네임]</Txt>{/* TODO: 값 미정 (길드원별 피해 API 없음) */}
+        {/* TODO(API 없음): 지난 주 레이드 결과(길드원별 피해·기여율·MVP) API */}
+        <Txt w={700} size={16} color={colors.textSecondary}>레이드 기록이 아직 없어요</Txt>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
-        <Txt face="display" size={18} align="right">[N]</Txt>{/* TODO: 값 미정 */}
-        <Txt size={13} color={colors.textSecondary} align="right">기여 [N]%</Txt>
+        <Txt face="display" size={18} align="right">—</Txt>
+        <Txt size={13} color={colors.textSecondary} align="right">기여 —%</Txt>
       </View>
     </View>
   );
 }
 
-// 레이드 결과 기여 순위 줄 ([닉네임]·[N]은 TODO: 값 미정 — 길드원별 피해 API 없음)
-const RESULT_ROWS = [
-  { rank: '2', rankColor: colors.accent, avatar: '#636366', name: '[닉네임]', pct: 78 },
-  { rank: '3', rankColor: colors.accent, avatar: '#AEAEB2', name: '[닉네임]', pct: 61 },
-  { rank: '4', rankColor: colors.textSecondary, avatar: colors.borderStrong, name: '[닉네임]', pct: 45 },
-  { rank: '7', rankColor: colors.textSecondary, avatar: colors.accent, name: '나', pct: 34, me: true },
-];
 
-/** 레이드 결과의 기여 순위 카드 (2·3·4위 + 내 순위). */
+/** 레이드 결과의 기여 순위 카드 (시안: 2·3·4위 + 내 순위). 순위 API가 없어 빈 상태. */
 export function ResultRankCard({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ position: 'absolute', left: 20, right: 20, paddingTop: 14, paddingHorizontal: 8, paddingBottom: 8, borderRadius: 18, backgroundColor: colors.surface }, style]}>
@@ -185,20 +179,10 @@ export function ResultRankCard({ style }: { style?: StyleProp<ViewStyle> }) {
         <Txt w={700} size={15}>기여 순위</Txt>
         <Txt size={13} color={colors.textSecondary}>피해량 · 기여율</Txt>
       </View>
-      {RESULT_ROWS.map((r) => (
-        <View key={r.rank} style={{ height: 46, paddingHorizontal: 12, borderRadius: 12, backgroundColor: r.me ? colors.accentTint : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Txt face="display" size={14} color={r.rankColor} style={{ width: 16 }}>{r.rank}</Txt>
-          <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: r.avatar }} />
-          <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
-            <Txt w={700} size={14}>{r.name}</Txt>
-            <Bar pct={r.pct} height={4} />
-          </View>
-          <View style={{ width: 70, alignItems: 'flex-end', gap: 1 }}>
-            <Txt w={700} size={14} align="right">피해 [N]</Txt>
-            <Txt size={13} color={colors.textSecondary} align="right">[N]%</Txt>
-          </View>
-        </View>
-      ))}
+      {/* TODO(API 없음): 지난 주 레이드의 길드원별 피해·기여율 순위 API. 시안의 4줄(46px × 4) 자리를 그대로 두고 안내만 보인다 */}
+      <View style={{ height: 184, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
+        <Txt size={14} color={colors.textSecondary} align="center">레이드 기록이 아직 없어요</Txt>
+      </View>
     </View>
   );
 }
@@ -217,8 +201,8 @@ export type GuildDetailView = {
 
 /** 길드 상세 화면 본문 (GuildDetail). 값이 없으면 시안 자리표시를 그대로 보여 준다. */
 export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onInvite }: GuildDetailView) {
-  const n = memberCount != null ? String(memberCount) : '[N]';
-  const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '[N]';
+  const n = memberCount != null ? String(memberCount) : '—';
+  const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
   return (
     <>
       {/* 길드 대표 사진 자리 */}
@@ -226,7 +210,8 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
         accessibilityLabel={`${name ?? '길드'} 대표 사진 자리`}
         style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 470, backgroundColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center' }}
       >
-        <Txt w={600} size={13} color={colors.textSecondary}>[길드 사진]</Txt>{/* TODO: 값 미정 (길드 사진 API 없음) */}
+        {/* TODO(API 없음): 길드 대표 사진 API */}
+        <Txt w={600} size={13} color={colors.textSecondary}>대표 사진이 아직 없어요</Txt>
       </View>
       <View style={{ position: 'absolute', left: 0, top: 330, width: 390, height: 140 }}>
         <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
@@ -261,8 +246,9 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
 
       {/* 길드 이름·길드장·참여 인원 */}
       <View style={{ position: 'absolute', left: 20, top: 488, width: 210, flexDirection: 'column', gap: 8 }}>
-        <Txt face="display" size={24} lh={1.15} accessibilityRole="header" numberOfLines={2}>{name ?? '[길드 이름]'}</Txt>
-        <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '하체'}</Txt>
+        <Txt face="display" size={24} lh={1.15} accessibilityRole="header" numberOfLines={2}>{name ?? '—'}</Txt>
+        {/* 시안은 분야('하체'). 분야 API가 없어 길드장 이름을 두고, 모르면 '—' (TODO(API 없음): 길드 분야) */}
+        <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <AvatarStack fills={avatarFills && avatarFills.length > 0 ? avatarFills.slice(0, 3) : ['#636366', '#8E8E93', '#3A3A3C']} />
           <Txt size={13} color={colors.textSecondary}>{n}명 참여 중</Txt>
@@ -276,13 +262,13 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
       <View accessible accessibilityLabel={`이번 주 보스, ${bossValue}`}
         style={{ position: 'absolute', right: 18, top: 480, width: 140, height: 96, alignItems: 'center', justifyContent: 'center' }}>
         <Txt w={600} size={13} color="#000000" align="center">이번 주 보스</Txt>
-        <Txt face="display" size={boss ? 17 : 20} color="#000000" align="center">{boss ? bossValue : '골렘'}</Txt>
+        <Txt face="display" size={boss ? 17 : 20} color="#000000" align="center">{bossValue}</Txt>
       </View>
 
       {/* 요약 숫자 3칸 */}
       <View style={{ position: 'absolute', left: 20, right: 20, top: 600, height: 74, borderRadius: 18, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center' }}>
         {[
-          [`${n}명`, '길드원'], ['스쿼트', '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '[N]', '이번 주 피해'],
+          [`${n}명`, '길드원'], ['스쿼트', '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
         ].map(([v, k], i) => (
           <View key={k} style={[
             { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
@@ -296,7 +282,8 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
 
       {/* 길드 소개 */}
       <Txt size={14} lh={1.5} color={colors.textSecondary} style={{ position: 'absolute', left: 20, right: 20, top: 690 }}>
-        [길드 소개 — 길드장이 작성. 한두 문장]{/* TODO: 값 미정 (길드 소개 API 없음) */}
+        {/* TODO(API 없음): 길드 소개(길드장이 작성) API */}
+        길드 소개가 아직 없어요
       </Txt>
     </>
   );
@@ -306,21 +293,23 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
 export type GuildHomeView = {
   name?: string;
   memberCount?: number;
+  /** 길드장 닉네임 (API-010 leader.nickname) */
+  leaderName?: string;
   boss?: GuildBoss | null;
   onInvite?: () => void;
   onChat?: () => void;
 };
 
 /** 길드 홈 화면 본문 (GuildHome). 확인 요청 목록 자리는 2026-11-24 팀 결정으로 길드 채팅이 됐다. */
-export function GuildHomeBody({ name, memberCount, boss, onInvite, onChat }: GuildHomeView) {
-  const pct = boss ? bossHpPct(boss) : 38;
-  // 칩: 분야·공개 여부는 서버에 없어 시안 값 그대로 (TODO: 값 미정)
-  const chips = ['하체', `길드원 ${memberCount ?? '[N]'}명`, '공개'];
+export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, onChat }: GuildHomeView) {
+  const pct = boss ? bossHpPct(boss) : 0;
+  // 칩: 시안은 분야·인원·공개 여부. 분야·공개 여부는 서버에 없어(TODO(API 없음): 길드 분야·공개 설정) 인원·길드장만 둔다
+  const chips = [`길드원 ${memberCount ?? '—'}명`, `길드장 ${leaderName ?? '—'}`];
   return (
     <>
       {/* 상단 바 */}
       <BackButton />
-      <TopTitle>{name ?? '[길드 이름]'}</TopTitle>
+      <TopTitle>{name ?? '—'}</TopTitle>
       {onInvite && (
         <Tap onPress={onInvite} label="친구 초대" style={{ position: 'absolute', right: 12, top: 48, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={DICON.userAdd} size={22} color="#FFFFFF" />
@@ -342,19 +331,20 @@ export function GuildHomeBody({ name, memberCount, boss, onInvite, onChat }: Gui
         <Img src="boss_attack" style={{ position: 'absolute', right: 4, top: 10, width: 150, height: 150 }} />
         <View style={{ width: 180, gap: 6 }}>
           <Txt w={700} size={13} color={colors.accent}>이번 주 레이드</Txt>
-          <Txt face="display" size={20}>{boss?.status === 'DEFEATED' ? '처치 완료' : '[보스 이름 미정]'}</Txt>{/* TODO: 값 미정 (보스 이름 API 없음) */}
+          {/* TODO(API 없음): 보스 이름 — 이름 대신 '주간 보스'로 둔다 */}
+          <Txt face="display" size={20}>{boss?.status === 'DEFEATED' ? '처치 완료' : '주간 보스'}</Txt>
           <View style={{ alignSelf: 'flex-start', marginTop: 4, height: 26, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface2, justifyContent: 'center' }}>
-            <Txt size={13} style={{ lineHeight: 26 }}>{boss ? bossDaysLeft(boss) : '[N]'}일 남음</Txt>
+            <Txt size={13} style={{ lineHeight: 26 }}>{boss ? bossDaysLeft(boss) : '—'}일 남음</Txt>
           </View>
         </View>
         <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18, gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Txt size={13} color={colors.textSecondary}>보스 체력</Txt>
-            <Txt w={700} size={13}>{boss ? pct : '[N]'}%</Txt>
+            <Txt w={700} size={13}>{boss ? `${pct}%` : '—'}</Txt>
           </View>
           <Bar pct={pct} height={10} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt size={13} color={colors.textSecondary}>길드 총 피해 {boss ? boss.guildTotalDamage.toLocaleString() : '[N]'}</Txt>
+            <Txt size={13} color={colors.textSecondary}>길드 총 피해 {boss ? boss.guildTotalDamage.toLocaleString() : '—'}</Txt>
             <Txt w={600} size={13}>레이드 보기 ›</Txt>
           </View>
         </View>
@@ -366,10 +356,10 @@ export function GuildHomeBody({ name, memberCount, boss, onInvite, onChat }: Gui
         <Tap to="GuildRaid"><Txt size={13} color={colors.textSecondary}>전체 보기 ›</Txt></Tap>
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 418, gap: 8 }}>
-        {/* [닉네임]·[N]은 TODO: 값 미정 (길드원별 피해 API 없음) */}
-        <RankRow rank="1" avatar="#8E8E93" name="[닉네임]" pct={100} />
-        <RankRow rank="2" avatar="#636366" name="[닉네임]" pct={78} />
-        <RankRow rank="3" avatar="#AEAEB2" name="[닉네임]" pct={61} />
+        {/* TODO(API 없음): 이번 주 길드원별 피해 합계(기여 순위) API. 시안의 3줄(52px × 3 + 간격) 자리에 안내만 보인다 */}
+        <View style={{ height: 172, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+          <Txt size={14} color={colors.textSecondary} align="center">기여 순위 기록이 아직 없어요</Txt>
+        </View>
       </View>
 
       {/* 길드 채팅 (확인 요청 목록 자리, 같은 모양) */}

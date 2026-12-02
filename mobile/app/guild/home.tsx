@@ -31,6 +31,7 @@ export default function GuildHome() {
       <GuildHomeBody
         name={guild.name}
         memberCount={guild.memberCount}
+        leaderName={guild.leader.nickname}
         boss={boss}
         onInvite={isLeader ? () => go('GuildInvite', { id: guild.id, name: guild.name }) : undefined}
         onChat={() => go('GuildChat')}

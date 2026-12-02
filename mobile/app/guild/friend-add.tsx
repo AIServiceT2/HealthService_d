@@ -1,18 +1,22 @@
-// 친구 추가 (시안 'FriendAdd'). 친구 API가 없어 시안 그대로 (TODO: 값 미정 — 검색·요청·수락 동작 없음)
+// 친구 추가 (시안 'FriendAdd'). 친구 API가 없어 검색·요청·수락은 동작하지 않는다.
+// TODO(API 없음): 친구 검색·친구 코드·받은 요청·친구 요청 보내기 API → 내 친구 코드는 '—', 받은 요청은 빈 상태.
+// '함께 운동한 사람'은 내 길드원(API-011)을 보여 준다. 추가 버튼은 친구 API가 없어 안내만 띄운다.
+import { useState } from 'react';
 import { TextInput, View } from 'react-native';
-import { BackButton, ICON, Icon, Screen, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
-import { DICON } from '../../src/guild/design';
+import { BackButton, Icon, Screen, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
+import { DICON, avatarFill } from '../../src/guild/design';
+import { useMyGuild } from '../../src/guild/useMyGuild';
 
 
 const circleBtn = (s: number, bg: string) => ({ width: s, height: s, borderRadius: 999, backgroundColor: bg, alignItems: 'center' as const, justifyContent: 'center' as const });
 
 /** 사람 한 줄: 동그라미 + 닉네임 + 설명 + 오른쪽 버튼 */
-function PersonRow({ avatar, sub, children }: { avatar: string; sub: string; children: React.ReactNode }) {
+function PersonRow({ avatar, name, sub, children }: { avatar: string; name: string; sub: string; children: React.ReactNode }) {
   return (
     <View style={{ height: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: avatar }} />
       <View style={{ flexGrow: 1, flexShrink: 1, gap: 2 }}>
-        <Txt w={700} size={14}>[닉네임]</Txt>{/* TODO: 값 미정 */}
+        <Txt w={700} size={14} numberOfLines={1}>{name}</Txt>
         <Txt size={13} color={colors.textSecondary}>{sub}</Txt>
       </View>
       {children}
@@ -20,20 +24,27 @@ function PersonRow({ avatar, sub, children }: { avatar: string; sub: string; chi
   );
 }
 
-function AddButton() {
+function AddButton({ onPress }: { onPress: () => void }) {
   return (
-    <Tap style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center' }}>
+    <Tap onPress={onPress} label="친구 추가" style={{ height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center' }}>
       <Txt w={700} size={13} color={colors.onAccent}>추가</Txt>
     </Tap>
   );
 }
 
 export default function FriendAdd() {
+  const { data, loading } = useMyGuild({ members: true, boss: false });
+  const myId = data?.me.id;
+  const guildName = data?.guild?.name;
+  const others = (data?.members ?? []).filter((m) => m.userId !== myId).slice(0, 3);
+  const [notice, setNotice] = useState<string | null>(null);
+  const soon = () => setNotice('친구 기능은 준비 중이에요. 길드 초대 코드로 함께할 수 있어요.');
+
   return (
     <Screen>
       {/* 뒤로 */}
       <BackButton fallback="GuildCreate" />
-      <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 0, right: 0, top: 60 }}>친구 추가</Txt>
+      <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>친구 추가</Txt>
 
       {/* 검색 */}
       <View style={{ position: 'absolute', left: 20, right: 20, top: 108, height: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -50,39 +61,49 @@ export default function FriendAdd() {
       <View style={{ position: 'absolute', left: 20, right: 20, top: 170, paddingVertical: 14, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5, borderColor: colors.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ gap: 2 }}>
           <Txt size={13} color={colors.textSecondary}>내 친구 코드</Txt>
-          <Txt face="display" size={17} ls={1}>[친구 코드]</Txt>{/* TODO: 값 미정 */}
+          <Txt face="display" size={17} ls={1}>—</Txt>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Tap label="친구 코드 복사" style={circleBtn(40, colors.surface2)}><Icon d={DICON.copy} size={18} color="#FFFFFF" /></Tap>
-          <Tap label="QR 코드 보기" style={circleBtn(40, colors.surface2)}><Icon d={DICON.qr} size={18} color="#FFFFFF" /></Tap>
+          <Tap onPress={soon} label="친구 코드 복사" style={circleBtn(40, colors.surface2)}><Icon d={DICON.copy} size={18} color="#FFFFFF" /></Tap>
+          <Tap onPress={soon} label="QR 코드 보기" style={circleBtn(40, colors.surface2)}><Icon d={DICON.qr} size={18} color="#FFFFFF" /></Tap>
         </View>
       </View>
 
       {/* 받은 요청 */}
       <Txt w={700} size={15} style={{ position: 'absolute', left: 20, top: 262 }}>
-        받은 요청 <Txt w={700} size={15} color={colors.accent}>1</Txt>
+        받은 요청
       </Txt>
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 286 }}>
-        <PersonRow avatar="#8E8E93" sub="LV.[N] · 하체 [N]">{/* TODO: 값 미정 */}
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            <Tap label="거절" style={circleBtn(34, colors.surface2)}><Icon d={DICON.close} size={16} color="#FFFFFF" /></Tap>
-            <Tap label="수락" style={circleBtn(34, colors.accent)}><Icon d={ICON.check} size={16} color="#000000" /></Tap>
-          </View>
-        </PersonRow>
+      {/* 시안의 요청 1줄(60px) 자리에 빈 상태 */}
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 286, height: 60, justifyContent: 'center' }}>
+        <Txt size={13} color={colors.textSecondary}>받은 친구 요청이 없어요</Txt>
       </View>
 
       {/* 함께 운동한 사람 */}
       <Txt w={700} size={15} style={{ position: 'absolute', left: 20, top: 366 }}>함께 운동한 사람</Txt>
       <Txt size={13} color={colors.textSecondary} style={{ position: 'absolute', left: 20, top: 390 }}>같은 길드에 있었던 사람을 추천합니다</Txt>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 416 }}>
-        <PersonRow avatar="#636366" sub="하체 불패 길드원"><AddButton /></PersonRow>
-        <PersonRow avatar="#AEAEB2" sub="하체 불패 길드원">
-          <View style={{ height: 34, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.surface2 }}>
-            <Txt w={600} size={13} color={colors.textTertiary} style={{ lineHeight: 34 }}>요청됨</Txt>
-          </View>
-        </PersonRow>
-        <PersonRow avatar="#48484A" sub="LV.[N] · 코어 [N]"><AddButton /></PersonRow>{/* TODO: 값 미정 */}
+        {others.length > 0
+          ? others.map((m, i) => (
+            <PersonRow key={m.userId} avatar={avatarFill(i + 1)} name={m.nickname} sub={`${guildName ?? '같은'} 길드원${m.role === 'LEADER' ? ' · 길드장' : ''}`}>
+              <AddButton onPress={soon} />
+            </PersonRow>
+          ))
+          : (
+            <View style={{ height: 60, justifyContent: 'center' }}>
+              <Txt size={13} color={colors.textSecondary}>
+                {loading && !data ? '불러오는 중' : data?.guild ? '함께 운동한 길드원이 아직 없어요' : '길드에 들어가면 길드원을 추천해 드려요'}
+              </Txt>
+            </View>
+          )}
       </View>
+
+      {notice && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 20, right: 20, bottom: 40, alignItems: 'center' }}>
+          <View style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface2 }}>
+            <Txt size={13} align="center" accessibilityLiveRegion="polite">{notice}</Txt>
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }
