@@ -2,7 +2,7 @@ import '../global.css';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { DraftProvider } from '../src/onboarding/draft';
 import { colors, fonts } from '../src/theme/theme';
 
@@ -25,6 +25,7 @@ export default function Layout() {
     return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
   }
   return (
+    <WebPhoneFrame>
     <DraftProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
@@ -44,5 +45,19 @@ export default function Layout() {
         <Stack.Screen name="guild/invite" options={MODAL} />
       </Stack>
     </DraftProvider>
+    </WebPhoneFrame>
+  );
+}
+
+/**
+ * 웹 미리보기 전용: PC 브라우저에서도 폰 폭(시안 390)으로 가운데에 보여 준다.
+ * 화면들이 390 폭 기준 좌표로 그려져 있어 넓은 창에서는 그림·제목이 어긋나 보이기 때문. 폰(Android·iOS)에는 영향 없음.
+ */
+function WebPhoneFrame({ children }: { children: React.ReactNode }) {
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: '#111111', alignItems: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: 390, backgroundColor: colors.bg, overflow: 'hidden' }}>{children}</View>
+    </View>
   );
 }
