@@ -1,5 +1,5 @@
 // 로그인 (시안 'SignIn'). API-002 로그인 → API-005로 캐릭터 유무를 보고 홈 또는 캐릭터 만들기로 보낸다.
-// 시안대로 로그인 뒤에는 홈 위에 출석 알림 팝업(AttendancePopup)을 띄운다.
+// 로그인 뒤 홈으로. 출석 알림 팝업은 홈에 들어올 때 하루 한 번 뜬다 (src/attendance/useAttendancePrompt.ts).
 // Apple·Google·카카오 로그인은 API가 없어 누르면 안내만 한다.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
@@ -26,7 +26,7 @@ export default function SignIn() {
       await api.login(email.trim(), password);
       const me = await api.me();
       if (router.canDismiss()) router.dismissAll();
-      if (me.hasCharacter) { go('Home', undefined, { replace: true }); go('AttendancePopup'); }
+      if (me.hasCharacter) go('Home', undefined, { replace: true });
       else go('CharacterCreate', { existing: '1' }, { replace: true });
     } catch (e) {
       setError(e instanceof HttpError && e.status === 401 ? '이메일 또는 비밀번호가 맞지 않아요.' : e instanceof Error ? e.message : '로그인하지 못했어요.');

@@ -1,5 +1,5 @@
 // 길드 가입 (시안 'GuildJoin'). 초대 코드(API-013) 또는 추천 길드([추가] API) 중 하나로 가입. 건너뛸 수 있다.
-// 가입·건너뛰기 뒤에는 시안대로 홈으로 가서 그 위에 출석 알림 팝업(AttendancePopup)을 띄운다.
+// 가입·건너뛰기 뒤에는 홈으로 간다. 출석 알림 팝업은 홈에 들어올 때 하루 한 번 뜬다 (src/attendance/useAttendancePrompt.ts).
 // 홈의 '길드 가입' 링크에서도 이 화면을 연다 (이미 로그인한 계정).
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
@@ -54,7 +54,6 @@ export default function Guild() {
     reset();
     if (router.canDismiss()) router.dismissAll();
     go('Home', undefined, { replace: true });
-    go('AttendancePopup');
   };
   const usingCode = code.trim().length > 0;
   const codeError = usingCode && !isInviteCode(code) ? '초대 코드는 영문·숫자 6자예요.' : null;

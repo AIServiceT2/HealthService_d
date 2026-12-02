@@ -1,6 +1,7 @@
 // 홈 영역(app/home/) 화면이 같이 쓰는 부품. 시안 design 2/screens/Home.html · Attendance*.html에서 옮김
 // (src/publish/parts/c.tsx에서 복사). 화면 로직은 각 화면 파일에 있다.
-import type { ReactNode } from 'react';
+import { goalPercent, type AttendanceSummary, type DayState } from '../attendance/rules';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { BackButton, Icon, IMG, Img, PrimaryButton, Tap, Txt, colors, familyOf } from '../ui/kit';
@@ -8,6 +9,7 @@ import type { Params } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
 
 export const abs = (s: object) => ({ position: 'absolute' as const, ...s });
+const KST_MS = 9 * 60 * 60 * 1000;
 
 // ── 아이콘 (MingCute, 시안에서 복사) ───────────────────────────────────
 export const MENU = 'M20 18a1 1 0 0 1 .117 1.993L20 20H4a1 1 0 0 1-.117-1.993L4 18zm0-7a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0-7a1 1 0 1 1 0 2H4a1 1 0 0 1 0-2z';
@@ -37,15 +39,15 @@ export const CARD_SLOTS: CardSlot[] = [
 ];
 
 /** 시안 길드 카드 한 장. 카드 전체를 누르면 onPress. arrow면 시안 4번째 카드처럼 오른쪽 아래 검은 화살표 버튼. */
-export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '[길드 사진]' }: {
+export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '' }: {
   slot: CardSlot; name: string; sub: string; count?: string; label: string; onPress: () => void; arrow?: boolean; photo?: string;
 }) {
   const c = slot;
   return (
     <Tap label={label} onPress={onPress} style={{ position: 'absolute', left: c.left, top: c.top, width: 174, height: c.height, padding: 8, borderRadius: 22, backgroundColor: c.bg }}>
       <View style={{ width: '100%', height: c.photoH, borderRadius: 16, backgroundColor: c.photoBg, alignItems: 'center', justifyContent: 'center' }}>
-        {/* 길드 사진은 서버에 없다 */}
-        <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>{/* TODO: 값 미정 */}
+        {/* TODO(API 없음): 길드 사진이 서버에 없어 빈 칸으로 둔다. photo 글이 있으면 그것만 보인다 */}
+        {!!photo && <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>}
       </View>
       <View style={{ flexGrow: 1, paddingTop: 10, paddingHorizontal: 6, paddingBottom: 4, gap: 2 }}>
         <Txt w={700} size={17} color={c.nameColor} numberOfLines={1}>{name}</Txt>
@@ -92,23 +94,24 @@ export function CloseX({ onPress, size = 18, color = colors.textSecondary, style
 }
 
 // ── 출석 (Attendance · AttendanceDone · AttendanceNoGuild · AttendancePopup) ─────
-// 출석 API가 없어 요일별 출석·연속 일수는 시안 예시 그대로 둔다.
-// TODO: 값 미정 — 출석 API가 생기면 WEEK·[N]을 서버 값으로 바꾼다.
-const WEEK: [string, 'done' | 'miss' | 'today'][] = [
-  ['월', 'done'], ['화', 'done'], ['수', 'miss'], ['목', 'done'], ['금', 'done'], ['토', 'today'], ['일', 'miss'],
-];
+// 출석 기준 (2026-12-02): 앱에 들어와 출석 팝업의 '출석 체크하기'(또는 여기 '오늘 출석하기')를 누른 날.
+// 기록은 기기에 저장한다 (src/attendance/store.ts). TODO(API 없음): 서버 출석 API·길드원 출석 API.
+const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+const DAY_LABEL: Record<DayState, string> = { done: '출석', miss: '출석 안 함', today: '오늘, 아직 출석 안 함', future: '아직 오지 않은 날' };
 
-/** 요일별 출석 줄. box = 칸 크기 (출석 현황 34, 팝업 30) */
-export function WeekRow({ box, style }: { box: number; style?: object }) {
+/** 요일별 출석 줄. box = 칸 크기 (출석 현황 34, 팝업 30). states가 없으면(불러오는 중) 오늘만 점선 */
+export function WeekRow({ box, states, style }: { box: number; states?: DayState[]; style?: object }) {
+  const today = (new Date(Date.now() + KST_MS).getUTCDay() + 6) % 7; // 월 0 … 일 6
+  const week = states ?? DAYS.map((_, i): DayState => (i === today ? 'today' : i < today ? 'miss' : 'future'));
   return (
-    <View accessibilityLabel="요일별 출석 (예시)" style={[{ flexDirection: 'row', justifyContent: 'space-between' }, style]}>
-      {WEEK.map(([day, s]) => (
-        <View key={day} style={{ alignItems: 'center', gap: 4 }}>
+    <View style={[{ flexDirection: 'row', justifyContent: 'space-between' }, style]}>
+      {week.map((s, i) => (
+        <View key={DAYS[i]} accessible accessibilityLabel={`${DAYS[i]}요일 ${DAY_LABEL[s]}`} style={{ alignItems: 'center', gap: 4 }}>
           <View
             style={[
               { width: box, height: box, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
               s === 'done' && { backgroundColor: colors.accentTint },
-              s === 'miss' && { backgroundColor: colors.surface2 },
+              (s === 'miss' || s === 'future') && { backgroundColor: colors.surface2 },
               s === 'today' && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.textDisabled },
             ]}
           >
@@ -116,54 +119,69 @@ export function WeekRow({ box, style }: { box: number; style?: object }) {
               ? <Icon d={FLAME} size={20} color={colors.accent} />
               : <Icon d={FLAME_LINE} size={18} color={s === 'today' ? colors.textTertiary : colors.borderStrong} />}
           </View>
-          <Txt size={13} color={colors.textTertiary}>{day}</Txt>
+          <Txt size={13} color={colors.textTertiary}>{DAYS[i]}</Txt>
         </View>
       ))}
     </View>
   );
 }
 
+const RING_R = 40;
+const RING_LEN = 2 * Math.PI * RING_R;
+
 /**
  * 출석 현황 화면 내용. noGuild면 레이스 대신 '가입된 길드가 없습니다' 카드.
  * guildId를 알면 '순위 보기'가 내 길드 상세로, 모르면 길드 홈으로 간다.
+ * summary가 없으면(불러오는 중·실패) 숫자는 '—'.
  */
-export function AttendanceBody({ noGuild = false, guildId }: { noGuild?: boolean; guildId?: string | null }) {
+export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar, onCheckIn, busy }: {
+  noGuild?: boolean; guildId?: string | null; summary?: AttendanceSummary | null; goal?: number | null;
+  avatar?: keyof typeof IMG; onCheckIn?: () => void; busy?: boolean;
+}) {
   const rank: { to: ScreenName; params?: Params } = guildId ? { to: 'GuildDetail', params: { id: guildId } } : { to: 'GuildHome' };
+  const n = (v: number | undefined) => (v == null ? '—' : String(v));
+  const pct = summary ? goalPercent(summary.weekCount, goal ?? null) : null;
+  const filled = summary ? (summary.weekCount / 7) * RING_LEN : 0;
   return (
     <>
       <BackButton />
-      <Txt w={700} size={17} align="center" accessibilityRole="header" style={abs({ left: 0, right: 0, top: 60 })}>출석 현황</Txt>
+      <Txt w={700} size={17} align="center" accessibilityRole="header" style={abs({ left: 72, right: 72, top: 60 })}>출석 현황</Txt>
 
       {/* 이번 달 요약 */}
       <View style={abs({ left: 20, right: 84, top: 112, gap: 6 })}>
         <Txt size={13} color={colors.textSecondary}>
-          이번 달 출석 <Txt w={700} size={13} color={colors.accent}>[N]일</Txt>{'  |  '}연속 <Txt w={700} size={13} color={colors.accent}>[N]일</Txt>
-        </Txt>{/* TODO: 값 미정 */}
-        <Txt face="display" size={20}>주 [N]회 운동하기</Txt>{/* TODO: 값 미정 */}
+          이번 달 출석 <Txt w={700} size={13} color={colors.accent}>{n(summary?.monthCount)}일</Txt>{'  |  '}연속 <Txt w={700} size={13} color={colors.accent}>{n(summary?.streak)}일</Txt>
+        </Txt>
+        {/* 주간 목표: 온보딩 질문 3 답 (정하지 않았으면 '—') */}
+        <Txt face="display" size={20}>주 {goal ?? '—'}회 운동하기</Txt>
       </View>
       {/* 캐릭터 얼굴 (object-position: top → 위쪽 기준으로 잘라 보임) */}
       <View style={abs({ right: 20, top: 106, width: 48, height: 48, borderRadius: 999, overflow: 'hidden', backgroundColor: colors.surface2 })}>
-        <Img src="char_boy" fit="stretch" style={{ width: 48, height: 48 * 601 / 385 }} />
+        <Img src={avatar ?? 'char_boy'} fit="stretch" style={{ width: 48, height: 48 * 601 / 385 }} />
       </View>
 
       {/* 이번 주 출석 카드 */}
       <View style={abs({ left: 20, right: 20, top: 172, padding: 18, borderRadius: 16, backgroundColor: colors.surface, gap: 16 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
-          <Svg width={100} height={100} viewBox="0 0 100 100" accessibilityLabel="이번 주 출석 [N] / 7일">
-            <Circle cx={50} cy={50} r={40} fill="none" stroke={colors.accent} strokeOpacity={0.2} strokeWidth={14} />
-            {/* 시안: stroke-dasharray 143.6/251.3, 12시 방향부터 시계방향 → 같은 호를 Path로 그림 */}
-            <Path d="M50 10 A40 40 0 1 1 32.65 86.04" fill="none" stroke={colors.accent} strokeWidth={14} strokeLinecap="round" />
+          <Svg width={100} height={100} viewBox="0 0 100 100" accessibilityLabel={`이번 주 7일 중 ${n(summary?.weekCount)}일 출석`}>
+            <Circle cx={50} cy={50} r={RING_R} fill="none" stroke={colors.accent} strokeOpacity={0.2} strokeWidth={14} />
+            {filled > 0 && (
+              <Circle
+                cx={50} cy={50} r={RING_R} fill="none" stroke={colors.accent} strokeWidth={14} strokeLinecap="round"
+                strokeDasharray={`${filled} ${RING_LEN}`} transform="rotate(-90 50 50)"
+              />
+            )}
           </Svg>
           <View style={{ gap: 2 }}>
             <Txt w={600} size={13} color={colors.textTertiary}>이번 주 출석</Txt>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-              <Txt w={700} size={34} ls={-0.5} color={colors.accent}>[N]</Txt>{/* TODO: 값 미정 */}
+              <Txt w={700} size={34} ls={-0.5} color={colors.accent}>{n(summary?.weekCount)}</Txt>
               <Txt w={600} size={17} color={colors.textTertiary}>/7일</Txt>
             </View>
-            <Txt size={13} color={colors.textTertiary}>목표 달성률 [N]%</Txt>{/* TODO: 값 미정 */}
+            <Txt size={13} color={colors.textTertiary}>목표 달성률 {pct == null ? '—' : pct}%</Txt>
           </View>
         </View>
-        <WeekRow box={34} />
+        <WeekRow box={34} states={summary?.week} />
       </View>
 
       <View style={abs({ left: 0, right: 0, top: 388, height: 8, backgroundColor: '#0E0E0F' })} />
@@ -196,29 +214,42 @@ export function AttendanceBody({ noGuild = false, guildId }: { noGuild?: boolean
             </View>
             <Tap to={rank.to} params={rank.params}><Txt size={13} color={colors.textSecondary}>순위 보기 ›</Txt></Tap>
           </View>
-          <RaceTrack />
+          <RaceTrack weekCount={summary?.weekCount ?? 0} />
         </>
       )}
 
       <View style={abs({ left: 20, right: 20, bottom: 48, alignItems: 'center' })}>
-        {/* TODO: 출석 API 없음 — 지금은 완료 시트만 연다 */}
-        <PrimaryButton label="오늘 출석하기" to="AttendanceDone" />
+        {/* 출석은 보통 앱에 들어올 때 뜨는 팝업에서 한다. 팝업을 닫았으면 여기서도 할 수 있다 */}
+        {summary?.attendedToday
+          ? <PrimaryButton label="오늘 출석 완료" disabled />
+          : <PrimaryButton label="오늘 출석하기" onPress={onCheckIn} loading={busy} disabled={!summary || !onCheckIn} />}
       </View>
     </>
   );
 }
 
 const TRACK = 'M330 170 H90 A70 70 0 0 1 90 30 H300';
-// 레이스 위 길드원 말 [left, top, size, 색] (시안 예시)
-const RUNNERS: [number, number, number, string][] = [
-  [43, 563, 34, '#8E8E93'], [133, 627, 34, '#AEAEB2'], [233, 627, 34, '#636366'], [259, 627, 34, '#7C7C80'],
-];
+// 트랙에서 '나'가 가는 길: 출발선 앞(225,170) → 왼쪽 → 반원 → 위쪽 GOAL(300,30). 이번 주 출석 일수 / 7 만큼 간다.
+const LEG1 = 225 - 90; // 아래 직선
+const LEG2 = Math.PI * 70; // 왼쪽 반원
+const LEG3 = 300 - 90; // 위 직선
+function trackPoint(f: number): [number, number] {
+  let d = Math.max(0, Math.min(1, f)) * (LEG1 + LEG2 + LEG3);
+  if (d <= LEG1) return [225 - d, 170];
+  d -= LEG1;
+  if (d <= LEG2) { const a = Math.PI / 2 + d / 70; return [90 + 70 * Math.cos(a), 100 + 70 * Math.sin(a)]; }
+  return [90 + (d - LEG2), 30];
+}
+// TODO(API 없음): 길드원 출석 기록 API가 없어 다른 길드원 말은 그리지 않고 '나'만 둔다.
 
 /** 길드 출석 레이스 트랙 (시안 svg 350×200, left 20 top 474) */
-function RaceTrack() {
+function RaceTrack({ weekCount }: { weekCount: number }) {
+  const [x, y] = trackPoint(weekCount / 7);
+  const left = 20 + x - 19;
+  const top = 474 + y - 19;
   return (
     <>
-      <Svg width={350} height={200} viewBox="0 0 350 200" accessibilityLabel="길드원 이번 주 출석 레이스. 나는 [N]일째" style={abs({ left: 20, top: 474 })}>
+      <Svg width={350} height={200} viewBox="0 0 350 200" accessibilityLabel={`길드 출석 레이스. 나는 이번 주 ${weekCount}일 출석`} style={abs({ left: 20, top: 474 })}>
         <Path d={TRACK} fill="none" stroke={colors.surface} strokeWidth={46} />
         <Path d={TRACK} fill="none" stroke="#FFFFFF" strokeOpacity={0.85} strokeWidth={40} />
         <Path d={TRACK} fill="none" stroke={colors.track} strokeWidth={36} />
@@ -228,13 +259,15 @@ function RaceTrack() {
         <SvgText x={250} y={35} fontSize={13} fill="#FFFFFF" fontFamily={familyOf('body', 700)}>GOAL</SvgText>
         <SvgText x={272} y={175} fontSize={13} fill="#FFFFFF" fontFamily={familyOf('body', 700)}>START</SvgText>
       </Svg>
-      <View style={abs({ left: 89, top: 488, width: 38, height: 38, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 2.5, borderColor: '#000000' })} />
-      <View style={abs({ left: 90, top: 470, height: 22, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#FFFFFF' })}>
+      {/* 트랙 안쪽 안내 (길드원 출석은 아직 볼 수 없음) */}
+      <View style={abs({ left: 90, right: 70, top: 548, alignItems: 'center' })}>
+        <Txt size={13} lh={1.5} color={colors.textSecondary} align="center">길드원 출석은{'\n'}아직 볼 수 없어요</Txt>
+      </View>
+      {/* '나' — 이번 주 출석만큼 앞으로 */}
+      <View style={abs({ left, top, width: 38, height: 38, borderRadius: 999, backgroundColor: colors.accent, borderWidth: 2.5, borderColor: '#000000' })} />
+      <View style={abs({ left: left + 1, top: top - 22, height: 22, paddingHorizontal: 8, borderRadius: 6, backgroundColor: '#FFFFFF' })}>
         <Txt w={700} size={13} color="#000000" style={{ lineHeight: 22 }}>나</Txt>
       </View>
-      {RUNNERS.map(([l, t, s, c], i) => (
-        <View key={i} style={abs({ left: l, top: t, width: s, height: s, borderRadius: 999, backgroundColor: c, borderWidth: 2.5, borderColor: '#000000' })} />
-      ))}
     </>
   );
 }
@@ -244,7 +277,6 @@ const AVATAR_IMG: Record<string, keyof typeof IMG> = { AVATAR_PANTS: 'char_boy',
 export const avatarImg = (avatarId: string | null | undefined): keyof typeof IMG => (avatarId && AVATAR_IMG[avatarId]) || 'char_boy';
 
 // ── KST 날짜 계산 (서버의 일일 상한·기간 조회가 KST 기준, API.md 공통 규칙. src/home/parts.tsx에서 옮김) ──
-const KST_MS = 9 * 60 * 60 * 1000;
 export const kstDateKey = (d: Date) => new Date(d.getTime() + KST_MS).toISOString().slice(0, 10);
 /** offset 0 = 이번 주. 월요일~일요일 KST 날짜 7개 */
 export function kstWeek(offset: number, now = new Date()): string[] {

@@ -1,7 +1,10 @@
 // 출석 알림 팝업 (시안 design 2/screens/AttendancePopup.html · 앱 진입 시). 홈 위에 transparentModal로 뜬다.
-// 뒤의 홈은 실제 이전 화면이 비치므로 어둡게만 덮는다. 출석 API가 없어 연속 일수·요일 출석은 자리 표시 (TODO: 값 미정).
-import { View } from 'react-native';
+// 뒤의 홈은 실제 이전 화면이 비치므로 어둡게만 덮는다.
+// 2026-12-02: 여기서 '출석 체크하기'를 누르는 순간 오늘 출석이 완료된다 → 출석 현황 + '출석 완료' 시트로 바꿔 확인하게 한다.
+// 홈에 들어올 때 하루 한 번 자동으로 뜬다 (app/home/index.tsx). 출석 기록은 기기 저장 (src/attendance/store.ts).
+import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useAttendance } from '../../src/attendance/useAttendance';
 import { CloseX, FLAME, WeekRow } from '../../src/home/design';
 import { Icon, Scrim, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
@@ -9,6 +12,15 @@ export default function AttendancePopup() {
   const router = useRouter();
   const go = useGo();
   const close = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
+  const { data, busy, checkIn } = useAttendance();
+  const done = !!data?.summary.attendedToday;
+  // 출석 체크 → 팝업을 출석 현황으로 바꾸고 그 위에 '출석 완료' 시트를 띄운다 (출석 현황에서 뒤로 가면 홈)
+  const onCheckIn = async () => {
+    if (!(await checkIn())) return;
+    go('Attendance', undefined, { replace: true });
+    go('AttendanceDone');
+  };
+  const streak = data ? (done ? data.summary.streak : data.summary.streak + 1) : null;
   return (
     <View style={{ flex: 1 }}>
       {/* _layout의 기본 contentStyle(검정 바탕)을 지워 이전 화면이 비치게 한다 */}
@@ -21,19 +33,24 @@ export default function AttendancePopup() {
         <View style={{ width: 72, height: 72, borderRadius: 22, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={FLAME} size={40} color={colors.accent} />
         </View>
-        <Txt w={700} size={20} align="center" style={{ marginTop: 16 }}>오늘 아직 출석하지 않았습니다</Txt>
+        <Txt w={700} size={20} align="center" style={{ marginTop: 16 }}>{done ? '오늘 출석을 마쳤습니다' : '오늘 아직 출석하지 않았습니다'}</Txt>
         <Txt size={14} color={colors.textSecondary} align="center" style={{ marginTop: 6 }}>
-          지금 출석하면 <Txt w={700} size={14} color={colors.accent}>연속 [N]일</Txt>이 됩니다
-        </Txt>{/* TODO: 값 미정 */}
-        <WeekRow box={30} style={{ marginTop: 18, alignSelf: 'stretch' }} />
+          {done ? '지금 ' : '지금 출석하면 '}<Txt w={700} size={14} color={colors.accent}>연속 {streak ?? '—'}일</Txt>{done ? '째입니다' : '이 됩니다'}
+        </Txt>
+        <WeekRow box={30} states={data?.summary.week} style={{ marginTop: 18, alignSelf: 'stretch' }} />
         <View style={{ marginTop: 22, alignSelf: 'stretch', flexDirection: 'row', gap: 8 }}>
           <Tap onPress={close} style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
             <Txt w={700} size={15}>나중에</Txt>
           </Tap>
-          {/* 팝업을 출석 현황으로 바꾼다. 출석 현황에서 뒤로 가면 홈 */}
-          <Tap to="Attendance" replace style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt w={700} size={15} color={colors.onAccent}>출석하러 가기</Txt>
-          </Tap>
+          {done ? (
+            <Tap to="Attendance" replace style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+              <Txt w={700} size={15} color={colors.onAccent}>출석 현황 보기</Txt>
+            </Tap>
+          ) : (
+            <Tap label="출석 체크하기" onPress={() => void onCheckIn()} disabled={!data || busy} style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: !data ? 0.5 : 1 }}>
+              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>출석 체크하기</Txt>}
+            </Tap>
+          )}
         </View>
       </View>
     </View>

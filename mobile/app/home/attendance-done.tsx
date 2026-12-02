@@ -1,7 +1,9 @@
 // 출석 완료 (시안 design 2/screens/AttendanceDone.html). 출석 현황 위에 transparentModal로 뜨는 아래 시트.
-// 뒤의 출석 현황은 실제 이전 화면이 비치므로 어둡게만 덮는다. 출석 API가 없어 연속 일수는 자리 표시 (TODO: 값 미정).
+// 뒤의 출석 현황은 실제 이전 화면이 비치므로 어둡게만 덮는다.
+// 출석 팝업·출석 현황에서 출석 체크한 직후에 뜬다. 연속 일수는 기기에 저장한 출석 기록으로 계산 (src/attendance/).
 import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
+import { useAttendance } from '../../src/attendance/useAttendance';
 import { CloseX, Sheet } from '../../src/home/design';
 import { ICON, Icon, PrimaryButton, Scrim, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
@@ -10,6 +12,7 @@ const SPARKLE = 'M5.827 13.004a.19.19 0 0 1 .346 0l.17.371a8.693 8.693 0 0 0 3.3
 export default function AttendanceDone() {
   const router = useRouter();
   const go = useGo();
+  const { data } = useAttendance();
   // 출석 현황으로 돌아간다 (이전 화면이 없으면 출석 현황을 연다)
   const close = () => (router.canGoBack() ? router.back() : go('Attendance', undefined, { replace: true }));
   return (
@@ -32,9 +35,9 @@ export default function AttendanceDone() {
         </View>
 
         <Txt face="display" size={20} accessibilityRole="header" style={{ marginTop: 16 }}>출석 완료</Txt>
-        <Txt size={14} lh={1.5} color={colors.textSecondary} align="center" style={{ marginTop: 8 }}>
-          오늘도 출석했습니다. <Txt w={700} size={14} color={colors.accent}>연속 [N]일째</Txt>입니다.
-        </Txt>{/* TODO: 값 미정 */}
+        <Txt size={14} lh={1.5} color={colors.textSecondary} align="center" accessibilityLiveRegion="polite" style={{ marginTop: 8 }}>
+          오늘도 출석했습니다. <Txt w={700} size={14} color={colors.accent}>연속 {data?.summary.streak ?? '—'}일째</Txt>입니다.
+        </Txt>
         <PrimaryButton label="확인" onPress={close} style={{ marginTop: 'auto' }} />
       </Sheet>
     </View>
