@@ -5,6 +5,7 @@
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.errors import install_error_handlers
@@ -26,6 +27,18 @@ from app.modules.workout_session.voice_cues import STATIC_DIR
 
 app = FastAPI(title="전운시 API")
 install_error_handlers(app)  # 에러 본문 { code, message, details } (노션 API 명세서 공통 규칙)
+
+# CORS: 웹 미리보기(npx expo start --web, localhost:8081 등)에서 API를 부를 수 있게 모든 출처를 허용한다.
+# 폰 앱(Android)은 CORS 영향을 받지 않는다. 인증은 쿠키가 아니라 Authorization 헤더라 credentials는 끈다.
+# [제안·팀 확인 필요] 배포(Render) 전에 허용 출처를 좁힐지 서버 담당이 정한다.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["ETag"],  # 동시 수정 검사(If-Match)에 쓰는 version (API.md 공통 규칙)
+    allow_credentials=False,
+)
 app.include_router(health_router)
 app.include_router(submission_router)
 
