@@ -1,7 +1,7 @@
 // 앱 공통 화면 부품 (디자인 인수 자료 design 2 기준). 모든 화면은 이 부품과 src/theme/theme.ts 토큰으로 그린다.
 // 규칙: 색·크기는 src/theme/theme.ts 값을 쓰고, 시안에만 있는 값은 시안 숫자를 그대로 쓴다 (화면이 시안과 똑같아야 함).
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, size, space } from '../theme/theme';
@@ -287,5 +287,37 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
       <Txt size={14} color={colors.textSecondary} align="center">{message}</Txt>
       {action}
     </View>
+  );
+}
+
+// ── 확인 팝업 (CONVERT.md 'Dialog': 가운데 카드 radius 24, 뒤 colors.scrim) ─────────
+/**
+ * 되돌리기 어려운 동작(로그아웃·길드 탈퇴 등) 전에 한 번 더 묻는다.
+ * 버튼: 왼쪽 취소(surface2), 오른쪽 확인(라임). 확인 중이면 두 버튼 모두 잠근다.
+ */
+export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel = '취소', onConfirm, onCancel, busy, error }: {
+  visible: boolean; title: string; message?: string; confirmLabel: string; cancelLabel?: string;
+  onConfirm: () => void; onCancel: () => void; busy?: boolean; error?: string | null;
+}) {
+  const btn: ViewStyle = { flex: 1, height: size.button.height, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' };
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onCancel} statusBarTranslucent>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <Pressable accessibilityLabel="닫기" onPress={busy ? undefined : onCancel} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
+        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 326, borderRadius: radius.dialog, backgroundColor: colors.surface, padding: 24, gap: 8 }}>
+          <Txt accessibilityRole="header" w={700} size={20} align="center">{title}</Txt>
+          {message ? <Txt size={14} color={colors.textSecondary} align="center" lh={1.5}>{message}</Txt> : null}
+          {error ? <Txt size={13} color={colors.danger} align="center" accessibilityLiveRegion="polite">{error}</Txt> : null}
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+            <Tap label={cancelLabel} onPress={onCancel} disabled={busy} style={[btn, { backgroundColor: colors.surface2 }]}>
+              <Txt w={700} size={15}>{cancelLabel}</Txt>
+            </Tap>
+            <Tap label={confirmLabel} onPress={onConfirm} disabled={busy} style={[btn, { backgroundColor: colors.accent }]}>
+              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{confirmLabel}</Txt>}
+            </Tap>
+          </View>
+        </View>
+      </View>
+    </Modal>
   );
 }
