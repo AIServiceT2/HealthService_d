@@ -17,8 +17,8 @@ const BOSS_GLOW = { filter: 'drop-shadow(0 0 14px rgba(185, 253, 80, 0.28))' } a
 function TopRow({ onSkip }: { onSkip: () => void }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      {/* TODO: 값 미정 — 공략 대상 이름은 리플레이 응답(API-048)에 없어 시안 글을 그대로 둔다 */}
-      <Txt size={14} color={colors.textSecondary} accessibilityRole="header">주간 보스 · 골렘</Txt>
+      {/* TODO(API 없음): 공략 대상(던전 적·주간 보스)과 보스 이름이 리플레이 응답(API-048)·제출 상세(API-028)에 없다. 이름 대신 화면 제목을 둔다 */}
+      <Txt size={14} color={colors.textSecondary} accessibilityRole="header">전투 리플레이</Txt>
       <Tap label="건너뛰기" onPress={onSkip} style={{ width: 220, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center' }}>
         <Txt w={700} size={15}>건너뛰기</Txt>
       </Tap>
@@ -87,11 +87,12 @@ export default function ReplayScreen() {
       <Col pt={52} gap={20}>
         <TopRow onSkip={skip} />
 
-        {/* 골렘 체력 */}
+        {/* 적 체력 — 막대는 리플레이 연출용 비율, 실제 남은 체력은 알 수 없어 '—' */}
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Txt size={13} color={colors.textSecondary}>골렘 체력</Txt>
-            <Txt size={13} color={colors.textSecondary}>[N]%</Txt>{/* TODO: 값 미정 — 실제 남은 체력은 API-048 응답에 없음 */}
+            <Txt size={13} color={colors.textSecondary}>적 체력</Txt>
+            {/* TODO(API 없음): 이 제출건의 공략 대상과 그 대상의 남은 체력(hp/hpMax)을 알 수 있는 응답이 없다 */}
+            <Txt size={13} color={colors.textSecondary} accessibilityLabel="남은 체력 알 수 없음">—</Txt>
           </View>
           <View style={{ height: 10, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}>
             <View style={{ width: `${Math.round(hp * 100)}%`, height: '100%', backgroundColor: colors.warning }} />

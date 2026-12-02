@@ -48,7 +48,7 @@ function EmptyPart({ label }: { label: string }) {
 /** 위 막대: 뒤로가기(left 20, top 48) + 가운데 제목 (시안 GuildRaidSuccess '레이드 결과'와 같은 높이: 17 Bold, top 60). */
 function TopBar() {
   return <>
-    <Txt w={700} size={17} align="center" accessibilityRole="header" style={{ position: 'absolute', left: 0, right: 0, top: 60 }}>전투 결과</Txt>
+    <Txt w={700} size={17} align="center" accessibilityRole="header" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>전투 결과</Txt>
     {/* 이전 화면으로, 이전 화면이 없으면(딥링크 등) 홈으로 */}
     <BackButton fallback="Home" />
   </>;
