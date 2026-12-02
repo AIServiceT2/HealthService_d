@@ -43,6 +43,17 @@ export default function Avatar() {
 
   const goTo = (i: number) => { setIndex(i); scroller.current?.scrollTo({ x: i * ITEM_W, animated: true }); };
 
+  // 선택은 스크롤이 멈춘 뒤 한 번만 바꾼다. 스크롤 중에 바꾸면 그림 크기·버튼이 계속 다시 그려져 깜박인다 (2026-12-02)
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (settle.current) clearTimeout(settle.current); }, []);
+  const settleAt = (x: number) => {
+    if (settle.current) clearTimeout(settle.current);
+    settle.current = setTimeout(() => {
+      const i = Math.max(0, Math.min(SLOTS.length - 1, Math.round(x / ITEM_W)));
+      setIndex((prev) => (prev === i ? prev : i));
+    }, 120);
+  };
+
   const choose = async () => {
     if (slot.locked || busy) return;
     const avatarId = AVATARS[index].id;
@@ -79,10 +90,7 @@ export default function Avatar() {
         contentContainerStyle={{ paddingHorizontal: side, alignItems: 'center' }}
         style={{ position: 'absolute', left: 0, top: ROW_TOP, width: frameW, height: ROW_H }}
         scrollEventThrottle={32}
-        onScroll={(e) => {
-          const i = Math.max(0, Math.min(SLOTS.length - 1, Math.round(e.nativeEvent.contentOffset.x / ITEM_W)));
-          if (i !== index) setIndex(i);
-        }}
+        onScroll={(e) => settleAt(e.nativeEvent.contentOffset.x)}
       >
         {SLOTS.map((s, i) => {
           const on = i === index;

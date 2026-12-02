@@ -1,17 +1,21 @@
 // 비밀번호 찾기 2단계 · 인증 코드 확인 (시안 'VerifyCode').
-// TODO: 비밀번호 재설정 API 없음 — 코드 칸은 시안 그대로 정적 표시, '다음 화면' 링크로만 넘어간다.
+// TODO(API 없음): 비밀번호 재설정(인증 코드 발송·확인) API가 없다 — 코드 칸은 빈 칸으로 정적 표시, '다음 화면' 링크로만 넘어간다.
+// 이메일은 비밀번호 찾기 화면이 params.email로 넘겨 주면 그 값을, 없으면 '입력하신 이메일'을 보여 준다.
 import { View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { BackButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 import { StepArt, StepBar } from '../../src/onboarding/design';
 
-// 코드 칸 6개: [글자, 테두리 색, 테두리 두께] (시안 그대로 정적 표시)
+// 코드 칸 6개: [글자, 테두리 색, 테두리 두께]. 받은 코드가 없으니 모두 빈 칸, 첫 칸에 커서(null)
 const CELLS: [string | null, string, number][] = [
-  ['1', '#FFFFFF', 1.5], ['3', '#FFFFFF', 1.5], ['3', '#FFFFFF', 1.5],
   [null, colors.accent, 2], ['', '#4C5A2B', 1.5], ['', colors.surface2, 1.5],
+  ['', colors.surface2, 1.5], ['', colors.surface2, 1.5], ['', colors.surface2, 1.5],
 ];
 
 export default function VerifyCode() {
+  const { email } = useLocalSearchParams<{ email?: string }>();
+  const shown = typeof email === 'string' && email.trim() ? email.trim() : '입력하신 이메일';
   return (
     <Screen>
       <BackButton to="ForgotPassword" style={{ top: 76 }} />
@@ -34,7 +38,7 @@ export default function VerifyCode() {
         <Txt face="display" size={24} style={{ lineHeight: 32 }}>이메일을 확인해 주십시오</Txt>
         <Txt size={14} color={colors.textSecondary} lh={1.6}>
           아래 이메일로 보낸 6자리 코드를 입력해 주십시오{'\n'}
-          <Txt w={700} size={14} color={colors.text}>[이메일]</Txt>{/* TODO: 값 미정 */}
+          <Txt w={700} size={14} color={colors.text}>{shown}</Txt>
         </Txt>
       </View>
 

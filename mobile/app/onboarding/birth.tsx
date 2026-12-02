@@ -1,4 +1,5 @@
-// 생년월일 (시안 'AgeStep', 가입 1단계). 만 14세 미만이면 저장하지 않고 안내 화면(UnderAge)으로 보낸다.
+// 생년월일 (시안 'AgeStep'). 2026-12-02부터 회원가입 다음 단계. 만 14세 미만이면 저장하지 않고 안내 화면(UnderAge)으로 보낸다.
+// 휠은 위아래로 끌거나 누르고, 칸을 두 번 누르면 숫자로 직접 입력한다.
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
@@ -52,7 +53,16 @@ export default function Birth() {
       <DateWheel
         top={452}
         cols={[
-          { label: '월', values: MONTHS, index: date.month - 1, onChange: (i) => set({ month: i + 1 }) },
+          {
+            label: '월', values: MONTHS, index: date.month - 1, onChange: (i) => set({ month: i + 1 }),
+            // 직접 입력: 숫자(1~12) 또는 영문 약어(Apr)
+            parse: (t) => {
+              const n = Number(t);
+              if (Number.isInteger(n) && n >= 1 && n <= 12) return n - 1;
+              const i = MONTHS.findIndex((m) => m.toLowerCase() === t.slice(0, 3).toLowerCase());
+              return i >= 0 ? i : null;
+            },
+          },
           { label: '일', values: days, index: date.day - 1, onChange: (i) => set({ day: i + 1 }) },
           { label: '연도', values: years, index: years.indexOf(String(date.year)), onChange: (i) => set({ year: +years[i] }) },
         ]}

@@ -18,7 +18,7 @@ export default function GenderStep() {
 
   const next = () => {
     update({ gender: choice === 'MALE' || choice === 'FEMALE' ? choice : null });
-    go('Login'); // 시안 'Login' = 회원가입 화면
+    go('OnboardQ1'); // 2026-12-02 순서: 회원가입 → 생년월일 → 성별 → 온보딩 질문
   };
 
   return (
