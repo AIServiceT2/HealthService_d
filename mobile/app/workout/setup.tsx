@@ -63,7 +63,7 @@ export default function WorkoutSelectCard() {
       <BackButton fallback="Home" />
 
       {/* 운동 분야 탭 */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 104, height: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.surface, backgroundColor: colors.bg, shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6, zIndex: 1 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 104, height: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.bg, shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6, zIndex: 1 }}>
         <View accessibilityRole="tablist" accessibilityLabel="운동 분야" style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-around' }}>
           {TABS.map((t) => {
             const on = t.id === group;
@@ -80,7 +80,7 @@ export default function WorkoutSelectCard() {
       </View>
 
       {/* 안내 */}
-      <View style={{ position: 'absolute', left: 32, right: 32, top: 192, height: 44, borderRadius: 12, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', left: 32, right: 32, top: 192, height: 44, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
         <Txt w={700} size={13}>한 번에 하나만 선택할 수 있습니다</Txt>
       </View>
 

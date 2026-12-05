@@ -18,7 +18,7 @@ export default function Intro3() {
           shadowColor: '#000000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.5, shadowRadius: 24, elevation: 10,
         }}
       >
-        <View style={{ flex: 1, borderRadius: 10, backgroundColor: colors.surface }} />
+        <View style={{ flex: 1, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
       </View>
       <Img src="boy_kick_r" style={{ position: 'absolute', left: 118, top: 206, width: 150, height: 132, transform: [{ rotate: '-6deg' }] }} />
       <Svg width={30} height={30} viewBox="0 0 24 24" style={{ position: 'absolute', left: 262, top: 186 }}>

@@ -1,10 +1,11 @@
-// 생년월일 (시안 'AgeStep', 가입 1단계). 만 14세 미만이면 저장하지 않고 안내 화면(UnderAge)으로 보낸다.
+// 생년월일 (시안 'AgeStep'). 2026-12-02부터 회원가입 다음 단계. 만 14세 미만이면 저장하지 않고 안내 화면(UnderAge)으로 보낸다.
+// 휠은 위아래로 끌거나 누르고, 칸을 두 번 누르면 숫자로 직접 입력한다.
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
 import { MIN_SIGNUP_AGE, ageOn, daysInMonth, kstToday, toIsoDate } from '../../src/onboarding/rules';
 import { DateWheel, SignupHero, SignupTitle } from '../../src/onboarding/design';
-import { PrimaryButton, Screen, colors, useGo } from '../../src/ui/kit';
+import { BackButton, PrimaryButton, Screen, colors, useGo } from '../../src/ui/kit';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DEFAULT = { year: 2007, month: 4, day: 15 }; // 시안 예시 값
@@ -39,10 +40,11 @@ export default function Birth() {
   return (
     <Screen>
       <SignupHero step={1} />
+      <BackButton fallback="Login" />
       <SignupTitle title="생년월일을 입력하세요" accent="만 14세" rest="부터 가입할 수 있습니다." />
 
       {/* 선택 줄 배경 */}
-      <View pointerEvents="none" style={{ position: 'absolute', left: 54, right: 54, top: 537, height: 40, borderRadius: 12, backgroundColor: colors.surface }} />
+      <View pointerEvents="none" style={{ position: 'absolute', left: 54, right: 54, top: 537, height: 40, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
 
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
         <PrimaryButton label="계속하기" onPress={next} style={{ alignSelf: 'center' }} />
@@ -52,7 +54,16 @@ export default function Birth() {
       <DateWheel
         top={452}
         cols={[
-          { label: '월', values: MONTHS, index: date.month - 1, onChange: (i) => set({ month: i + 1 }) },
+          {
+            label: '월', values: MONTHS, index: date.month - 1, onChange: (i) => set({ month: i + 1 }),
+            // 직접 입력: 숫자(1~12) 또는 영문 약어(Apr)
+            parse: (t) => {
+              const n = Number(t);
+              if (Number.isInteger(n) && n >= 1 && n <= 12) return n - 1;
+              const i = MONTHS.findIndex((m) => m.toLowerCase() === t.slice(0, 3).toLowerCase());
+              return i >= 0 ? i : null;
+            },
+          },
           { label: '일', values: days, index: date.day - 1, onChange: (i) => set({ day: i + 1 }) },
           { label: '연도', values: years, index: years.indexOf(String(date.year)), onChange: (i) => set({ year: +years[i] }) },
         ]}

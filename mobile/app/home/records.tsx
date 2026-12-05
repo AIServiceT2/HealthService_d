@@ -90,7 +90,7 @@ export default function WorkoutRecord() {
           </View>
         ))}
       </View>
-      <View style={abs({ left: 0, right: 0, top: 100, height: 1, backgroundColor: colors.surface })} />
+      <View style={abs({ left: 0, right: 0, top: 100, height: 1, backgroundColor: colors.border })} />
 
       {/* 달 이동 (4주씩) */}
       <View style={abs({ left: 8, right: 8, top: 108, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' })}>
@@ -100,7 +100,7 @@ export default function WorkoutRecord() {
       </View>
 
       {/* 주 이동 */}
-      <View style={abs({ left: 20, right: 20, top: 156, height: 40, borderRadius: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' })}>
+      <View style={abs({ left: 20, right: 20, top: 156, height: 40, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' })}>
         <Tap label="이전 주" onPress={() => move(-1)} style={{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }}><Icon d={ICON.back} size={20} /></Tap>
         <Txt w={600} size={14}>{weekOfMonth(week[0])}주차 · {range}</Txt>
         <Tap label="다음 주" disabled={offset >= 0} onPress={() => move(1)} style={[{ width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }, offset >= 0 && { opacity: 0.3 }]}><Icon d={NEXT} size={20} /></Tap>
@@ -142,12 +142,12 @@ export default function WorkoutRecord() {
                 return (
                   <Tap key={d.day} label={`${DAY_NAMES[i]} 스쿼트 ${totals[i]}회${d.pending > 0 ? `, 그중 확정 대기 ${d.pending}회` : ''}`}
                     onPress={() => setPicked(i)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
-                    <View style={{ width: 22, height: CHART_H, justifyContent: 'flex-end', opacity: on ? 1 : 0.45 }}>
+                    <View style={{ width: 22, height: CHART_H, justifyContent: 'flex-end' }}>
                       {empty ? (
                         <View style={{ height: 3, borderRadius: 2, backgroundColor: '#3A3A3C' }} />
                       ) : (
                         <>
-                          {d.pending > 0 && <View style={[{ height: h(d.pending), backgroundColor: colors.accentLight, borderTopLeftRadius: 4, borderTopRightRadius: 4 }]} />}
+                          {d.pending > 0 && <View style={[{ height: h(d.pending), borderWidth: 1.5, borderColor: colors.accent, borderTopLeftRadius: 4, borderTopRightRadius: 4 }]} />}
                           {d.confirmed > 0 && <View style={[{ height: h(d.confirmed), backgroundColor: colors.accent }, d.pending === 0 && { borderTopLeftRadius: 4, borderTopRightRadius: 4 }]} />}
                         </>
                       )}
@@ -172,9 +172,10 @@ export default function WorkoutRecord() {
 
           {/* 범례 */}
           <View style={abs({ left: 20, top: 546, flexDirection: 'row', gap: 16 })}>
-            {([['확정', colors.accent], ['확정 대기', colors.accentLight]] as const).map(([t, c]) => (
+            {([['확정', true], ['확정 대기', false]] as const).map(([t, filled]) => (
               <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: c }} />
+                {/* 확정 = 라임 채움, 확정 대기 = 라임 테두리 */}
+                <View style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: filled ? colors.accent : 'transparent', borderWidth: 1.5, borderColor: colors.accent }} />
                 <Txt size={13} color={colors.textTertiary}>{t}</Txt>
               </View>
             ))}
@@ -183,7 +184,7 @@ export default function WorkoutRecord() {
           <Txt w={600} size={13} color={colors.textTertiary} accessibilityRole="header" style={abs({ left: 36, top: 586 })}>오늘</Txt>
 
           {/* 오늘 기록 */}
-          <View style={abs({ left: 20, right: 20, top: listTop, borderRadius: 12, backgroundColor: colors.surface, overflow: 'hidden' })}>
+          <View style={abs({ left: 20, right: 20, top: listTop, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' })}>
             {todays.length === 0 ? (
               <View style={{ height: 60, paddingHorizontal: 16, justifyContent: 'center' }}>
                 <Txt size={14} color={colors.textSecondary}>오늘은 아직 스쿼트 기록이 없어요.</Txt>

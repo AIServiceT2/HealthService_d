@@ -1,5 +1,5 @@
 // 온보딩 질문 2 (시안 'OnboardQ2'). 여러 개 고를 수 있다.
-// TODO: 답을 받는 API 없음 — 고른 값은 화면 안에서만 쓰고 서버로 보내지 않는다. 처음 선택은 시안 그대로.
+// TODO: 답을 받는 API 없음 — 고른 값은 화면 안에서만 쓰고 서버로 보내지 않는다. 처음에는 아무것도 고르지 않은 상태 (2026-12-02).
 import { OnboardFrame, useChoices } from '../../src/onboarding/design';
 
 const OPTIONS = [
@@ -10,7 +10,7 @@ const OPTIONS = [
 ];
 
 export default function OnboardQ2() {
-  const { selected, toggle } = useChoices(['하체', '코어'], true);
+  const { selected, toggle } = useChoices([], true);
   return (
     <OnboardFrame
       progress="67%"

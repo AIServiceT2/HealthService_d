@@ -1,6 +1,7 @@
 // 길드 만들기 1/3·2/3·3/3 (시안 'GuildCreate', 'GuildCreate2', 'GuildCreate3'를 한 화면의 단계로). API-009·010·046
 // API-009는 이름만 받는다. 시안의 함께할 친구·분야·공개 설정·길드 소개는 받을 곳이 없어 화면에서 고르기만 하고 보내지 않는다 (TODO: API 없음).
-// 길드 활동 목록·평균 스쿼트도 조회 API가 없어 시안 자리표시로 둔다. 친구는 만든 뒤 초대 코드(API-012)로 부른다.
+// 길드 활동은 길드 채팅의 '운동 완료' 알림(API-072 WORKOUT_DONE)에서 읽는다. 평균 스쿼트·친구 목록은 API가 없어 빈 상태로 둔다.
+// 친구는 만든 뒤 초대 코드(API-012)로 부른다.
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { HttpError } from '../../src/api/http';
@@ -8,17 +9,15 @@ import type { GuildBoss } from '../../src/api/game';
 import { game } from '../../src/auth/session';
 import { errorMessage } from '../../src/game/useLoad';
 import { home, type Guild } from '../../src/home/api';
-import { BackButton, BottomArea, Gradient, ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../../src/ui/kit';
-import { BackTap, DICON, bossDaysLeft } from '../../src/guild/design';
+import { useLoad } from '../../src/game/useLoad';
+import { exerciseName } from '../../src/game/rules';
+import { guildChat } from '../../src/guild/api';
+import { BackButton, BottomArea, Gradient, Icon, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../../src/ui/kit';
+import { AVATAR_FILLS, BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
 
 const NAME_MIN = 2;
 const NAME_MAX = 20; // API-009: 앞뒤 공백을 뺀 2~20자
 
-// 함께할 친구 목록 (on = 체크됨). [닉네임]·[N]은 TODO: 값 미정 (친구 목록 API 없음)
-const FRIENDS = [
-  { fill: '#636366', on: false }, { fill: '#8E8E93', on: true }, { fill: '#48484A', on: false },
-  { fill: '#AEAEB2', on: true }, { fill: '#3A3A3C', on: false }, { fill: '#7C7C80', on: false },
-];
 const FIELDS = ['하체', '상체', '코어', '유산소'];
 
 type Created = { guildId: string; guild: Guild | null; boss: GuildBoss | null };
@@ -99,11 +98,9 @@ export default function GuildCreate() {
         </Txt>
       )}
 
-      {/* 고른 친구 (점선 칸) — TODO: 친구 목록 API 없음, 시안 모양만 */}
+      {/* 고른 친구 (점선 칸) — TODO(API 없음): 친구 목록·고르기 API. 고른 친구가 없다는 안내만 */}
       <View accessibilityLabel="고른 친구" style={{ position: 'absolute', left: 20, right: 20, top: 200, height: 64, borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-        {[colors.accent, '#8E8E93', '#AEAEB2'].map((c, i) => (
-          <View key={c} style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: c, borderWidth: 2, borderColor: '#000000', marginLeft: i === 0 ? 0 : -10 }} />
-        ))}
+        <Txt size={13} color={colors.textTertiary}>고른 친구가 없어요</Txt>
       </View>
 
       {/* 함께할 친구 */}
@@ -112,23 +109,10 @@ export default function GuildCreate() {
         <Icon d={DICON.userAdd} size={16} color={colors.accent} />
         <Txt w={700} size={13} color={colors.accent}>친구 추가</Txt>
       </Tap>
-      <View accessibilityLabel="함께할 친구 (준비 중)" style={{ position: 'absolute', left: 20, right: 20, top: 318, gap: 4 }}>
-        {FRIENDS.map((f, i) => (
-          <View key={i} style={{ height: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 999, backgroundColor: f.fill, borderWidth: 2, borderColor: '#000000' }} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <Txt w={700} size={14}>[닉네임]</Txt>
-              <Txt size={13} color={colors.textSecondary}>LV.[N] · 하체 [N]</Txt>
-            </View>
-            {f.on ? (
-              <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon d={ICON.check} size={14} color="#000000" />
-              </View>
-            ) : (
-              <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.textDisabled }} />
-            )}
-          </View>
-        ))}
+      {/* TODO(API 없음): 친구 목록 API. 시안의 친구 줄 자리에 안내만 보인다 */}
+      <View accessibilityLabel="함께할 친구" style={{ position: 'absolute', left: 20, right: 20, top: 318, height: 120, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 4 }}>
+        <Txt size={14} color={colors.textSecondary} align="center">아직 친구가 없어요</Txt>
+        <Txt size={13} color={colors.textTertiary} align="center">길드를 만든 뒤 초대 코드로 친구를 부를 수 있어요</Txt>
       </View>
 
       {/* 아래 어둡게 */}
@@ -146,7 +130,7 @@ export default function GuildCreate() {
 function StepTitle({ step }: { step: 1 | 2 }) {
   return (
     <>
-      <Txt w={700} size={17} align="center" accessibilityRole="header" style={{ position: 'absolute', left: 0, right: 0, top: 60 }}>길드 만들기</Txt>
+      <Txt w={700} size={17} align="center" accessibilityRole="header" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>길드 만들기</Txt>
       <Txt w={700} size={17} accessibilityLabel={`3단계 중 ${step}단계`} style={{ position: 'absolute', right: 20, top: 60 }}>
         {step}<Txt w={700} size={17} color={colors.textDisabled}>/3</Txt>
       </Txt>
@@ -182,7 +166,7 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
       </Tap>
 
       {/* 아래 시트 */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 352, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 352, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
       <View style={{ position: 'absolute', left: 20, right: 20, top: 380, gap: 22 }}>
         <View style={{ gap: 12 }}>
           <Txt w={700} size={14}>분야</Txt>
@@ -240,15 +224,19 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
 function Step3({ name, field, open, guildId, guild, boss }: Created & { name: string; field: string; open: boolean }) {
   const go = useGo();
   const memberCount = guild?.memberCount;
-  // 요약 거품 (평균 스쿼트는 API 없음 → TODO: 값 미정)
+  // 요약 거품 (TODO(API 없음): 길드 평균 스쿼트 → '—')
   const bubbles = [
-    { left: 196, top: 108, size: 160, bg: colors.accent, fg: '#000000', label: '이번 주 피해', value: boss ? boss.guildTotalDamage.toLocaleString() : '[N]', vSize: 20 },
-    { left: 52, top: 128, size: 104, bg: colors.accentLight, fg: '#000000', label: '길드원', value: `${memberCount ?? '[N]'}명`, vSize: 14 },
-    { left: 40, top: 250, size: 120, bg: colors.surface2, fg: '#FFFFFF', label: '평균 스쿼트', value: '[N]회', vSize: 14 },
-    { left: 178, top: 286, size: 96, bg: colors.accentDark, fg: '#000000', label: '보스 마감', value: `${boss ? bossDaysLeft(boss) : '[N]'}일`, vSize: 14 },
+    { left: 196, top: 108, size: 160, bg: colors.accent, fg: '#000000', label: '이번 주 피해', value: boss ? boss.guildTotalDamage.toLocaleString() : '—', vSize: 20 },
+    { left: 52, top: 128, size: 104, bg: colors.accentLight, fg: '#000000', label: '길드원', value: `${memberCount ?? '—'}명`, vSize: 14 },
+    { left: 40, top: 250, size: 120, bg: colors.surface2, fg: '#FFFFFF', label: '평균 스쿼트', value: '—', vSize: 14 },
+    { left: 178, top: 286, size: 96, bg: colors.accentDark, fg: '#000000', label: '보스 마감', value: boss ? `${bossDaysLeft(boss)}일` : '—', vSize: 14 },
   ];
-  // 길드 활동 카드 아바타 색 ([닉네임]·[N]·[날짜]는 TODO: 값 미정 — 활동 목록 API 없음)
-  const feed = [colors.accent, '#8E8E93', '#AEAEB2'];
+  // 길드 활동: 채팅의 '운동 완료' 알림 최근 3개 (API-072 WORKOUT_DONE, 오래된 → 최근 순이라 뒤집는다)
+  const activity = useLoad(async () => {
+    const page = await guildChat.list(guildId, { limit: 50 });
+    return page.items.filter((m) => m.type === 'WORKOUT_DONE' && !m.deleted).reverse().slice(0, 3);
+  }, [guildId]);
+  const feed = activity.data ?? [];
 
   return (
     <Screen>
@@ -259,7 +247,7 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
       <View style={{ position: 'absolute', left: 0, right: 0, top: 56, alignItems: 'center' }}>
         {/* 누르면 만든 길드 홈으로 */}
         <Tap to="GuildHome" replace label="길드 보기"
-          style={{ height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+          style={{ height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
           <Txt size={13} accessibilityRole="alert" style={{ lineHeight: 30 }}>
             길드가 만들어졌습니다{memberCount !== undefined ? ` · 길드원 ${memberCount}명` : ''}
           </Txt>
@@ -288,25 +276,35 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
       <View style={{ position: 'absolute', left: 0, right: 0, top: 452, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: '#0E0E0F' }} />
       <Txt w={700} size={17} accessibilityRole="header" style={{ position: 'absolute', left: 20, top: 474 }}>길드 활동</Txt>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 510, gap: 10 }}>
-        {feed.map((c) => (
-          <View key={c} style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.surface2, gap: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: c, borderWidth: 2, borderColor: '#000000' }} />
-                <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
-                  <Txt size={13} style={{ lineHeight: 24 }}>스쿼트</Txt>
-                </View>
-              </View>
-              <Txt face="display" size={18}>+[N]</Txt>
-            </View>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <Txt size={13} color={colors.textSecondary}>
-                <Txt w={700} size={13} color="#FFFFFF">[닉네임]</Txt> 님이 공격했습니다
-              </Txt>
-              <Txt size={13} color={colors.textSecondary}>[날짜]</Txt>
-            </View>
+        {feed.length === 0 ? (
+          <View style={{ height: 96, borderRadius: 18, borderWidth: 1.5, borderColor: colors.surface2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+            <Txt size={14} color={colors.textSecondary} align="center">
+              {activity.loading ? '길드 활동 불러오는 중' : activity.error ? '길드 활동을 불러오지 못했어요' : '아직 길드 활동이 없어요'}
+            </Txt>
           </View>
-        ))}
+        ) : feed.map((m, i) => {
+          const p = m.payload ?? {};
+          const hits = typeof p.hitCount === 'number' ? p.hitCount : null;
+          return (
+            <View key={m.messageId} style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.surface2, gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: i === 0 ? colors.accent : AVATAR_FILLS[i], borderWidth: 2, borderColor: '#000000' }} />
+                  <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
+                    <Txt size={13} style={{ lineHeight: 24 }}>{typeof p.exerciseCode === 'string' ? exerciseName(p.exerciseCode) : '운동'}</Txt>
+                  </View>
+                </View>
+                <Txt face="display" size={18}>{hits != null ? `+${hits}` : '—'}</Txt>
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Txt size={13} color={colors.textSecondary}>
+                  <Txt w={700} size={13} color="#FFFFFF">{m.sender?.nickname ?? '길드원'}</Txt> 님이 공격했습니다
+                </Txt>
+                <Txt size={13} color={colors.textSecondary}>{kstShort(m.createdAt)}</Txt>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       {/* 친구 초대 버튼 */}

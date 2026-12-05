@@ -3,8 +3,9 @@
 // 데이터: 내 계정(API-005)·캐릭터(API-007)·내 제출 목록(API-029), 길드가 있으면 길드 정보(API-010)·주간 보스(API-046),
 // 없으면 추천 길드(/guilds/recommended). 길드 정보·추천 길드는 실패해도 홈 전체를 막지 않는다.
 // 2026-11-24 팀 결정으로 사람 확인 기능(받은 확인 요청)은 없앴다.
+import { useAttendancePrompt } from '../../src/attendance/useAttendancePrompt';
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { RecommendedGuild } from '../../src/api/account';
 import type { GuildBoss } from '../../src/api/game';
@@ -16,13 +17,14 @@ import {
   CARD_SLOTS, GuildCard, MENU, PLUS, RecordRow, SEARCH, Sheet, CloseX, TONE_COLOR, abs, kstShort,
 } from '../../src/home/design';
 import {
-  BottomArea, ErrorState, FRAME, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, familyOf, useGo,
+  BottomArea, ErrorState, FRAME, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo,
 } from '../../src/ui/kit';
 
 const TABS = ['전체', '하체', '상체', '코어', '유산소'];
 
 export default function Home() {
   const go = useGo();
+  useAttendancePrompt(); // 하루 한 번 출석 팝업 (2026-12-02)
   const { height } = useWindowDimensions();
   const { data, error, loading, reload } = useLoad(async () => {
     const [me, character, list] = await Promise.all([api.me(), game.myCharacter(), game.mySubmissions(10)]);
@@ -76,18 +78,13 @@ export default function Home() {
             <Icon d={MENU} size={24} color={colors.text} />
           </Tap>
 
-          {/* 운동 검색 — TODO: 검색 API 없음 (MVP 운동은 스쿼트 하나) */}
-          <View style={abs({ left: 64, right: 20, top: 50, height: 44, paddingLeft: 18, paddingRight: 8, borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 8 })}>
-            <TextInput
-              accessibilityLabel="운동 검색"
-              placeholder="운동 검색 (예: 스쿼트)"
-              placeholderTextColor="#757575"
-              style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14, paddingVertical: 0, paddingHorizontal: 2, outlineStyle: 'none' } as never}
-            />
-            <Tap label="검색" style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
+          {/* 운동 검색: 누르면 검색 화면(카테고리별 운동 목록)을 연다 (2026-12-02). 모양은 시안 검색창 그대로 */}
+          <Tap to="ExerciseSearch" label="운동 검색" style={abs({ left: 64, right: 20, top: 50, height: 44, paddingLeft: 20, paddingRight: 8, borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 8 })}>
+            <Txt size={14} color="#757575" style={{ flex: 1 }}>운동 검색 (예: 스쿼트)</Txt>
+            <View style={{ width: 36, height: 36, borderRadius: 999, alignItems: 'center', justifyContent: 'center' }}>
               <Icon d={SEARCH} size={20} color={colors.text} />
-            </Tap>
-          </View>
+            </View>
+          </Tap>
 
           {/* 길드 만들기 (길드가 없을 때만) */}
           {!hasGuild && (
@@ -155,12 +152,12 @@ export default function Home() {
               </View>
               {error && <Txt size={13} color={TONE_COLOR.danger}>최신 기록을 불러오지 못했어요. 아래로 당겨 다시 불러오세요.</Txt>}
               {data.submissions.length === 0 ? (
-                <View style={{ borderRadius: 12, backgroundColor: colors.surface, padding: 20, alignItems: 'center', gap: 4 }}>
+                <View style={{ borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 20, alignItems: 'center', gap: 4 }}>
                   <Txt size={14}>아직 운동 기록이 없어요</Txt>
                   <Txt size={13} color={colors.textSecondary}>아래 '운동 시작'으로 첫 기록을 남겨 보세요.</Txt>
                 </View>
               ) : (
-                <View style={{ borderRadius: 12, backgroundColor: colors.surface, overflow: 'hidden' }}>
+                <View style={{ borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
                   {data.submissions.slice(0, 5).map((x, i) => {
                     const copy = statusCopy(x.status);
                     return (
@@ -225,7 +222,7 @@ function MyGuild({ guild, boss, onOpen }: { guildId: string; guild: Guild | null
       <GuildCard slot={CARD_SLOTS[0]} name={guild?.name ?? '길드 정보를 불러오지 못했어요'} sub="내 길드"
         count={guild ? `${guild.memberCount}명` : undefined} arrow
         label={`내 길드${guild ? `, ${guild.name}` : ''} 보기`} onPress={onOpen} />
-      <GuildCard slot={CARD_SLOTS[1]} name="이번 주 보스" photo="[보스 그림]"
+      <GuildCard slot={CARD_SLOTS[1]} name="이번 주 보스"
         sub={boss ? `피해 ${boss.guildTotalDamage.toLocaleString()}` : '보스 정보를 불러오지 못했어요'}
         label={boss ? `이번 주 보스, 길드 피해 ${boss.guildTotalDamage}` : '이번 주 보스'} onPress={onOpen} />
     </>

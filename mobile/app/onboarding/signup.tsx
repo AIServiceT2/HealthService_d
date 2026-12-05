@@ -1,12 +1,13 @@
-// 회원가입 (시안 'Login' = 회원가입 화면, 가입 3단계). 이메일·비밀번호만 모으고,
+// 회원가입 (시안 'Login' = 회원가입 화면). 이메일·비밀번호만 모으고,
 // 실제 가입(API-001)은 닉네임을 받는 이름 단계(NameStep)에서 한다.
-// 다음 화면은 시안대로 온보딩 질문(OnboardQ1). Apple·Google·카카오 가입은 API가 없어 누르면 안내만 한다.
+// 2026-12-02 순서 변경: 소개 → 회원가입 → 생년월일 → 성별 → 온보딩 질문. Apple·Google·카카오 가입은 API가 없어 누르면 안내만 한다.
+// 이메일 형식·비밀번호 8자 이상·비밀번호 일치·약관 동의가 모두 맞아야 '회원가입' 버튼이 눌린다.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
 import { isEmail, isPassword } from '../../src/onboarding/rules';
-import { ErrorLine, LabeledInput, OrDivider, SocialRow } from '../../src/onboarding/design';
-import { ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { LabeledInput, OrDivider, SocialRow } from '../../src/onboarding/design';
+import { BackButton, ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
 export default function Signup() {
   const go = useGo();
@@ -15,24 +16,24 @@ export default function Signup() {
   const [password, setPassword] = useState(draft.password);
   const [confirm, setConfirm] = useState(draft.password);
   const [agreed, setAgreed] = useState(!!draft.password); // 이미 이 단계를 지났으면 동의한 것
-  const [touched, setTouched] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const emailError = touched && !isEmail(email) ? '이메일 형식을 확인해 주세요.' : null;
-  const passwordError = touched && !isPassword(password) ? '비밀번호는 8~64자로 입력해 주세요.' : null;
-  const confirmError = touched && isPassword(password) && confirm !== password ? '비밀번호가 서로 달라요.' : null;
-  const agreeError = touched && !agreed ? '약관에 동의해야 가입할 수 있어요.' : null;
+  // 입력을 시작한 칸만 오류를 보여 준다 (빈 칸에는 오류를 띄우지 않음)
+  const emailError = email.length > 0 && !isEmail(email) ? '이메일 형식을 확인해 주세요.' : null;
+  const passwordError = password.length > 0 && !isPassword(password) ? '비밀번호는 8~64자로 입력해 주세요.' : null;
+  const confirmError = confirm.length > 0 && confirm !== password ? '비밀번호가 서로 달라요.' : null;
+  const ready = isEmail(email) && isPassword(password) && confirm === password && agreed;
 
   const next = () => {
-    setTouched(true);
-    if (!isEmail(email) || !isPassword(password) || confirm !== password || !agreed) return;
+    if (!ready) return;
     // 이메일이 바뀌면 새로 가입해야 하므로 '가입됨' 표시를 지운다
     update({ email: email.trim(), password, signedUp: draft.signedUp && draft.email === email.trim() });
-    go('OnboardQ1');
+    go('AgeStep');
   };
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
+        {/* 뒤로: 소개 화면으로 (입력한 값은 draft에 남지 않으니 저장 전 값은 사라짐) */}
+        <BackButton fallback="Intro3" />
         {/* 제목 */}
         <View style={{ position: 'absolute', left: 20, right: 20, top: 140, alignItems: 'center', gap: 8 }}>
           <Txt accessibilityRole="header" face="display" size={24} align="center">회원가입</Txt>
@@ -65,17 +66,15 @@ export default function Signup() {
                 <Txt w={700} size={13} color={colors.accent} style={{ textDecorationLine: 'underline' }}>이용약관 및 개인정보 처리방침</Txt>에 동의합니다
               </Txt>
             </Pressable>
-            <ErrorLine>{agreeError}</ErrorLine>
           </View>
 
           <View style={{ marginTop: 8, alignItems: 'center' }}>
-            <PrimaryButton label="회원가입" onPress={next} />
+            <PrimaryButton label="회원가입" onPress={next} disabled={!ready} />
           </View>
 
           <OrDivider label="또는 다른 방법으로 가입" style={{ marginTop: 16 }} />
-          {/* TODO: 소셜 가입 API 없음 */}
-          <SocialRow onPress={() => setNotice('이 방법은 아직 쓸 수 없어요. 이메일로 가입해 주세요.')} />
-          <ErrorLine align="center">{notice}</ErrorLine>
+          {/* 소셜 가입 API 없음 → 비활성 모양 + '준비 중' 안내 (2026-12-02) */}
+          <SocialRow />
         </View>
 
         {/* 로그인 링크 */}

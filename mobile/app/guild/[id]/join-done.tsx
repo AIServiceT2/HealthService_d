@@ -18,10 +18,10 @@ export default function GuildJoinDone() {
     const [guild, boss] = await Promise.all([home.guild(id).catch(() => null), game.guildBoss(id).catch(() => null)]);
     return { guild, boss };
   }, [id]);
-  const name = data?.guild?.name ?? nameParam ?? '[길드 이름]';
+  const name = data?.guild?.name ?? nameParam ?? '길드';
   const count = data?.guild?.memberCount;
   const boss = data?.boss;
-  const bossText = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '[이름 미정]';
+  const bossText = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
 
   return (
     <Screen>
@@ -48,12 +48,12 @@ export default function GuildJoinDone() {
         </Txt>
       </View>
 
-      {/* 가입한 길드 카드 (분야·보스 이름은 API 없음 → TODO: 값 미정) */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 470, padding: 18, borderRadius: 18, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      {/* 가입한 길드 카드 (TODO(API 없음): 길드 분야·보스 이름 → 분야는 빼고 보스는 체력으로) */}
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 470, padding: 18, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: '#3A3A3C' }} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt w={700} size={15} numberOfLines={1}>{name}</Txt>
-          <Txt size={13} color={colors.textSecondary}>하체 · 길드원 {count ?? '[N]'}명 · 이번 주 보스 {bossText}</Txt>
+          <Txt size={13} color={colors.textSecondary}>길드원 {count ?? '—'}명 · 이번 주 보스 {bossText}</Txt>
         </View>
       </View>
 

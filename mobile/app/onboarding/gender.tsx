@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import type { Gender } from '../../src/api/account';
 import { useDraft } from '../../src/onboarding/draft';
 import { SignupHero, SignupTitle } from '../../src/onboarding/design';
-import { PrimaryButton, Screen, Txt, colors, useGo } from '../../src/ui/kit';
+import { BackButton, PrimaryButton, Screen, Txt, colors, useGo } from '../../src/ui/kit';
 
 type Choice = Gender | 'NONE';
 const OPTIONS: { value: Choice; label: string }[] = [
@@ -18,12 +18,13 @@ export default function GenderStep() {
 
   const next = () => {
     update({ gender: choice === 'MALE' || choice === 'FEMALE' ? choice : null });
-    go('Login'); // 시안 'Login' = 회원가입 화면
+    go('OnboardQ1'); // 2026-12-02 순서: 회원가입 → 생년월일 → 성별 → 온보딩 질문
   };
 
   return (
     <Screen>
       <SignupHero step={2} />
+      <BackButton fallback="AgeStep" />
       <SignupTitle title="성별을 선택해 주십시오" accent="선택하지 않아도" rest=" 가입할 수 있습니다." />
 
       {/* 성별 라디오 (다시 누르면 선택 취소) */}

@@ -10,7 +10,7 @@ import { Tap, Txt, colors, familyOf } from '../../src/ui/kit';
 const SECTIONS: [string, ScreenName[]][] = [
   ['01 시작', ['Start', 'Intro1', 'Intro2', 'Intro3', 'SignIn', 'ForgotPassword', 'VerifyCode', 'ResetPassword', 'PasswordDone']],
   ['01 시작 · 가입', ['AgeStep', 'UnderAge', 'GenderStep', 'Login', 'OnboardQ1', 'OnboardQ2', 'OnboardQ3', 'CharacterCreate', 'NameStep', 'GuildJoin']],
-  ['02 홈', ['Home', 'HomeMenu', 'WorkoutProgress', 'WorkoutRecord', 'Attendance', 'AttendanceDone', 'AttendanceNoGuild', 'AttendancePopup', 'CharacterStats', 'NotifyRequest']],
+  ['02 홈', ['Home', 'HomeMenu', 'WorkoutProgress', 'WorkoutRecord', 'Attendance', 'AttendanceDone', 'AttendanceNoGuild', 'AttendancePopup', 'CharacterStats', 'NotifyRequest', 'ExerciseSearch', 'Settings']],
   ['02 홈 · 길드', ['GuildDetail', 'GuildJoinConfirm', 'GuildJoinDone', 'GuildHome', 'GuildChat', 'GuildRaid', 'GuildRaidSuccess', 'GuildRaidFail', 'GuildInvite', 'GuildCreate', 'FriendAdd']],
   ['03 운동', ['WorkoutSelectCard', 'Tutorial', 'GoalSetupCard', 'CameraConsent', 'CameraGuide', 'CameraSession']],
   ['04 결과 (제출건 id 필요)', ['Preview', 'Replay', 'ResultCard', 'BodyMap']],

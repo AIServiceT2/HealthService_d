@@ -1,7 +1,7 @@
 // 시작·로그인·비밀번호 찾기·가입·온보딩 화면이 같이 쓰는 부품 (디자인 인수 자료 design 2 기준).
 // src/publish/parts/a.tsx·b.tsx에서 옮겨 왔고, 정적 시안 부품에 입력·선택·오류 표시를 더했다. 시안 숫자를 그대로 쓴다.
-import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Pressable, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, PanResponder, Pressable, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { BackButton, Gradient, Icon, ICON, Img, PrimaryButton, Screen, Tap, Txt, colors, familyOf } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
@@ -13,7 +13,6 @@ export const DANGER = colors.danger;
 export const PLACEHOLDER = '#757575';
 
 /** MingCute 오른쪽 꺾쇠 (시안 '다음' 버튼 안). */
-export const CHEVRON_RIGHT = 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z';
 
 /** 시안에서 복사한 MingCute 경로. */
 export const ICON_B = {
@@ -21,6 +20,8 @@ export const ICON_B = {
   lock: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4',
   key: 'M11.852 5.782a4.5 4.5 0 1 1 1.388 7.31 2.102 2.102 0 0 0-.837-.178H11.04c-.69 0-1.25.56-1.25 1.25v1.578H8.213c-.69 0-1.25.56-1.25 1.25v1.578H4.72v-1.414l5.356-5.355c.544-.544.68-1.296.55-1.931a4.495 4.495 0 0 1 1.226-4.088m7.778-1.414A6.5 6.5 0 0 0 8.666 10.27a.21.21 0 0 1-.006.118l-5.5 5.5a1.5 1.5 0 0 0-.44 1.061v2.611c0 .558.452 1.01 1.01 1.01h3.983c.69 0 1.25-.56 1.25-1.25v-1.578h1.578c.69 0 1.25-.56 1.25-1.25v-1.578h.61c.002 0 .016.002.042.013a6.502 6.502 0 0 0 7.187-10.56Zm-4.95 4.95a1.5 1.5 0 1 0 2.122-2.122 1.5 1.5 0 0 0-2.122 2.121Z',
   user: 'M12 13c2.396 0 4.575.694 6.178 1.672.8.488 1.484 1.064 1.978 1.69.486.615.844 1.351.844 2.138 0 .845-.411 1.511-1.003 1.986-.56.45-1.299.748-2.084.956-1.578.417-3.684.558-5.913.558s-4.335-.14-5.913-.558c-.785-.208-1.524-.506-2.084-.956C3.41 20.01 3 19.345 3 18.5c0-.787.358-1.523.844-2.139.494-.625 1.177-1.2 1.978-1.69C7.425 13.695 9.605 13 12 13m0 2c-2.023 0-3.843.59-5.136 1.379-.647.394-1.135.822-1.45 1.222-.324.41-.414.72-.414.899 0 .122.037.251.255.426.249.2.682.407 1.344.582C7.917 19.858 9.811 20 12 20c2.19 0 4.083-.143 5.4-.492.663-.175 1.096-.382 1.345-.582.218-.175.255-.304.255-.426 0-.18-.09-.489-.413-.899-.316-.4-.804-.828-1.451-1.222C15.843 15.589 14.023 15 12 15m0-13a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  // MingCute pencil_line (프로필 사진 고르기 버튼)
+  pencil: 'M16.035 3.015a3 3 0 0 1 4.099-.135l.144.135.707.707a3 3 0 0 1 .135 4.098l-.135.144L9.773 19.177a1.5 1.5 0 0 1-.562.354l-.162.047-4.454 1.028a1.001 1.001 0 0 1-1.22-1.088l.02-.113 1.027-4.455a1.5 1.5 0 0 1 .29-.598l.111-.125zm-.707 3.535-8.99 8.99-.636 2.758 2.758-.637 8.99-8.99-2.122-2.12Zm3.536-2.121a1 1 0 0 0-1.32-.083l-.094.083-.708.707 2.122 2.121.707-.707a1 1 0 0 0 .083-1.32l-.083-.094z',
   camera: 'M2 6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zm3-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zm11 2a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1m-7 5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
 } as const;
 
@@ -91,7 +92,7 @@ export function IntroFrame({ next, page, title, desc, children }: {
 
       {/* 아래 버튼 */}
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 4 }}>
-        <PrimaryButton label="회원가입" to="AgeStep" style={{ alignSelf: 'center' }} />
+        <PrimaryButton label="회원가입" to="Login" style={{ alignSelf: 'center' }} />
         <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
           <Txt size={13} color={colors.textTertiary}>이미 계정이 있습니까?</Txt>
           <Tap to="SignIn" label="로그인">
@@ -155,7 +156,8 @@ export function SignupHero({ step }: { step: number }) {
       {/* 단계 점 */}
       <View
         accessible accessibilityLabel={`가입 4단계 중 ${step + 1}단계`}
-        style={{ position: 'absolute', left: 20, top: 56, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+        // 2026-12-02: 왼쪽 위에 뒤로가기 버튼(44px)이 생겨 단계 표시를 버튼 오른쪽, 버튼 세로 가운데(48+22)로 옮김
+        style={{ position: 'absolute', left: 76, top: 68.5, flexDirection: 'row', alignItems: 'center', gap: 5 }}
       >
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={{ width: i === step ? 18 : 3, height: 3, borderRadius: 999, backgroundColor: i === step ? colors.accent : colors.text }} />
@@ -179,6 +181,8 @@ export function SignupTitle({ title, accent, rest }: { title: string; accent: st
 
 // ── 생년월일 휠 ──────────────────────────────────────────────────────
 // 시안: 7줄, 가운데(4번째) 줄이 선택. 줄마다 높이·폭·글자 크기가 다르다 (원통처럼 보이게).
+// 2026-12-02: 시안의 '양 끝 정렬'(space-between)은 가운데 칸 위치가 양옆 글자 폭(Jan·May…)에 따라 바뀌어 흔들렸다.
+// → 줄 폭은 시안 그대로 두고, 월은 왼쪽 끝·일은 정가운데·연도는 오른쪽 끝에 고정한다 (글자 폭과 관계없이 위치가 같다).
 const WHEEL_ROWS: { h: number; w: number; fs: number; color: string; bold?: boolean }[] = [
   { h: 22, w: 141, fs: 13, color: colors.textTertiary },
   { h: 28, w: 158, fs: 14, color: colors.textTertiary },
@@ -191,18 +195,30 @@ const WHEEL_ROWS: { h: number; w: number; fs: number; color: string; bold?: bool
 const WHEEL_TOPS = WHEEL_ROWS.reduce<number[]>((acc, r, i) => [...acc, (acc[i] ?? 0) + r.h], [0]); // 줄 시작 y (마지막 = 전체 높이)
 const WHEEL_H = WHEEL_TOPS[WHEEL_ROWS.length];
 const WHEEL_STEP = 28; // 이만큼 끌면 한 칸 넘어간다
+const WHEEL_MID = 3; // 선택 줄
+const WHEEL_W = 390; // 시안 프레임 폭. 휠은 이 폭 안에서 가운데 정렬
+// 칸별 터치 영역 (시안 좌표): 월 | 일 | 연도
+const TOUCH = [{ left: 40, width: 121 }, { left: 161, width: 68 }, { left: 229, width: 121 }];
+// 직접 입력칸 (선택 줄 폭 206, 가운데 195 기준): 월은 왼쪽 끝, 일은 가운데, 연도는 오른쪽 끝
+const MID_LEFT = (WHEEL_W - WHEEL_ROWS[3].w) / 2;
+const INPUT = [{ left: MID_LEFT - 6, width: 64 }, { left: WHEEL_W / 2 - 26, width: 52 }, { left: MID_LEFT + WHEEL_ROWS[3].w - 66, width: 72 }];
+const ALIGN = ['left', 'center', 'right'] as const;
+const DOUBLE_TAP_MS = 300;
 
-/** 휠 한 칸의 값 목록과 현재 위치. */
-export type WheelCol = { label: string; values: string[]; index: number; onChange: (index: number) => void };
+/** 휠 한 칸의 값 목록과 현재 위치. parse: 직접 입력한 글자 → 값 위치 (없으면 숫자와 같은 값을 찾음) */
+export type WheelCol = { label: string; values: string[]; index: number; onChange: (index: number) => void; parse?: (text: string) => number | null };
 
-/** 휠 한 칸의 터치 영역: 위아래로 끌거나 위·아래 줄을 누르면 값이 바뀐다. 스크린리더는 위·아래로 쓸어 바꾼다. */
-function WheelTouch({ col, style }: { col: WheelCol; style: StyleProp<ViewStyle> }) {
+/** 휠 한 칸의 터치 영역: 위아래로 끌거나 위·아래 줄을 누르면 값이 바뀌고, 두 번 누르면 직접 입력한다. 스크린리더는 위·아래로 쓸어 바꾼다. */
+function WheelTouch({ col, style, onEdit }: { col: WheelCol; style: StyleProp<ViewStyle>; onEdit: () => void }) {
   const latest = useRef(col);
   latest.current = col;
   const idx = useRef(col.index);
   idx.current = col.index;
+  const edit = useRef(onEdit);
+  edit.current = onEdit;
   const applied = useRef(0);
   const startY = useRef(0);
+  const lastTap = useRef(0);
 
   const responder = useMemo(() => {
     const set = (i: number) => {
@@ -220,10 +236,13 @@ function WheelTouch({ col, style }: { col: WheelCol; style: StyleProp<ViewStyle>
         if (steps !== applied.current) { set(idx.current + steps - applied.current); applied.current = steps; }
       },
       onPanResponderRelease: (_, g) => {
-        if (Math.abs(g.dy) >= 6 || applied.current !== 0) return;
+        if (Math.abs(g.dy) >= 6 || applied.current !== 0) { lastTap.current = 0; return; }
+        const now = Date.now();
+        if (now - lastTap.current < DOUBLE_TAP_MS) { lastTap.current = 0; edit.current(); return; } // 두 번 누름 → 직접 입력
+        lastTap.current = now;
         // 누른 줄로 옮긴다
         const row = WHEEL_TOPS.findIndex((top, i) => i < WHEEL_ROWS.length && startY.current >= top && startY.current < WHEEL_TOPS[i + 1]);
-        if (row >= 0 && row !== 3) set(idx.current + row - 3);
+        if (row >= 0 && row !== WHEEL_MID) set(idx.current + row - WHEEL_MID);
       },
     });
   }, []);
@@ -233,8 +252,10 @@ function WheelTouch({ col, style }: { col: WheelCol; style: StyleProp<ViewStyle>
       {...responder.panHandlers}
       style={style}
       accessible accessibilityRole="adjustable" accessibilityLabel={col.label} accessibilityValue={{ text: col.values[col.index] }}
-      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      accessibilityHint="두 번 누르면 직접 입력할 수 있습니다"
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
       onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'activate') { edit.current(); return; }
         const next = col.index + (e.nativeEvent.actionName === 'increment' ? 1 : -1);
         if (next >= 0 && next < col.values.length) col.onChange(next);
       }}
@@ -242,35 +263,75 @@ function WheelTouch({ col, style }: { col: WheelCol; style: StyleProp<ViewStyle>
   );
 }
 
+/** 직접 입력한 글자를 값 위치로 바꾼다. 못 찾으면 null. */
+function parseWheel(col: WheelCol, text: string): number | null {
+  const t = text.trim();
+  if (!t) return null;
+  if (col.parse) return col.parse(t);
+  const exact = col.values.indexOf(String(Number(t)));
+  return exact >= 0 ? exact : null;
+}
+
 /** 시안 'AgeStep'의 날짜 휠 (월·일·연도). top은 시안 위치 (452). 선택 줄 배경은 화면에서 따로 그린다. */
 export function DateWheel({ cols, top }: { cols: [WheelCol, WheelCol, WheelCol]; top: number }) {
+  const [editing, setEditing] = useState<number | null>(null);
+  const [text, setText] = useState('');
+  const open = (ci: number) => { setText(''); setEditing(ci); };
+  const commit = () => {
+    if (editing == null) return;
+    const i = parseWheel(cols[editing], text);
+    if (i != null) cols[editing].onChange(i);
+    setEditing(null);
+  };
   return (
-    <View style={{ position: 'absolute', left: 0, right: 0, top, height: WHEEL_H }}>
-      {WHEEL_ROWS.map((r, i) => (
-        <View key={i} pointerEvents="none" style={{ height: r.h, width: r.w, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          {cols.map((c, ci) => {
-            const v = c.values[c.index + i - 3];
-            // 목록 밖이면 자리만 잡고 보이지 않게 (가운데 칸 위치가 흔들리지 않게)
-            return (
-              <Txt key={ci} w={r.bold ? 600 : 400} size={r.fs} color={r.color} style={v == null ? { opacity: 0 } : undefined}>
-                {v ?? c.values[c.index]}
-              </Txt>
-            );
-          })}
-        </View>
-      ))}
-      {/* 칸별 터치 영역 (월 | 일 | 연도) */}
-      <WheelTouch col={cols[0]} style={{ position: 'absolute', top: 0, height: WHEEL_H, left: 40, width: 121 }} />
-      <WheelTouch col={cols[1]} style={{ position: 'absolute', top: 0, height: WHEEL_H, left: 161, width: 68 }} />
-      <WheelTouch col={cols[2]} style={{ position: 'absolute', top: 0, height: WHEEL_H, left: 229, width: 121 }} />
+    <View style={{ position: 'absolute', left: 0, right: 0, top, height: WHEEL_H, alignItems: 'center' }}>
+      <View style={{ width: WHEEL_W, height: WHEEL_H }}>
+        {WHEEL_ROWS.map((r, i) => (
+          <View key={i} pointerEvents="none" style={{ height: r.h, width: r.w, alignSelf: 'center' }}>
+            {cols.map((c, ci) => {
+              const v = c.values[c.index + i - WHEEL_MID];
+              const hidden = v == null || (i === WHEEL_MID && editing === ci);
+              return (
+                // 칸마다 줄 전체를 덮고 왼쪽·가운데·오른쪽으로만 붙인다 → 다른 칸 글자 폭이 위치에 영향을 주지 않는다
+                <View key={ci} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' }}>
+                  <Txt w={r.bold ? 600 : 400} size={r.fs} color={r.color} align={ALIGN[ci]} style={hidden ? { opacity: 0 } : undefined}>
+                    {v ?? c.values[c.index]}
+                  </Txt>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+
+        {/* 칸별 터치 영역 (월 | 일 | 연도) */}
+        {cols.map((c, ci) => (
+          <WheelTouch key={ci} col={c} onEdit={() => open(ci)} style={{ position: 'absolute', top: 0, height: WHEEL_H, ...TOUCH[ci] }} />
+        ))}
+
+        {/* 직접 입력 (두 번 누른 칸의 선택 줄 자리) */}
+        {editing != null && (
+          <TextInput
+            autoFocus value={text} onChangeText={setText} onSubmitEditing={commit} onBlur={commit}
+            keyboardType="number-pad" returnKeyType="done" maxLength={editing === 2 ? 4 : 2}
+            placeholder={editing === 0 ? String(cols[0].index + 1) : cols[editing].values[cols[editing].index]}
+            placeholderTextColor={colors.textTertiary}
+            accessibilityLabel={`${cols[editing].label} 직접 입력`}
+            style={{
+              position: 'absolute', top: WHEEL_TOPS[WHEEL_MID], height: WHEEL_ROWS[WHEEL_MID].h, ...INPUT[editing],
+              textAlign: 'center', fontSize: 22, color: colors.text, fontFamily: familyOf('body', 600),
+              borderRadius: 8, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.surface2, padding: 0,
+            }}
+          />
+        )}
+      </View>
     </View>
   );
 }
 
 // ── 온보딩 질문 1~3 ──────────────────────────────────────────────────
 /** 온보딩 질문 화면 틀: 진행 막대 + (뒤로) + 제목·설명 + 선택 카드들 + 다음 버튼. */
-export function OnboardFrame({ progress, back, title, desc, next, nextLabel, options, selected, onToggle, multi }: {
-  progress: `${number}%`; back?: boolean; title: string; desc: string; next: ScreenName; nextLabel: string;
+export function OnboardFrame({ progress, back, title, desc, next, nextLabel, options, selected, onToggle, multi, onNext }: {
+  progress: `${number}%`; back?: boolean; title: string; desc: string; next: ScreenName; nextLabel: string; onNext?: () => void;
   options: { title: string; desc: string }[]; selected: string[]; onToggle: (title: string) => void; multi?: boolean;
 }) {
   return (
@@ -325,14 +386,8 @@ export function OnboardFrame({ progress, back, title, desc, next, nextLabel, opt
 
       {/* 다음 버튼 */}
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48, alignItems: 'center' }}>
-        <Tap
-          to={next}
-          label={nextLabel}
-          style={{ width: 220, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-        >
-          <Txt w={700} size={15} color={colors.onAccent}>{nextLabel}</Txt>
-          <Icon d={CHEVRON_RIGHT} size={16} color={colors.onAccent} />
-        </Tap>
+        {/* 하나 이상 골라야 넘어갈 수 있다 */}
+        <PrimaryButton to={next} label={nextLabel} onPress={onNext} disabled={selected.length === 0} />
       </View>
     </Screen>
   );
@@ -348,7 +403,7 @@ export function useChoices(initial: string[], multi: boolean) {
 }
 
 // ── 로그인·회원가입 입력칸 ────────────────────────────────────────────
-/** 시안 로그인·회원가입 입력칸: 13px 굵은 라벨 + 44px 칸(radius 10, #1C1C1E). password면 오른쪽에 보기 버튼. 오류면 빨간 테두리 + 문구. */
+/** 시안 로그인·회원가입 입력칸: 13px 굵은 라벨 + 44px 칸(radius 10, 검정 + 회색 테두리). password면 오른쪽에 보기 버튼. 오류면 빨간 테두리 + 문구. */
 export function LabeledInput({ label, password, error, ...input }: TextInputProps & { label: string; password?: boolean; error?: string | null }) {
   const [shown, setShown] = useState(false);
   return (
@@ -363,7 +418,7 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
           style={{
             width: '100%', height: 44, paddingLeft: 16, paddingRight: password ? 48 : 16, paddingVertical: 0, borderRadius: 10,
             backgroundColor: colors.surface, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14,
-            ...(error ? { borderWidth: 1, borderColor: DANGER } : null),
+            ...(error ? { borderWidth: 1, borderColor: DANGER } : { borderWidth: 1, borderColor: colors.border }),
           } as never}
         />
         {password && (
@@ -378,16 +433,23 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
   );
 }
 
-/** Apple·Google·카카오 동그라미 버튼 (56×56). 연결된 API가 없어 누르면 안내만 한다. */
-export function SocialRow({ onPress }: { onPress: () => void }) {
+/**
+ * Apple·Google·카카오 동그라미 버튼 (56×56).
+ * 연결된 API가 없어 누를 수 없는 모양(회색 글자·옅은 테두리)으로 두고 아래에 '준비 중'을 적는다 (2026-12-02).
+ * 전에는 눌러도 되는 버튼처럼 보이다가 누르면 오류 문구가 떴다.
+ */
+export function SocialRow() {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
-      {[['Apple', 'Apple로 계속하기'], ['Google', 'Google로 계속하기'], ['카카오', '카카오로 계속하기']].map(([label, a11y]) => (
-        <Tap key={label} label={a11y} onPress={onPress}
-          style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt w={700} size={13}>{label}</Txt>
-        </Tap>
-      ))}
+    <View style={{ gap: 10, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
+        {[['Apple', 'Apple 로그인, 준비 중'], ['Google', 'Google 로그인, 준비 중'], ['카카오', '카카오 로그인, 준비 중']].map(([label, a11y]) => (
+          <Tap key={label} label={a11y} disabled
+            style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 1, borderColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt w={700} size={13} color={colors.textDisabled}>{label}</Txt>
+          </Tap>
+        ))}
+      </View>
+      <Txt size={12} color={colors.textTertiary} align="center">간편 로그인은 준비 중이에요</Txt>
     </View>
   );
 }
@@ -435,7 +497,7 @@ export function StepTitle({ title, children }: { title: string; children: ReactN
   );
 }
 
-/** 52px 알약 입력칸 (아이콘 + 입력 + 선택적 오른쪽 버튼). 입력 중이면 1.5px 라임 테두리, 아니면 #1C1C1E 바탕. */
+/** 52px 알약 입력칸 (아이콘 + 입력 + 선택적 오른쪽 버튼). 입력 중이면 1.5px 라임 테두리, 아니면 검정 + 회색 테두리. */
 export function PillField({ icon, placeholder, secure, right, focused: initialFocus, ...input }: TextInputProps & {
   icon: string; placeholder: string; secure?: boolean; right?: ReactNode; focused?: boolean;
 }) {
@@ -443,7 +505,7 @@ export function PillField({ icon, placeholder, secure, right, focused: initialFo
   return (
     <View style={{
       height: 52, paddingLeft: 16, paddingRight: 4, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 10,
-      ...(focused ? { borderWidth: 1.5, borderColor: colors.accent } : { backgroundColor: colors.surface }),
+      ...(focused ? { borderWidth: 1.5, borderColor: colors.accent } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }),
     }}>
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none"><Path d={icon} fill={colors.textSecondary} fillRule="evenodd" /></Svg>
       <TextInput
@@ -463,11 +525,27 @@ export function PillField({ icon, placeholder, secure, right, focused: initialFo
 
 // ── 캐릭터 생성 ──────────────────────────────────────────────────────
 /** 캐릭터 생성 위쪽 진행 원 (left 159, top 64, 72×72). dash = 라임 호 길이 (전체 201). */
+const RING_LEN = 2 * Math.PI * 32; // 원 둘레 (≈201)
+/** 캐릭터 생성 진행 원. dash(채울 길이)가 바뀌면 0.35초 동안 부드럽게 차오른다 (2026-12-02: 순간 이동 → 애니메이션). */
 export function ProgressRing({ dash, label }: { dash: number; label: string }) {
+  // 애니메이션 값을 숫자로 받아 다시 그린다 (Animated로 감싼 svg는 웹에서 collapsable 속성 경고가 남)
+  const filled = useRef(new Animated.Value(dash)).current;
+  const [shown, setShown] = useState(dash);
+  useEffect(() => {
+    const id = filled.addListener(({ value }) => setShown(value));
+    return () => filled.removeListener(id);
+  }, [filled]);
+  useEffect(() => {
+    Animated.timing(filled, { toValue: dash, duration: 350, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [dash, filled]);
+  const offset = RING_LEN - Math.max(0, Math.min(RING_LEN, shown));
   return (
     <Svg width={72} height={72} viewBox="0 0 72 72" style={{ position: 'absolute', left: 159, top: 64 }} accessibilityRole="image" accessibilityLabel={label}>
       <Circle cx={36} cy={36} r={32} fill="none" stroke={colors.surface2} strokeWidth={5} />
-      <Circle cx={36} cy={36} r={32} fill="none" stroke={colors.accent} strokeWidth={5} strokeLinecap="round" strokeDasharray={`${dash} 201`} transform="rotate(-90 36 36)" />
+      <Circle
+        cx={36} cy={36} r={32} fill="none" stroke={colors.accent} strokeWidth={5} strokeLinecap="round"
+        strokeDasharray={`${RING_LEN} ${RING_LEN}`} strokeDashoffset={offset} transform="rotate(-90 36 36)"
+      />
       {/* 시안 svg의 stroke #141413 2px가 사람 모양에 상속됨 */}
       <Circle cx={36} cy={30} r={9} fill="#3A3A3C" stroke="#141413" strokeWidth={2} />
       <Path d="M20 52c3-8 9-12 16-12s13 4 16 12" fill="#3A3A3C" stroke="#141413" strokeWidth={2} />

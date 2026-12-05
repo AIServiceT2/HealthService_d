@@ -167,7 +167,7 @@ export default function SubmissionDetail() {
       <Txt size={13} color={colors.textSecondary} style={{ lineHeight: 20.8 }}>{note}</Txt>
       {slowCard}
 
-      {narrative && <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, gap: 8 }}>
+      {narrative && <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 8 }}>
         <Txt w={600} size={13} color={colors.accent}>AI 전투 서사{narrative.isFallback ? ' · 기본 문구' : ''}</Txt>
         <Txt size={14} style={{ lineHeight: 21.7 }}>{narrative.text}</Txt>
       </View>}

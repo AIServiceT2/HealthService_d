@@ -1,0 +1,49 @@
+// 출석 화면들이 함께 쓰는 훅: 내 계정(API-005) + 기기에 저장한 출석 기록 + 주간 목표.
+// 화면에 다시 들어올 때마다 새로 읽는다 (팝업에서 출석한 뒤 출석 현황에 바로 반영).
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { api } from '../auth/session';
+import type { Me } from '../api/account';
+import { errorMessage } from '../game/useLoad';
+import { goalFromAnswer, summarize, type AttendanceSummary } from './rules';
+import { attendanceStore } from './store';
+
+export type AttendanceState = { me: Me; summary: AttendanceSummary; goal: number | null };
+
+export function useAttendance() {
+  const [data, setData] = useState<AttendanceState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const alive = useRef(true);
+
+  const load = useCallback(async () => {
+    try {
+      const me = await api.me();
+      const [dates, answer] = await Promise.all([attendanceStore.dates(me.id), attendanceStore.goalAnswer()]);
+      if (alive.current) { setData({ me, summary: summarize(dates), goal: goalFromAnswer(answer) }); setError(null); }
+    } catch (e) {
+      if (alive.current) setError(errorMessage(e, '출석 정보를 불러오지 못했어요.'));
+    }
+  }, []);
+
+  useFocusEffect(useCallback(() => {
+    alive.current = true;
+    void load();
+    return () => { alive.current = false; };
+  }, [load]));
+
+  /** 오늘 출석 체크 → 바뀐 요약을 돌려준다 */
+  const checkIn = useCallback(async (): Promise<AttendanceSummary | null> => {
+    if (!data || busy) return null;
+    setBusy(true);
+    try {
+      const summary = summarize(await attendanceStore.checkIn(data.me.id));
+      setData({ ...data, summary });
+      return summary;
+    } finally {
+      setBusy(false);
+    }
+  }, [data, busy]);
+
+  return { data, error, busy, reload: load, checkIn };
+}

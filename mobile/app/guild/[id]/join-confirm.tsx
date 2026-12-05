@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HttpError } from '../../../src/api/http';
 import { api } from '../../../src/auth/session';
 import { errorMessage } from '../../../src/game/useLoad';
-import { Icon, Scrim, Tap, Txt, colors, radius, useGo } from '../../../src/ui/kit';
+import { Icon, Scrim, Tap, Txt, colors, radius, useGo, PopIn } from '../../../src/ui/kit';
 import { DICON } from '../../../src/guild/design';
 
 export default function GuildJoinConfirm() {
@@ -33,11 +33,11 @@ export default function GuildJoinConfirm() {
     }
   };
 
-  // 표의 줄. 길드장 닉네임·최대 인원은 가입 전에는 볼 수 있는 API가 없다 (TODO: 값 미정)
+  // 표의 줄. 인원은 추천 길드 목록 값. TODO(API 없음): 가입 전에 볼 수 있는 길드 분야·최대 인원·길드장 닉네임 → '—'
   const rows: [string, string][] = [
-    ['분야', '하체 · 스쿼트'],
-    ['길드원', `${count ?? '[N]'} / [최대 N]명`],
-    ['길드장', '[닉네임]'],
+    ['분야', '—'],
+    ['길드원', `${count ?? '—'}명`],
+    ['길드장', '—'],
   ];
 
   return (
@@ -46,12 +46,12 @@ export default function GuildJoinConfirm() {
       <Pressable accessibilityLabel="닫기" onPress={close} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
 
       {/* 바텀시트 */}
-      <View
+      <PopIn kind="sheet"
         accessibilityViewIsModal
         accessibilityLabel="길드 가입 확인"
         style={{
           position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 12, paddingHorizontal: 20, paddingBottom: 48,
-          borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.surface,
+          borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
         }}
       >
         <View style={{ alignSelf: 'center', width: 40, height: 4, marginBottom: 20, borderRadius: 999, backgroundColor: colors.borderStrong }} />
@@ -86,7 +86,7 @@ export default function GuildJoinConfirm() {
             {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>가입하기</Txt>}
           </Tap>
         </View>
-      </View>
+      </PopIn>
     </View>
   );
 }

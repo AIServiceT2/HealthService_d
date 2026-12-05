@@ -11,9 +11,10 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useS
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Polygon } from 'react-native-svg';
 import { api, logout } from '../../src/auth/session';
+import { goToStartAfterLogout } from '../../src/settings/store';
 import { useLoad } from '../../src/game/useLoad';
 import { CLOSE, MENU, abs } from '../../src/home/design';
-import { FRAME, Icon, Txt, colors, useGo, type Params } from '../../src/ui/kit';
+import { ConfirmDialog, FRAME, Icon, Txt, colors, useGo, type Params } from '../../src/ui/kit';
 import type { ScreenName } from '../../src/ui/routes';
 
 const DURATION = 250;
@@ -35,6 +36,7 @@ export default function HomeMenu() {
   const reduced = useReducedMotion();
   const { data: me } = useLoad(() => api.me(), []);
   const [leaving, setLeaving] = useState(false);
+  const [askLogout, setAskLogout] = useState(false); // 로그아웃 전에 한 번 더 묻는다 (2026-12-02)
 
   // 0 = 홈 화면 그대로(전체 화면), 1 = 메뉴가 열린 시안 상태
   const p = useSharedValue(reduced ? 1 : 0);
@@ -84,18 +86,24 @@ export default function HomeMenu() {
     { label: '운동 기록', to: 'WorkoutRecord' },
     // 출석 API가 없어 길드 소속 여부로만 화면을 고른다
     { label: '출석 체크', to: me && !me.guildId ? 'AttendanceNoGuild' : 'Attendance' },
-    // 설정 화면은 시안에 없다. 시안의 알림 안내('알림 설정은 사이드 메뉴>설정에서 변경')에 따라 알림 설정 팝업을 연다
-    { label: '설정', to: 'NotifyRequest' },
+    // 설정 화면 (시안 없음, 2026-12-02 추가): 알림·계정·길드 탈퇴·로그아웃.
+    // 메뉴를 먼저 닫고(애니메이션) 연다. 메뉴 위에 쌓으면 설정에서 로그아웃할 때 메뉴가 화면 닫기를 가로채 홈에 남는다.
     {
-      label: '로그아웃', onPress: async () => {
-        if (leaving) return;
-        setLeaving(true);
-        await logout(); // 서버 실패와 관계없이 기기의 토큰을 지운다
-        // 로그아웃은 애니메이션 없이 바로 시작 화면으로
-        release(() => { router.dismissAll(); go('Start', undefined, { replace: true }); });
-      },
+      label: '설정', onPress: () => playClose(() => release(() => {
+        if (router.canGoBack()) { router.back(); go('Settings'); } else go('Settings', undefined, { replace: true });
+      })),
     },
+    { label: '로그아웃', onPress: () => setAskLogout(true) },
   );
+
+  const doLogout = async () => {
+    if (leaving) return;
+    setLeaving(true);
+    await logout(); // 서버 실패와 관계없이 기기의 토큰을 지운다
+    setAskLogout(false);
+    // 로그아웃은 애니메이션 없이 바로 시작 화면으로
+    release(() => goToStartAfterLogout(router));
+  };
 
   // ── 애니메이션 스타일 ──
   const fullH = Math.max(height, FRAME.height);
@@ -116,7 +124,7 @@ export default function HomeMenu() {
       {/* _layout의 기본 contentStyle(검정 바탕)을 지워 이전 화면이 비치게 한다 */}
       <Stack.Screen options={{ contentStyle: { backgroundColor: 'transparent' } }} />
       {/* 메뉴 바탕 + 배경 육각형 */}
-      <Animated.View pointerEvents="none" style={[abs({ left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.surface }), bgStyle]}>
+      <Animated.View pointerEvents="none" style={[abs({ left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.bg }), bgStyle]}>
         <Svg width={390} height={844} viewBox="0 0 390 844" style={abs({ left: 0, top: 0 })}>
           <Polygon points="235.1,173.0 235.1,195.0 216.0,206.0 196.9,195.0 196.9,173.0 216.0,162.0" fill="#FFFFFF" fillOpacity={0.06} />
           <Polygon points="53.7,590.5 53.7,607.5 39.0,616.0 24.3,607.5 24.3,590.5 39.0,582.0" fill="#FFFFFF" fillOpacity={0.05} />
@@ -131,7 +139,7 @@ export default function HomeMenu() {
         <Animated.View style={[abs({ overflow: 'hidden', shadowColor: '#000', shadowOffset: { width: -10, height: 0 }, shadowOpacity: 0.45, shadowRadius: 24, elevation: 12 }), frontCard]}>
           <Animated.View style={[abs({ left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#000000' }), frontFill]} />
           <Animated.View style={[abs({ left: 0, top: 0, width: 220, height: 690 }), frontContent]}>
-            <MiniHome />
+            <MiniHome nickname={me?.nickname ?? ''} leader={!!me?.isGuildLeader} />
           </Animated.View>
         </Animated.View>
       </View>
@@ -155,6 +163,11 @@ export default function HomeMenu() {
           ))}
         </View>
       </Animated.View>
+
+      <ConfirmDialog
+        visible={askLogout} title="로그아웃하시겠습니까?" message="다시 들어오려면 이메일과 비밀번호로 로그인해야 합니다."
+        confirmLabel="로그아웃" onConfirm={() => void doLogout()} onCancel={() => setAskLogout(false)} busy={leaving}
+      />
     </View>
   );
 }
@@ -173,7 +186,7 @@ function useCardStyle(p: SharedValue<number>, i: number, width: number, fullH: n
 }
 
 /** 맨 앞 카드 안의 홈 화면 축소 그림 (시안 그대로, 장식) */
-function MiniHome() {
+function MiniHome({ nickname, leader }: { nickname: string; leader: boolean }) {
   return (
     <>
       <View style={abs({ left: 12, top: 55 })}><Icon d={MENU} size={20} color={colors.text} /></View>
@@ -188,8 +201,9 @@ function MiniHome() {
       <View style={abs({ left: 42, top: 148, width: 200, height: 284, borderRadius: 16, backgroundColor: colors.accent })} />
       <Txt face="display" size={20} color="#000000" style={abs({ left: 56, top: 396 })}>스쿼트 길드</Txt>
       <View style={abs({ left: 22, top: 470, width: 28, height: 28, borderRadius: 999, backgroundColor: colors.textDisabled })} />
-      <Txt size={13} color={colors.textTertiary} style={abs({ left: 58, top: 468 })}>길드장</Txt>
-      <Txt w={700} size={13} style={abs({ left: 58, top: 485 })}>[닉네임]</Txt>{/* TODO: 값 미정 (장식 그림) */}
+      {/* 시안은 '길드장 [닉네임]'. 실제 내 닉네임을 넣되, 길드장이 아니면 '나'로 표시한다 */}
+      <Txt size={13} color={colors.textTertiary} style={abs({ left: 58, top: 468 })}>{leader ? '길드장' : '나'}</Txt>
+      <Txt w={700} size={13} numberOfLines={1} style={abs({ left: 58, top: 485, width: 150 })}>{nickname}</Txt>
       <View style={abs({ left: 20, top: 530, width: 180, height: 8, borderRadius: 999, backgroundColor: colors.surface2 })} />
       <View style={abs({ left: 40, top: 548, width: 140, height: 8, borderRadius: 999, backgroundColor: colors.surface2 })} />
     </>
