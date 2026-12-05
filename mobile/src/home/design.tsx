@@ -4,7 +4,7 @@ import { goalPercent, type AttendanceSummary, type DayState } from '../attendanc
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
-import { BackButton, Icon, IMG, Img, PrimaryButton, Tap, Txt, colors, familyOf } from '../ui/kit';
+import { BackButton, Icon, IMG, Img, Tap, Txt, colors, familyOf, PopIn } from '../ui/kit';
 import type { Params } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
 
@@ -29,13 +29,16 @@ const USERS = 'M13 13a4 4 0 0 1 4 4v2a1 1 0 1 1-2 0v-2a2 2 0 0 0-2-2H6a2 2 0 0 0
 // ── 홈 길드 카드 (시안 4장: 자리·크기·색이 모두 달라 자리별 값으로 둔다) ─────
 export type CardSlot = {
   left: number; top: number; height: number; photoH: number; bg: string; photoBg: string; photoText: string;
-  nameColor: string; subColor: string;
+  nameColor: string; subColor: string; border?: string;
 };
+// 2026-12-02: 색은 #000000·#B9FD50만 → 라임 카드(검정 사진 칸)와 검정 카드(라임 테두리·라임 사진 칸)를 엇갈려 둔다
+const LIME_CARD = { bg: colors.accent, photoBg: '#000000', photoText: colors.accent, nameColor: '#000000', subColor: '#000000' };
+const BLACK_CARD = { bg: '#000000', border: colors.accent, photoBg: colors.accent, photoText: '#000000', nameColor: colors.text, subColor: colors.textSecondary };
 export const CARD_SLOTS: CardSlot[] = [
-  { left: 16, top: 250, height: 238, photoH: 104, bg: colors.accent, photoBg: colors.accentDark, photoText: '#000000', nameColor: '#000000', subColor: '#3F5A12' },
-  { left: 200, top: 250, height: 222, photoH: 88, bg: colors.accentLight, photoBg: '#9BC55A', photoText: '#000000', nameColor: '#000000', subColor: '#3F5A12' },
-  { left: 16, top: 498, height: 248, photoH: 114, bg: colors.surface, photoBg: '#3F5A12', photoText: colors.accentLight, nameColor: colors.text, subColor: colors.textSecondary },
-  { left: 200, top: 482, height: 264, photoH: 130, bg: colors.accentLight, photoBg: colors.accent, photoText: '#000000', nameColor: '#000000', subColor: '#3F5A12' },
+  { left: 16, top: 250, height: 238, photoH: 104, ...LIME_CARD },
+  { left: 200, top: 250, height: 222, photoH: 88, ...BLACK_CARD },
+  { left: 16, top: 498, height: 248, photoH: 114, ...BLACK_CARD },
+  { left: 200, top: 482, height: 264, photoH: 130, ...LIME_CARD },
 ];
 
 /** 시안 길드 카드 한 장. 카드 전체를 누르면 onPress. arrow면 시안 4번째 카드처럼 오른쪽 아래 검은 화살표 버튼. */
@@ -44,7 +47,7 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
 }) {
   const c = slot;
   return (
-    <Tap label={label} onPress={onPress} style={{ position: 'absolute', left: c.left, top: c.top, width: 174, height: c.height, padding: 8, borderRadius: 22, backgroundColor: c.bg }}>
+    <Tap label={label} onPress={onPress} style={{ position: 'absolute', left: c.left, top: c.top, width: 174, height: c.height, padding: 8, borderRadius: 22, backgroundColor: c.bg, borderWidth: c.border ? 1.5 : 0, borderColor: c.border }}>
       <View style={{ width: '100%', height: c.photoH, borderRadius: 16, backgroundColor: c.photoBg, alignItems: 'center', justifyContent: 'center' }}>
         {/* TODO(API 없음): 길드 사진이 서버에 없어 빈 칸으로 둔다. photo 글이 있으면 그것만 보인다 */}
         {!!photo && <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>}
@@ -64,8 +67,8 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
             </View>
           ) : <View />}
           {arrow && (
-            <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon d={ARROW_UR} size={18} color={colors.accent} />
+            <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: c.border ? colors.accent : '#000000', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon d={ARROW_UR} size={18} color={c.border ? '#000000' : colors.accent} />
             </View>
           )}
         </View>
@@ -78,9 +81,9 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
 /** 시안 출석 완료 시트 모양 (surface, 위 모서리 28). */
 export function Sheet({ children, label, style }: { children: ReactNode; label: string; style?: object }) {
   return (
-    <View accessibilityViewIsModal accessibilityLabel={label} style={[abs({ left: 0, right: 0, bottom: 0, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 48, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, alignItems: 'center' }), style]}>
+    <PopIn kind="sheet" accessibilityViewIsModal accessibilityLabel={label} style={[abs({ left: 0, right: 0, bottom: 0, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 48, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }), style]}>
       {children}
-    </View>
+    </PopIn>
   );
 }
 
@@ -94,7 +97,7 @@ export function CloseX({ onPress, size = 18, color = colors.textSecondary, style
 }
 
 // ── 출석 (Attendance · AttendanceDone · AttendanceNoGuild · AttendancePopup) ─────
-// 출석 기준 (2026-12-02): 앱에 들어와 출석 팝업의 '출석 체크하기'(또는 여기 '오늘 출석하기')를 누른 날.
+// 출석 기준 (2026-12-02): 앱에 들어와 출석 팝업의 '출석 체크하기'를 누른 날.
 // 기록은 기기에 저장한다 (src/attendance/store.ts). TODO(API 없음): 서버 출석 API·길드원 출석 API.
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const DAY_LABEL: Record<DayState, string> = { done: '출석', miss: '출석 안 함', today: '오늘, 아직 출석 안 함', future: '아직 오지 않은 날' };
@@ -110,7 +113,7 @@ export function WeekRow({ box, states, style }: { box: number; states?: DayState
           <View
             style={[
               { width: box, height: box, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-              s === 'done' && { backgroundColor: colors.accentTint },
+              s === 'done' && { backgroundColor: '#000000', borderWidth: 1.5, borderColor: colors.accent },
               (s === 'miss' || s === 'future') && { backgroundColor: colors.surface2 },
               s === 'today' && { borderWidth: 1.5, borderStyle: 'dashed', borderColor: colors.textDisabled },
             ]}
@@ -134,9 +137,9 @@ const RING_LEN = 2 * Math.PI * RING_R;
  * guildId를 알면 '순위 보기'가 내 길드 상세로, 모르면 길드 홈으로 간다.
  * summary가 없으면(불러오는 중·실패) 숫자는 '—'.
  */
-export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar, onCheckIn, busy }: {
+export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar }: {
   noGuild?: boolean; guildId?: string | null; summary?: AttendanceSummary | null; goal?: number | null;
-  avatar?: keyof typeof IMG; onCheckIn?: () => void; busy?: boolean;
+  avatar?: keyof typeof IMG;
 }) {
   const rank: { to: ScreenName; params?: Params } = guildId ? { to: 'GuildDetail', params: { id: guildId } } : { to: 'GuildHome' };
   const n = (v: number | undefined) => (v == null ? '—' : String(v));
@@ -161,10 +164,10 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
       </View>
 
       {/* 이번 주 출석 카드 */}
-      <View style={abs({ left: 20, right: 20, top: 172, padding: 18, borderRadius: 16, backgroundColor: colors.surface, gap: 16 })}>
+      <View style={abs({ left: 20, right: 20, top: 172, padding: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 16 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18 }}>
           <Svg width={100} height={100} viewBox="0 0 100 100" accessibilityLabel={`이번 주 7일 중 ${n(summary?.weekCount)}일 출석`}>
-            <Circle cx={50} cy={50} r={RING_R} fill="none" stroke={colors.accent} strokeOpacity={0.2} strokeWidth={14} />
+            <Circle cx={50} cy={50} r={RING_R} fill="none" stroke={colors.surface2} strokeWidth={14} />
             {filled > 0 && (
               <Circle
                 cx={50} cy={50} r={RING_R} fill="none" stroke={colors.accent} strokeWidth={14} strokeLinecap="round"
@@ -184,7 +187,8 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
         <WeekRow box={34} states={summary?.week} />
       </View>
 
-      <View style={abs({ left: 0, right: 0, top: 388, height: 8, backgroundColor: '#0E0E0F' })} />
+      {/* 구분선: 회색 띠 대신 검정 바탕 위 얇은 선 (바탕은 완전 검정) */}
+      <View style={abs({ left: 20, right: 20, top: 391, height: 1, backgroundColor: colors.surface2 })} />
 
       {noGuild ? (
         <>
@@ -193,7 +197,7 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
             <Txt size={13} color={colors.textSecondary}>이번 주 길드원과 출석을 비교합니다</Txt>
           </View>
           {/* 길드 없음 안내 */}
-          <View style={abs({ left: 20, right: 20, top: 476, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 24, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', gap: 8 })}>
+          <View style={abs({ left: 20, right: 20, top: 476, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 24, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 8 })}>
             <View style={{ width: 56, height: 56, borderRadius: 999, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center', marginBottom: 6 }}>
               <Icon d={USERS} size={28} color={colors.textSecondary} />
             </View>
@@ -218,12 +222,7 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
         </>
       )}
 
-      <View style={abs({ left: 20, right: 20, bottom: 48, alignItems: 'center' })}>
-        {/* 출석은 보통 앱에 들어올 때 뜨는 팝업에서 한다. 팝업을 닫았으면 여기서도 할 수 있다 */}
-        {summary?.attendedToday
-          ? <PrimaryButton label="오늘 출석 완료" disabled />
-          : <PrimaryButton label="오늘 출석하기" onPress={onCheckIn} loading={busy} disabled={!summary || !onCheckIn} />}
-      </View>
+      {/* 2026-12-02 이시은: 출석은 앱에 들어올 때 뜨는 팝업에서만 한다 → 이 화면 아래 '오늘 출석하기' 버튼은 없앴다 (기록 확인 전용) */}
     </>
   );
 }
@@ -250,7 +249,7 @@ function RaceTrack({ weekCount }: { weekCount: number }) {
   return (
     <>
       <Svg width={350} height={200} viewBox="0 0 350 200" accessibilityLabel={`길드 출석 레이스. 나는 이번 주 ${weekCount}일 출석`} style={abs({ left: 20, top: 474 })}>
-        <Path d={TRACK} fill="none" stroke={colors.surface} strokeWidth={46} />
+        <Path d={TRACK} fill="none" stroke={colors.surface2} strokeWidth={46} />
         <Path d={TRACK} fill="none" stroke="#FFFFFF" strokeOpacity={0.85} strokeWidth={40} />
         <Path d={TRACK} fill="none" stroke={colors.track} strokeWidth={36} />
         <Path d={TRACK} fill="none" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={1.5} strokeDasharray="8 8" />

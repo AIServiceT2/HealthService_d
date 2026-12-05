@@ -31,13 +31,13 @@ export function StateLayout({ icon, title, desc, chip, primary, secondary, extra
   return (
     <Screen>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 40 }}>
-        <View style={{ marginBottom: 20, width: 104, height: 104, borderRadius: 999, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ marginBottom: 20, width: 104, height: 104, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={icon} size={52} color="#AEAEB2" />
         </View>
         <Txt w={700} size={20} align="center" accessibilityRole="header">{title}</Txt>
         <Txt size={14} color={colors.textTertiary} align="center" style={{ lineHeight: 22.4 }}>{desc}</Txt>
         {chip ? (
-          <View style={{ marginTop: 4, height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+          <View style={{ marginTop: 4, height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
             <Txt w={600} size={13} style={{ lineHeight: 30 }}>{chip}</Txt>
           </View>
         ) : null}
@@ -85,7 +85,7 @@ export function StatGrid({ items }: { items: [string, string][] }) {
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {items.map(([k, v]) => (
-        <View key={k} accessible accessibilityLabel={`${k} ${v}`} style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, gap: 6 }}>
+        <View key={k} accessible accessibilityLabel={`${k} ${v}`} style={{ flex: 1, paddingVertical: 14, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 6 }}>
           <Txt size={13} color={colors.textSecondary}>{k}</Txt>
           <Txt w={600} size={17}>{v}</Txt>
         </View>
@@ -97,7 +97,7 @@ export function StatGrid({ items }: { items: [string, string][] }) {
 /** 보상 미리보기 큰 카드 (시안 HoldPreview). 서버 계산 전이라 스킬 이름과 인정 횟수만 쓴다 */
 export function RewardHero({ caption, skill, count, target }: { caption: string; skill: string; count: string; target?: string | null }) {
   return (
-    <View style={{ padding: 24, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', gap: 10 }}>
+    <View style={{ padding: 24, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 10 }}>
       <Txt size={14} color={colors.textSecondary}>{caption}</Txt>
       <Txt w={600} size={20} color={colors.accent}>{skill}</Txt>
       <Txt face="display" size={64} lh={1} color={colors.accent}>{count}</Txt>

@@ -6,8 +6,8 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
 import { isEmail, isPassword } from '../../src/onboarding/rules';
-import { ErrorLine, LabeledInput, OrDivider, SocialRow } from '../../src/onboarding/design';
-import { ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { LabeledInput, OrDivider, SocialRow } from '../../src/onboarding/design';
+import { BackButton, ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
 export default function Signup() {
   const go = useGo();
@@ -16,7 +16,6 @@ export default function Signup() {
   const [password, setPassword] = useState(draft.password);
   const [confirm, setConfirm] = useState(draft.password);
   const [agreed, setAgreed] = useState(!!draft.password); // 이미 이 단계를 지났으면 동의한 것
-  const [notice, setNotice] = useState<string | null>(null);
   // 입력을 시작한 칸만 오류를 보여 준다 (빈 칸에는 오류를 띄우지 않음)
   const emailError = email.length > 0 && !isEmail(email) ? '이메일 형식을 확인해 주세요.' : null;
   const passwordError = password.length > 0 && !isPassword(password) ? '비밀번호는 8~64자로 입력해 주세요.' : null;
@@ -33,6 +32,8 @@ export default function Signup() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
+        {/* 뒤로: 소개 화면으로 (입력한 값은 draft에 남지 않으니 저장 전 값은 사라짐) */}
+        <BackButton fallback="Intro3" />
         {/* 제목 */}
         <View style={{ position: 'absolute', left: 20, right: 20, top: 140, alignItems: 'center', gap: 8 }}>
           <Txt accessibilityRole="header" face="display" size={24} align="center">회원가입</Txt>
@@ -72,9 +73,8 @@ export default function Signup() {
           </View>
 
           <OrDivider label="또는 다른 방법으로 가입" style={{ marginTop: 16 }} />
-          {/* TODO: 소셜 가입 API 없음 */}
-          <SocialRow onPress={() => setNotice('이 방법은 아직 쓸 수 없어요. 이메일로 가입해 주세요.')} />
-          <ErrorLine align="center">{notice}</ErrorLine>
+          {/* 소셜 가입 API 없음 → 비활성 모양 + '준비 중' 안내 (2026-12-02) */}
+          <SocialRow />
         </View>
 
         {/* 로그인 링크 */}

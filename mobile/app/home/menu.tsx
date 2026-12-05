@@ -124,7 +124,7 @@ export default function HomeMenu() {
       {/* _layout의 기본 contentStyle(검정 바탕)을 지워 이전 화면이 비치게 한다 */}
       <Stack.Screen options={{ contentStyle: { backgroundColor: 'transparent' } }} />
       {/* 메뉴 바탕 + 배경 육각형 */}
-      <Animated.View pointerEvents="none" style={[abs({ left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.surface }), bgStyle]}>
+      <Animated.View pointerEvents="none" style={[abs({ left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.bg }), bgStyle]}>
         <Svg width={390} height={844} viewBox="0 0 390 844" style={abs({ left: 0, top: 0 })}>
           <Polygon points="235.1,173.0 235.1,195.0 216.0,206.0 196.9,195.0 196.9,173.0 216.0,162.0" fill="#FFFFFF" fillOpacity={0.06} />
           <Polygon points="53.7,590.5 53.7,607.5 39.0,616.0 24.3,607.5 24.3,590.5 39.0,582.0" fill="#FFFFFF" fillOpacity={0.05} />

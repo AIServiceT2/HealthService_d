@@ -66,12 +66,7 @@ export default function GoalSetupCard() {
           </View>
           <View style={{ flexGrow: 1, paddingVertical: 12, paddingHorizontal: 14, alignItems: 'center', gap: 6 }}>
             <Txt face="display" size={17} align="center">{exerciseName(code)}</Txt>
-            {/* 난이도 점 5개 (값은 팀 확정 전) TODO: 값 미정 */}
-            <View accessibilityLabel="난이도 [팀 확정 전]" style={{ flexDirection: 'row', gap: 5 }}>
-              {[true, true, false, false, false].map((on, i) => (
-                <View key={i} style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: on ? colors.accent : '#3A3A3C' }} />
-              ))}
-            </View>
+            {/* 시안의 난이도 점 5개는 값이 정해지지 않아 지어낸 값이 보이지 않게 뺐다 (2026-12-02). 값이 정해지면 다시 넣는다 */}
             <Txt size={13} color={colors.textSecondary} align="center">{reps}회 / {sets}세트</Txt>
             <Txt size={13} color={colors.textSecondary} align="center">하체 · 허벅지 앞</Txt>
           </View>
@@ -112,7 +107,7 @@ function StepperRow({ label, unit, value, onChange, min = 1, max }: {
 }) {
   const btn = { width: 44, height: 44, borderRadius: 999, borderWidth: 1.5, borderColor: colors.textDisabled, alignItems: 'center', justifyContent: 'center' } as const;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
       <Txt size={14} color={colors.textSecondary}>{label}</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Tap label={`${label} 줄이기`} disabled={value <= min} onPress={() => onChange(Math.max(min, value - 1))} style={[btn, value <= min && { opacity: 0.4 }]}>

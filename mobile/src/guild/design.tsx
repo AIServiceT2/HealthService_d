@@ -132,7 +132,7 @@ export function RankRow({ rank, avatar, name, pct, value = '—', rankColor = co
     <View style={{
       height: 52, paddingHorizontal: outline ? 12.5 : 14, borderRadius: 14, backgroundColor: bg,
       flexDirection: 'row', alignItems: 'center', gap: 12,
-      ...(outline ? { borderWidth: 1.5, borderColor: outline } : null),
+      ...(outline ? { borderWidth: 1.5, borderColor: outline } : { borderWidth: 1, borderColor: colors.border }),
     }}>
       <Txt face="display" size={15} color={rankColor} style={{ width: 18 }}>{rank}</Txt>
       <View style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: avatar }} />
@@ -174,7 +174,7 @@ export function MvpCard({ style }: { style?: StyleProp<ViewStyle> }) {
 /** 레이드 결과의 기여 순위 카드 (시안: 2·3·4위 + 내 순위). 순위 API가 없어 빈 상태. */
 export function ResultRankCard({ style }: { style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[{ position: 'absolute', left: 20, right: 20, paddingTop: 14, paddingHorizontal: 8, paddingBottom: 8, borderRadius: 18, backgroundColor: colors.surface }, style]}>
+    <View style={[{ position: 'absolute', left: 20, right: 20, paddingTop: 14, paddingHorizontal: 8, paddingBottom: 8, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }, style]}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 8 }}>
         <Txt w={700} size={15}>기여 순위</Txt>
         <Txt size={13} color={colors.textSecondary}>피해량 · 기여율</Txt>
@@ -266,7 +266,7 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
       </View>
 
       {/* 요약 숫자 3칸 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 600, height: 74, borderRadius: 18, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 600, height: 74, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' }}>
         {[
           [`${n}명`, '길드원'], ['스쿼트', '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
         ].map(([v, k], i) => (
@@ -326,7 +326,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       </View>
 
       {/* 이번 주 레이드 카드 */}
-      <Tap to="GuildRaid" label="이번 주 레이드 보기" style={{ position: 'absolute', left: 20, right: 20, top: 146, height: 214, padding: 18, borderRadius: 22, backgroundColor: colors.surface, overflow: 'hidden' }}>
+      <Tap to="GuildRaid" label="이번 주 레이드 보기" style={{ position: 'absolute', left: 20, right: 20, top: 146, height: 214, padding: 18, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
         <Glow id="homeRaidGlow" size={220} alpha={0.18} style={{ right: -30, top: -20 }} />
         <Img src="boss_attack" style={{ position: 'absolute', right: 4, top: 10, width: 150, height: 150 }} />
         <View style={{ width: 180, gap: 6 }}>
@@ -357,7 +357,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 418, gap: 8 }}>
         {/* TODO(API 없음): 이번 주 길드원별 피해 합계(기여 순위) API. 시안의 3줄(52px × 3 + 간격) 자리에 안내만 보인다 */}
-        <View style={{ height: 172, borderRadius: 14, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
+        <View style={{ height: 172, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 }}>
           <Txt size={14} color={colors.textSecondary} align="center">기여 순위 기록이 아직 없어요</Txt>
         </View>
       </View>

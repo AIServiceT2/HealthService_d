@@ -156,7 +156,8 @@ export function SignupHero({ step }: { step: number }) {
       {/* 단계 점 */}
       <View
         accessible accessibilityLabel={`가입 4단계 중 ${step + 1}단계`}
-        style={{ position: 'absolute', left: 20, top: 56, flexDirection: 'row', alignItems: 'center', gap: 5 }}
+        // 2026-12-02: 왼쪽 위에 뒤로가기 버튼(44px)이 생겨 단계 표시를 버튼 오른쪽, 버튼 세로 가운데(48+22)로 옮김
+        style={{ position: 'absolute', left: 76, top: 68.5, flexDirection: 'row', alignItems: 'center', gap: 5 }}
       >
         {[0, 1, 2, 3].map((i) => (
           <View key={i} style={{ width: i === step ? 18 : 3, height: 3, borderRadius: 999, backgroundColor: i === step ? colors.accent : colors.text }} />
@@ -402,7 +403,7 @@ export function useChoices(initial: string[], multi: boolean) {
 }
 
 // ── 로그인·회원가입 입력칸 ────────────────────────────────────────────
-/** 시안 로그인·회원가입 입력칸: 13px 굵은 라벨 + 44px 칸(radius 10, #1C1C1E). password면 오른쪽에 보기 버튼. 오류면 빨간 테두리 + 문구. */
+/** 시안 로그인·회원가입 입력칸: 13px 굵은 라벨 + 44px 칸(radius 10, 검정 + 회색 테두리). password면 오른쪽에 보기 버튼. 오류면 빨간 테두리 + 문구. */
 export function LabeledInput({ label, password, error, ...input }: TextInputProps & { label: string; password?: boolean; error?: string | null }) {
   const [shown, setShown] = useState(false);
   return (
@@ -417,7 +418,7 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
           style={{
             width: '100%', height: 44, paddingLeft: 16, paddingRight: password ? 48 : 16, paddingVertical: 0, borderRadius: 10,
             backgroundColor: colors.surface, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14,
-            ...(error ? { borderWidth: 1, borderColor: DANGER } : null),
+            ...(error ? { borderWidth: 1, borderColor: DANGER } : { borderWidth: 1, borderColor: colors.border }),
           } as never}
         />
         {password && (
@@ -432,16 +433,23 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
   );
 }
 
-/** Apple·Google·카카오 동그라미 버튼 (56×56). 연결된 API가 없어 누르면 안내만 한다. */
-export function SocialRow({ onPress }: { onPress: () => void }) {
+/**
+ * Apple·Google·카카오 동그라미 버튼 (56×56).
+ * 연결된 API가 없어 누를 수 없는 모양(회색 글자·옅은 테두리)으로 두고 아래에 '준비 중'을 적는다 (2026-12-02).
+ * 전에는 눌러도 되는 버튼처럼 보이다가 누르면 오류 문구가 떴다.
+ */
+export function SocialRow() {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
-      {[['Apple', 'Apple로 계속하기'], ['Google', 'Google로 계속하기'], ['카카오', '카카오로 계속하기']].map(([label, a11y]) => (
-        <Tap key={label} label={a11y} onPress={onPress}
-          style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt w={700} size={13}>{label}</Txt>
-        </Tap>
-      ))}
+    <View style={{ gap: 10, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
+        {[['Apple', 'Apple 로그인, 준비 중'], ['Google', 'Google 로그인, 준비 중'], ['카카오', '카카오 로그인, 준비 중']].map(([label, a11y]) => (
+          <Tap key={label} label={a11y} disabled
+            style={{ width: 56, height: 56, borderRadius: 999, borderWidth: 1, borderColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt w={700} size={13} color={colors.textDisabled}>{label}</Txt>
+          </Tap>
+        ))}
+      </View>
+      <Txt size={12} color={colors.textTertiary} align="center">간편 로그인은 준비 중이에요</Txt>
     </View>
   );
 }
@@ -489,7 +497,7 @@ export function StepTitle({ title, children }: { title: string; children: ReactN
   );
 }
 
-/** 52px 알약 입력칸 (아이콘 + 입력 + 선택적 오른쪽 버튼). 입력 중이면 1.5px 라임 테두리, 아니면 #1C1C1E 바탕. */
+/** 52px 알약 입력칸 (아이콘 + 입력 + 선택적 오른쪽 버튼). 입력 중이면 1.5px 라임 테두리, 아니면 검정 + 회색 테두리. */
 export function PillField({ icon, placeholder, secure, right, focused: initialFocus, ...input }: TextInputProps & {
   icon: string; placeholder: string; secure?: boolean; right?: ReactNode; focused?: boolean;
 }) {
@@ -497,7 +505,7 @@ export function PillField({ icon, placeholder, secure, right, focused: initialFo
   return (
     <View style={{
       height: 52, paddingLeft: 16, paddingRight: 4, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 10,
-      ...(focused ? { borderWidth: 1.5, borderColor: colors.accent } : { backgroundColor: colors.surface }),
+      ...(focused ? { borderWidth: 1.5, borderColor: colors.accent } : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }),
     }}>
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none"><Path d={icon} fill={colors.textSecondary} fillRule="evenodd" /></Svg>
       <TextInput

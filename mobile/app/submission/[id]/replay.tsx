@@ -1,7 +1,7 @@
 // 전투 리플레이 (시안 'Replay'). F-06 / US-05
 // API-048. 콤보 수 = 결과 카드 타격 수, 최대 30초, 건너뛰기 가능. 모션 감소 설정이면 결과 카드로 바로 이동 (DESIGN.md 6절)
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { game } from '../../../src/auth/session';
@@ -61,7 +61,7 @@ export default function ReplayScreen() {
   useEffect(() => {
     if (combo === 0) return;
     shake.setValue(1);
-    Animated.timing(shake, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+    Animated.timing(shake, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [combo, shake]);
 
   const skip = () => { done.current = true; toResult(); };
@@ -100,7 +100,7 @@ export default function ReplayScreen() {
         </View>
 
         {/* 전투 장면 */}
-        <View style={{ flexGrow: 1, borderRadius: 16, backgroundColor: colors.surface, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 48 }}>
+        <View style={{ flexGrow: 1, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 48 }}>
           <View accessible accessibilityLabel="내 캐릭터가 충격파 스톰프 중">
             <Img src="boy_kick_r" style={{ width: 150, height: 132, marginLeft: -14 }} />
           </View>

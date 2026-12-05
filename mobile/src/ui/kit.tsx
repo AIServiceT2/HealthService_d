@@ -1,11 +1,32 @@
 // 앱 공통 화면 부품 (디자인 인수 자료 design 2 기준). 모든 화면은 이 부품과 src/theme/theme.ts 토큰으로 그린다.
 // 규칙: 색·크기는 src/theme/theme.ts 값을 쓰고, 시안에만 있는 값은 시안 숫자를 그대로 쓴다 (화면이 시안과 똑같아야 함).
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
+import { ActivityIndicator, Animated as RNAnimated, Easing as RNEasing, Image, Modal, Platform, Pressable, StyleSheet, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, size, space } from '../theme/theme';
 import { ROUTES, type ScreenName } from './routes';
+import Animated, { Easing, FadeIn, FadeInUp, ReduceMotion, SlideInDown } from 'react-native-reanimated';
+
+// ── 움직임 (2026-12-02 이시은: 모든 움직임은 ease-out으로 부드럽게) ─────────────
+/** 공통 ease-out 곡선: 빠르게 시작해 천천히 멈춘다. */
+export const EASE_OUT = Easing.out(Easing.cubic);
+/** 움직임 시간(ms). 눌림은 짧게, 팝업 등장은 조금 길게. */
+export const DURATION = { press: 90, release: 200, enter: 280 } as const;
+
+/**
+ * 팝업·시트가 나타날 때 ease-out으로 올라오며 보이게 한다.
+ * card = 가운데 팝업(살짝 올라오며 나타남), sheet = 아래 시트(화면 아래에서 밀려 올라옴), fade = 제자리에서 나타남.
+ * 기기의 '동작 줄이기' 설정을 따른다 (ReduceMotion.System).
+ */
+const ENTER = {
+  card: FadeInUp.duration(DURATION.enter).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
+  sheet: SlideInDown.duration(DURATION.enter + 40).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
+  fade: FadeIn.duration(DURATION.enter).easing(EASE_OUT).reduceMotion(ReduceMotion.System),
+} as const;
+export function PopIn({ kind = 'card', ...rest }: ComponentProps<typeof Animated.View> & { kind?: keyof typeof ENTER }) {
+  return <Animated.View entering={ENTER[kind]} {...rest} />;
+}
 
 export { colors, fonts, radius, size, space };
 
@@ -93,14 +114,22 @@ export function useGo() {
   };
 }
 
+const AnimatedPressable = RNAnimated.createAnimatedComponent(Pressable);
+
 /** 시안 <a href="X.html"> / 버튼. to가 없으면 onPress만 실행한다 (시안의 href="#"). */
 export function Tap({ to, params, replace, onPress, style, children, label, disabled }: {
   to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void;
   style?: StyleProp<ViewStyle>; children?: ReactNode; label?: string; disabled?: boolean;
 }) {
   const go = useGo();
+  // 누르면 0.7까지 빠르게 옅어지고, 떼면 ease-out으로 천천히 돌아온다 (전에는 눌림이 즉시 깜박였음).
+  const press = useRef(new RNAnimated.Value(1)).current;
+  const base = (StyleSheet.flatten(style)?.opacity as number | undefined) ?? 1;
+  const animateTo = (v: number, ms: number) => RNAnimated.timing(press, { toValue: v, duration: ms, easing: RNEasing.out(RNEasing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
   return (
-    <Pressable
+    <AnimatedPressable
+      onPressIn={() => animateTo(0.7, DURATION.press)}
+      onPressOut={() => animateTo(1, DURATION.release)}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
@@ -109,10 +138,10 @@ export function Tap({ to, params, replace, onPress, style, children, label, disa
         onPress?.();
         if (to) go(to, params, { replace });
       }}
-      style={({ pressed }) => [style as ViewStyle, pressed && { opacity: 0.7 }]}
+      style={[style as ViewStyle, { opacity: base === 1 ? press : RNAnimated.multiply(press, base) }]}
     >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -199,9 +228,10 @@ export function PrimaryButton({ label, to, params, replace, onPress, arrow, styl
   return (
     <Tap
       to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading}
-      style={[btnBase, { backgroundColor: colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 }, (disabled || loading) && { opacity: 0.5 }, style]}
+      // 비활성은 흐린 라임(올리브색)이 아니라 회색으로 보여 라임을 '누를 수 있음'에만 쓴다 (2026-12-02)
+      style={[btnBase, { backgroundColor: disabled && !loading ? colors.surface2 : colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 }, style]}
     >
-      {loading ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{label}</Txt>}
+      {loading ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={disabled ? colors.textDisabled : colors.onAccent}>{label}</Txt>}
       {arrow && (
         <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={ICON.arrowRight} size={18} color={colors.accent} />
@@ -304,7 +334,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
     <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onCancel} statusBarTranslucent>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
         <Pressable accessibilityLabel="닫기" onPress={busy ? undefined : onCancel} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
-        <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 326, borderRadius: radius.dialog, backgroundColor: colors.surface, padding: 24, gap: 8 }}>
+        <PopIn accessibilityViewIsModal style={{ width: '100%', maxWidth: 326, borderRadius: radius.dialog, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 24, gap: 8 }}>
           <Txt accessibilityRole="header" w={700} size={20} align="center">{title}</Txt>
           {message ? <Txt size={14} color={colors.textSecondary} align="center" lh={1.5}>{message}</Txt> : null}
           {error ? <Txt size={13} color={colors.danger} align="center" accessibilityLiveRegion="polite">{error}</Txt> : null}
@@ -316,7 +346,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
               {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{confirmLabel}</Txt>}
             </Tap>
           </View>
-        </View>
+        </PopIn>
       </View>
     </Modal>
   );

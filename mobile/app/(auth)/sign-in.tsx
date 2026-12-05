@@ -57,7 +57,7 @@ export default function SignIn() {
           </View>
           <OrDivider label="또는 다른 방법으로 로그인" style={{ marginTop: 20 }} />
           {/* TODO: 소셜 로그인 API 없음 */}
-          <SocialRow onPress={() => setError('이 방법은 아직 쓸 수 없어요. 이메일로 로그인해 주세요.')} />
+          <SocialRow />
         </View>
 
         {/* 회원가입 */}

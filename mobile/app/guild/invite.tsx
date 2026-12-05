@@ -8,7 +8,7 @@ import { HttpError } from '../../src/api/http';
 import { api } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
-import { ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo, PopIn } from '../../src/ui/kit';
 import { DICON, kstShort } from '../../src/guild/design';
 
 export default function GuildInvite() {
@@ -42,12 +42,12 @@ export default function GuildInvite() {
       <Pressable accessibilityLabel="닫기" onPress={close} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
 
       {/* 초대 팝업 */}
-      <View
+      <PopIn kind="card"
         accessibilityViewIsModal
         accessibilityLabel="친구 초대"
         style={{
           position: 'absolute', left: 16, right: 16, bottom: 24, paddingTop: 48, paddingHorizontal: 20, paddingBottom: 24,
-          borderRadius: 32, backgroundColor: colors.surface,
+          borderRadius: 32, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
           shadowColor: '#000000', shadowOffset: { width: 0, height: -10 }, shadowOpacity: 0.5, shadowRadius: 20, elevation: 12,
         }}
       >
@@ -100,7 +100,7 @@ export default function GuildInvite() {
             <PrimaryButton label="초대 보내기" onPress={share} style={{ marginTop: 22 }} />
           </>
         )}
-      </View>
+      </PopIn>
     </View>
   );
 }

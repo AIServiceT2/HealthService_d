@@ -152,12 +152,12 @@ export default function Home() {
               </View>
               {error && <Txt size={13} color={TONE_COLOR.danger}>최신 기록을 불러오지 못했어요. 아래로 당겨 다시 불러오세요.</Txt>}
               {data.submissions.length === 0 ? (
-                <View style={{ borderRadius: 12, backgroundColor: colors.surface, padding: 20, alignItems: 'center', gap: 4 }}>
+                <View style={{ borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 20, alignItems: 'center', gap: 4 }}>
                   <Txt size={14}>아직 운동 기록이 없어요</Txt>
                   <Txt size={13} color={colors.textSecondary}>아래 '운동 시작'으로 첫 기록을 남겨 보세요.</Txt>
                 </View>
               ) : (
-                <View style={{ borderRadius: 12, backgroundColor: colors.surface, overflow: 'hidden' }}>
+                <View style={{ borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
                   {data.submissions.slice(0, 5).map((x, i) => {
                     const copy = statusCopy(x.status);
                     return (

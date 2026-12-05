@@ -6,7 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useAttendance } from '../../src/attendance/useAttendance';
 import { CloseX, FLAME, WeekRow } from '../../src/home/design';
-import { Icon, Scrim, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { Icon, Scrim, Tap, Txt, colors, useGo, PopIn } from '../../src/ui/kit';
 
 export default function AttendancePopup() {
   const router = useRouter();
@@ -28,9 +28,9 @@ export default function AttendancePopup() {
       <Tap label="닫기" onPress={close} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}><Scrim color="rgba(0, 0, 0, 0.72)" /></Tap>
 
       {/* 출석 알림 */}
-      <View accessibilityViewIsModal accessibilityLabel="출석 알림" style={{ position: 'absolute', left: 32, right: 32, top: 212, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center' }}>
+      <PopIn kind="card" accessibilityViewIsModal accessibilityLabel="출석 알림" style={{ position: 'absolute', left: 32, right: 32, top: 212, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}>
         <CloseX onPress={close} size={20} color={colors.textTertiary} style={{ right: 8, top: 8 }} />
-        <View style={{ width: 72, height: 72, borderRadius: 22, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 72, height: 72, borderRadius: 22, backgroundColor: colors.accentTint, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={FLAME} size={40} color={colors.accent} />
         </View>
         <Txt w={700} size={20} align="center" style={{ marginTop: 16 }}>{done ? '오늘 출석을 마쳤습니다' : '오늘 아직 출석하지 않았습니다'}</Txt>
@@ -52,7 +52,7 @@ export default function AttendancePopup() {
             </Tap>
           )}
         </View>
-      </View>
+      </PopIn>
     </View>
   );
 }

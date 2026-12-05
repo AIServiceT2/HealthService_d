@@ -110,7 +110,7 @@ export default function GuildCreate() {
         <Txt w={700} size={13} color={colors.accent}>친구 추가</Txt>
       </Tap>
       {/* TODO(API 없음): 친구 목록 API. 시안의 친구 줄 자리에 안내만 보인다 */}
-      <View accessibilityLabel="함께할 친구" style={{ position: 'absolute', left: 20, right: 20, top: 318, height: 120, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 4 }}>
+      <View accessibilityLabel="함께할 친구" style={{ position: 'absolute', left: 20, right: 20, top: 318, height: 120, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20, gap: 4 }}>
         <Txt size={14} color={colors.textSecondary} align="center">아직 친구가 없어요</Txt>
         <Txt size={13} color={colors.textTertiary} align="center">길드를 만든 뒤 초대 코드로 친구를 부를 수 있어요</Txt>
       </View>
@@ -166,7 +166,7 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
       </Tap>
 
       {/* 아래 시트 */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 352, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface }} />
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 352, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
       <View style={{ position: 'absolute', left: 20, right: 20, top: 380, gap: 22 }}>
         <View style={{ gap: 12 }}>
           <Txt w={700} size={14}>분야</Txt>
@@ -247,7 +247,7 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
       <View style={{ position: 'absolute', left: 0, right: 0, top: 56, alignItems: 'center' }}>
         {/* 누르면 만든 길드 홈으로 */}
         <Tap to="GuildHome" replace label="길드 보기"
-          style={{ height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+          style={{ height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
           <Txt size={13} accessibilityRole="alert" style={{ lineHeight: 30 }}>
             길드가 만들어졌습니다{memberCount !== undefined ? ` · 길드원 ${memberCount}명` : ''}
           </Txt>
@@ -290,7 +290,7 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: i === 0 ? colors.accent : AVATAR_FILLS[i], borderWidth: 2, borderColor: '#000000' }} />
-                  <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+                  <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                     <Txt size={13} style={{ lineHeight: 24 }}>{typeof p.exerciseCode === 'string' ? exerciseName(p.exerciseCode) : '운동'}</Txt>
                   </View>
                 </View>

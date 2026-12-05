@@ -338,7 +338,7 @@ export default function CameraSession() {
           <Rect x={0} y={0} width={280} height={280} rx={140} fill="url(#subGlow)" />
         </Svg>
         <Svg width={180} height={180} viewBox="0 0 180 180" style={{ position: 'absolute', left: 105, top: 146 }} accessibilityLabel={`기록 처리 중, ${SUBMIT_STEPS.length}단계 중 ${submitStep + 1}단계`}>
-          <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.surface} strokeWidth={12} />
+          <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.surface2} strokeWidth={12} />
           {ring > 0 && <Circle cx={90} cy={90} r={70} fill="none" stroke={colors.accent} strokeWidth={12} strokeLinecap="round" strokeDasharray={`${ring} 439.8`} transform="rotate(-90 90 90)" />}
         </Svg>
         <View style={{ position: 'absolute', left: 105, top: 146, width: 180, height: 180, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
@@ -351,7 +351,7 @@ export default function CameraSession() {
           <Txt size={13} color={colors.textSecondary} align="center">{exercise} · {skill} 준비 중</Txt>
         </View>
 
-        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, top: 442, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface }}>
+        <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 20, right: 20, top: 442, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
           {SUBMIT_STEPS.map((label, i) => {
             const done = i < submitStep; const now = i === submitStep;
             return (
@@ -498,7 +498,7 @@ export default function CameraSession() {
     return (
       <Screen>
         <Col pt={64} pb={0} gap={20}>
-          <View style={{ width: 72, height: 72, borderRadius: 999, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 72, height: 72, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={full ? ICON.check : STATE_ICON.interrupted} size={34} color={full ? colors.accent : colors.warning} />
           </View>
           <View style={{ gap: 8 }}>
@@ -509,7 +509,7 @@ export default function CameraSession() {
                   : `다시 한 ${merged.target}회가\n인정되지 않았습니다`}
             </Txt>
           </View>
-          <View style={{ padding: 20, borderRadius: 16, backgroundColor: colors.surface, gap: 16 }}>
+          <View style={{ padding: 20, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 16 }}>
             <View
               accessible accessibilityLabel={`인정 횟수 ${merged.before}회에서 ${merged.after}회`}
               style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}

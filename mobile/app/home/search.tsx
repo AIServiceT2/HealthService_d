@@ -1,6 +1,8 @@
 // 운동 검색 (시안 없음, 2026-12-02 추가 요청). 홈 위쪽 검색창을 누르면 열린다.
 // 카테고리(전체·하체·상체·코어·유산소)별 운동 이름을 보여 주고, 글자를 치면 이름·단련 부위로 거른다.
 // 서버 운동 목록(API-018)에 있는 운동만 눌러서 튜토리얼로 갈 수 있고, 나머지는 '준비 중' (src/workout/catalog.ts).
+// 2026-12-02: 15개 중 14개가 '준비 중'이라 화면이 비활성 버튼으로 가득 찼다 → 지금 할 수 있는 운동을 맨 위에 따로 보여 주고,
+// 검색어가 없으면 '준비 중' 운동은 접어 둔다 (펼치기 버튼). 검색 중에는 모두 보여 준다.
 import { useMemo, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +10,7 @@ import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { SEARCH } from '../../src/home/design';
 import { CATEGORY_LABEL, CATEGORY_ORDER, EXERCISE_CATALOG, matchesQuery, type CatalogExercise, type ExerciseCategory } from '../../src/workout/catalog';
-import { BackButton, Icon, Tap, Txt, colors, familyOf, radius, useGo } from '../../src/ui/kit';
+import { BackButton, Icon, Loading, Tap, Txt, colors, familyOf, radius, useGo } from '../../src/ui/kit';
 
 type Tab = 'ALL' | ExerciseCategory;
 const TABS: { id: Tab; label: string }[] = [{ id: 'ALL', label: '전체' }, ...CATEGORY_ORDER.map((c) => ({ id: c, label: CATEGORY_LABEL[c] }))];
@@ -19,16 +21,24 @@ export default function ExerciseSearch() {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('ALL');
+  const [showSoon, setShowSoon] = useState(false);
   // 서버가 열어 둔 운동 (실패하면 모두 '준비 중'으로 보이지 않게, 불러오는 동안은 누를 수 없게만 둔다)
-  const { data } = useLoad(() => game.exercises(), []);
+  const { data, loading } = useLoad(() => game.exercises(), []);
   const open = useMemo(() => new Set(data?.items.map((e) => e.code) ?? []), [data]);
 
-  const groups = useMemo(() => {
+  const searching = query.trim().length > 0;
+  const { ready, groups, soonCount } = useMemo(() => {
     const hits = EXERCISE_CATALOG.filter((e) => (tab === 'ALL' || e.category === tab) && matchesQuery(e, query));
-    return CATEGORY_ORDER
-      .map((c) => ({ category: c, items: hits.filter((e) => e.category === c) }))
-      .filter((g) => g.items.length > 0);
-  }, [query, tab]);
+    const soon = hits.filter((e) => !open.has(e.code));
+    return {
+      ready: hits.filter((e) => open.has(e.code)),
+      soonCount: soon.length,
+      groups: CATEGORY_ORDER
+        .map((c) => ({ category: c, items: soon.filter((e) => e.category === c) }))
+        .filter((g) => g.items.length > 0),
+    };
+  }, [query, tab, open]);
+  const soonOpen = searching || showSoon;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -65,24 +75,51 @@ export default function ExerciseSearch() {
         style={{ flex: 1, marginTop: 156 }} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 40, gap: 24 }}
       >
-        {groups.length === 0 ? (
+        {!data && loading ? (
+          <Loading label="운동 목록을 불러오는 중" />
+        ) : ready.length === 0 && soonCount === 0 ? (
           <View style={{ paddingTop: 60, alignItems: 'center', gap: 6 }}>
-            <Txt w={600} size={15} align="center">'{query.trim()}'에 맞는 운동이 없어요</Txt>
+            <Txt w={600} size={15} align="center">{searching ? `'${query.trim()}'에 맞는 운동이 없어요` : '이 분야 운동이 없어요'}</Txt>
             <Txt size={13} color={colors.textSecondary} align="center">다른 이름이나 부위(예: 허벅지)로 찾아보세요</Txt>
           </View>
-        ) : groups.map((g) => (
-          <View key={g.category} style={{ gap: 8 }}>
-            <Txt w={600} size={13} color={colors.textSecondary} style={{ paddingHorizontal: 4 }}>{CATEGORY_LABEL[g.category]} · {g.items.length}</Txt>
-            <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' }}>
-              {g.items.map((e, i) => (
-                <ExerciseRow
-                  key={e.code} exercise={e} available={open.has(e.code)} divider={i > 0}
-                  onPress={() => go('Tutorial', { exerciseCode: e.code })}
-                />
-              ))}
-            </View>
-          </View>
-        ))}
+        ) : (
+          <>
+            {/* 지금 할 수 있는 운동 */}
+            {ready.length > 0 && (
+              <View style={{ gap: 8 }}>
+                <Txt w={600} size={13} color={colors.accent} style={{ paddingHorizontal: 4 }}>지금 할 수 있어요 · {ready.length}</Txt>
+                <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.accent, overflow: 'hidden' }}>
+                  {ready.map((e, i) => (
+                    <ExerciseRow key={e.code} exercise={e} available divider={i > 0} onPress={() => go('Tutorial', { exerciseCode: e.code })} />
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* 준비 중인 운동: 검색어가 없으면 접어 둔다 */}
+            {soonCount > 0 && !soonOpen && (
+              <Tap label={`준비 중인 운동 ${soonCount}개 보기`} onPress={() => setShowSoon(true)}
+                style={{ height: 48, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <Txt w={600} size={14} color={colors.textSecondary}>준비 중인 운동 {soonCount}개 보기</Txt>
+              </Tap>
+            )}
+            {soonOpen && groups.map((g) => (
+              <View key={g.category} style={{ gap: 8 }}>
+                <Txt w={600} size={13} color={colors.textSecondary} style={{ paddingHorizontal: 4 }}>{CATEGORY_LABEL[g.category]} · 준비 중 {g.items.length}</Txt>
+                <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
+                  {g.items.map((e, i) => (
+                    <ExerciseRow key={e.code} exercise={e} available={false} divider={i > 0} onPress={() => undefined} />
+                  ))}
+                </View>
+              </View>
+            ))}
+            {soonOpen && !searching && soonCount > 0 && (
+              <Tap label="준비 중인 운동 접기" onPress={() => setShowSoon(false)} style={{ height: 40, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt size={13} color={colors.textTertiary}>접기</Txt>
+              </Tap>
+            )}
+          </>
+        )}
       </ScrollView>
     </View>
   );

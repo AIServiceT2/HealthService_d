@@ -1,5 +1,6 @@
 // 스쿼트 튜토리얼 (시안 'Tutorial'). F-10 / US-01
-// 판정 기준·촬영 각도는 운동 목록(API-018) 값을 쓴다. 값이 없으면 시안의 [팀 확정 전] 자리 표시를 그대로 둔다.
+// 판정 기준·촬영 각도는 운동 목록(API-018) 값을 쓴다. 값이 없으면 숫자 없이 일반 안내만 보여 준다
+// (2026-12-02 이시은: '[팀 확정 전]' 같은 자리 표시가 사용자에게 보이지 않게).
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
@@ -16,12 +17,14 @@ export default function Tutorial() {
   const exercise = data?.items.find((e) => e.code === code) ?? null;
   const knee = exercise?.criteria.kneeAngleMax;
   const angle = exercise?.recommendedCameraAngle;
-  // 안내 카드 3개. 서버 값이 없으면 시안 자리 표시 (TODO: 값 미정)
+  // 안내 카드 3개. 서버 값이 없으면 숫자 없는 일반 안내
   const steps: [string, string, string][] = [
     ['1', '인정 기준', knee != null
       ? `무릎 각도 ${knee}° 이하까지 내려갔다 올라와야 1회로 셉니다.`
-      : '[가동범위 기준 — 팀 확정 전]까지 내려갔다 올라와야 1회로 셉니다.'],
-    ['2', '폰 놓는 법', `전신이 화면에 다 들어오게 세워 두십시오. 권장 각도: ${angle ?? '[촬영 각도 — 테스트 후 확정]'}`],
+      : '충분히 앉았다가 끝까지 일어나야 1회로 셉니다. 덜 내려간 동작은 화면에 미인정으로 표시돼요.'],
+    ['2', '폰 놓는 법', angle
+      ? `전신이 화면에 다 들어오게 세워 두십시오. 권장 각도: ${angle}`
+      : '머리부터 발끝까지 화면에 다 들어오게 세워 두십시오. 무릎이 굽는 모습이 보이도록 옆으로 비스듬히 서면 잘 셉니다.'],
     ['3', '영상은 저장하지 않습니다', '폰 안에서만 세고, 얼굴을 뺀 관절 정보만 보냅니다.'],
   ];
 
@@ -39,7 +42,7 @@ export default function Tutorial() {
         ) : (
           <>
             {/* 선 자세 → 앉은 자세 그림 */}
-            <View style={{ height: 220, borderRadius: 16, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+            <View style={{ height: 220, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
               <Svg width={70} height={140} viewBox="0 0 120 240" accessibilityLabel="선 자세">
                 <Circle cx={60} cy={22} r={16} fill="#98989F" />
                 <Rect x={40} y={42} width={40} height={98} rx={14} fill="#98989F" />
@@ -59,7 +62,7 @@ export default function Tutorial() {
             {/* 안내 카드 */}
             <View style={{ gap: 12 }}>
               {steps.map(([n, title, desc]) => (
-                <View key={n} style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 14, backgroundColor: colors.surface }}>
+                <View key={n} style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
                   <Txt w={600} size={18} color={colors.accent}>{n}</Txt>
                   <View style={{ flex: 1, gap: 4 }}>
                     <Txt w={600} size={14}>{title}</Txt>

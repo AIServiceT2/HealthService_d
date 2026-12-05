@@ -32,7 +32,7 @@ export default function GuildRaid() {
       <Img src="boss_attack" style={{ position: 'absolute', left: 105, top: 100, width: 180, height: 180 }} />
       <View style={{ position: 'absolute', left: 20, right: 20, top: 288, alignItems: 'center', gap: 6 }}>
         <Txt face="display" size={20}>{boss?.status === 'DEFEATED' ? '처치 완료' : '주간 보스'}</Txt>{/* TODO(API 없음): 보스 이름 */}
-        <View style={{ height: 26, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+        <View style={{ height: 26, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
           <Txt size={13} style={{ lineHeight: 26 }}>
             {boss ? bossPeriod(boss) : '—'} · <Txt w={700} size={13} color={colors.accent}>{boss ? bossDaysLeft(boss) : '—'}일 남음</Txt>
           </Txt>
@@ -51,7 +51,7 @@ export default function GuildRaid() {
       {/* 요약 2칸 (TODO(API 없음): 이번 주 참여한 길드원 수 → '—') */}
       <View style={{ position: 'absolute', left: 20, right: 20, top: 420, flexDirection: 'row', gap: 10 }}>
         {[['길드 총 피해', boss ? boss.guildTotalDamage.toLocaleString() : '—'], ['참여한 길드원', `— / ${memberCount ?? '—'}명`]].map(([k, v]) => (
-          <View key={k} style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, gap: 4 }}>
+          <View key={k} style={{ flex: 1, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 4 }}>
             <Txt size={13} color={colors.textSecondary}>{k}</Txt>
             <Txt face="display" size={18}>{v}</Txt>
           </View>
@@ -70,7 +70,7 @@ export default function GuildRaid() {
             </View>
             <Txt w={700} size={13} color={colors.textSecondary}>—</Txt>
             <Txt size={13} color={colors.textSecondary}>—</Txt>
-            <View style={{ width: '100%', height: p.base, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: p.baseBg, alignItems: 'center', paddingTop: 8 }}>
+            <View style={{ width: '100%', height: p.base, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: p.baseBg, borderWidth: 1, borderBottomWidth: 0, borderColor: p.ring, alignItems: 'center', paddingTop: 8 }}>
               <Txt face="display" size={20} color={p.rankColor}>{p.rank}</Txt>
             </View>
           </View>

@@ -81,7 +81,7 @@ export default function BodyMap() {
             const on = m.part === detail;
             return (
               <View key={m.part} accessible accessibilityLabel={`${m.label} ${m.role}`}
-                style={{ height: 76, paddingHorizontal: 22, borderRadius: 999, backgroundColor: on ? colors.surface : colors.surface2, flexDirection: 'row', alignItems: 'center', gap: 18 }}>
+                style={{ height: 76, paddingHorizontal: 22, borderRadius: 999, backgroundColor: on ? colors.surface : colors.surface2, borderWidth: 1.5, borderColor: on ? colors.accent : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 18 }}>
                 <View style={{ width: 18, height: 18, borderRadius: 999, backgroundColor: m.dot }} />
                 <View>
                   <Txt w={600} size={13} color={colors.textSecondary}>{m.label}</Txt>
@@ -102,7 +102,7 @@ export default function BodyMap() {
                   <Txt w={600} size={13} color={colors.textSecondary}>{cap.reserved}회</Txt>
                   <Txt w={600} size={13} color={colors.textSecondary}>상한 {cap.cap}회</Txt>
                 </View>
-                <View accessible accessibilityLabel={`오늘 ${cap.reserved}회, 상한 ${cap.cap}회`} style={{ height: 8, borderRadius: 999, backgroundColor: colors.surface }}>
+                <View accessible accessibilityLabel={`오늘 ${cap.reserved}회, 상한 ${cap.cap}회`} style={{ height: 8, borderRadius: 999, backgroundColor: colors.surface2 }}>
                   <View style={{ width: pctText, height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />
                   <View style={{ position: 'absolute', left: pctText, top: '50%', width: 22, height: 22, marginLeft: -11, marginTop: -11, borderRadius: 999, backgroundColor: '#FFFFFF' }} />
                 </View>

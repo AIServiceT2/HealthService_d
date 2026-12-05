@@ -56,7 +56,7 @@ export default function Layout() {
 function WebPhoneFrame({ children }: { children: React.ReactNode }) {
   if (Platform.OS !== 'web') return <>{children}</>;
   return (
-    <View style={{ flex: 1, backgroundColor: '#111111', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: '#000000', alignItems: 'center' }}>
       <View style={{ flex: 1, width: '100%', maxWidth: 390, backgroundColor: colors.bg, overflow: 'hidden' }}>{children}</View>
     </View>
   );

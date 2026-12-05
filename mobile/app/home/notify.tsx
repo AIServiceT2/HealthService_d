@@ -4,7 +4,7 @@
 import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { CloseX } from '../../src/home/design';
-import { Icon, Scrim, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { Icon, Scrim, Tap, Txt, colors, useGo, PopIn } from '../../src/ui/kit';
 
 const BELL = 'M5 9a7 7 0 0 1 14 0v3.764l1.822 3.644A1.1 1.1 0 0 1 19.838 18h-3.964a4.002 4.002 0 0 1-7.748 0H4.162a1.1 1.1 0 0 1-.984-1.592L5 12.764zm5.268 9a2 2 0 0 0 3.464 0zM12 4a5 5 0 0 0-5 5v3.764a2 2 0 0 1-.211.894L5.619 16h12.763l-1.17-2.342a2.001 2.001 0 0 1-.212-.894V9a5 5 0 0 0-5-5';
 
@@ -22,7 +22,7 @@ export default function NotifyRequest() {
       <Scrim />
 
       {/* 푸시 알림 설정 팝업 */}
-      <View accessibilityViewIsModal accessibilityLabel="푸시 알림 설정" style={{ position: 'absolute', left: 39, right: 39, top: 236, paddingTop: 44, paddingHorizontal: 24, paddingBottom: 24, borderRadius: 24, backgroundColor: colors.surface }}>
+      <PopIn kind="card" accessibilityViewIsModal accessibilityLabel="푸시 알림 설정" style={{ position: 'absolute', left: 39, right: 39, top: 236, paddingTop: 44, paddingHorizontal: 24, paddingBottom: 24, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Txt w={700} size={20} ls={-0.3} align="center" accessibilityRole="header">푸시 알림 설정</Txt>
           <Txt size={14} color={colors.textTertiary} align="center">운동 알림 받기</Txt>
@@ -49,7 +49,7 @@ export default function NotifyRequest() {
           </Tap>
         </View>
         <CloseX onPress={close} size={24} />
-      </View>
+      </PopIn>
     </View>
   );
 }

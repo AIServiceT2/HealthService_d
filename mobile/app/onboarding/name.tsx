@@ -105,7 +105,7 @@ export default function Name() {
           </View>
 
           {lost && (
-            <View style={{ gap: 10, alignItems: 'center', padding: 16, borderRadius: 16, backgroundColor: colors.surface }} accessibilityLiveRegion="polite">
+            <View style={{ gap: 10, alignItems: 'center', padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} accessibilityLiveRegion="polite">
               <Txt w={600} size={14} align="center">가입 정보가 지워졌어요</Txt>
               <Txt size={13} color={colors.textSecondary} align="center" lh={1.5}>
                 화면을 새로고침하거나 앱을 다시 열면{'\n'}입력한 이메일·생년월일이 사라집니다.{'\n'}회원가입부터 다시 해 주세요.

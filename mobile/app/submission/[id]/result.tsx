@@ -101,7 +101,7 @@ export default function ResultScreen() {
         </View>
 
         {/* 이번 운동 부위 */}
-        <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
+        <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', gap: 14, alignItems: 'center' }}>
           <MiniBody />
           <View style={{ flex: 1, gap: 8 }}>
             <Txt size={13} color={colors.textSecondary}>이번 운동 부위</Txt>
@@ -128,7 +128,7 @@ export default function ResultScreen() {
         ]} />
 
         {/* 전투 이야기(L3) · 다음에 고칠 점(L4) */}
-        <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.surface, gap: 10 }}>
+        <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 10 }}>
           <Txt w={600} size={13} color={colors.accent}>전투 이야기{narrative.isFallback ? ' · 기본 문구' : ''}</Txt>
           <Txt size={14} style={{ lineHeight: 21.7 }}>{narrative.text}</Txt>
           <View style={{ height: 1, backgroundColor: colors.surface2 }} />

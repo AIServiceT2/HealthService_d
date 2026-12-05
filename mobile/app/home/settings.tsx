@@ -95,13 +95,11 @@ export default function Settings() {
             )}
 
             <Section title="정보">
-              {/* TODO: 약관 문서 화면 없음 */}
-              <Row label="이용약관 및 개인정보 처리방침" value="준비 중" />
-              <Divider />
+              {/* 약관 문서가 아직 없어 누를 수 없는 '준비 중' 줄은 뺐다 (2026-12-02). 문서가 생기면 화면과 함께 다시 넣는다 */}
               <Row label="앱 버전" value={APP_VERSION} />
             </Section>
 
-            <Tap label="로그아웃" onPress={() => setDialog('logout')} style={{ height: 52, borderRadius: radius.card, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+            <Tap label="로그아웃" onPress={() => setDialog('logout')} style={{ height: 52, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
               <Txt w={600} size={15} color={colors.danger}>로그아웃</Txt>
             </Tap>
           </ScrollView>
@@ -124,7 +122,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View style={{ gap: 8 }}>
       <Txt w={600} size={13} color={colors.textSecondary} style={{ paddingHorizontal: 4 }}>{title}</Txt>
-      <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, overflow: 'hidden' }}>{children}</View>
+      <View style={{ borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>{children}</View>
     </View>
   );
 }

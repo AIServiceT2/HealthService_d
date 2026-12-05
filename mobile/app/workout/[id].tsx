@@ -78,7 +78,7 @@ const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 32, gap: 18 },
   kicker: { fontSize: 13, fontWeight: '600', color: DS.accent, marginTop: 8 },
   heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: DS.label },
-  card: { backgroundColor: DS.bg2, borderRadius: 16, padding: 20, gap: 8 },
+  card: { backgroundColor: DS.bg2, borderWidth: 1, borderColor: DS.bg3, borderRadius: 16, padding: 20, gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   count: { fontSize: 48, lineHeight: 56, fontWeight: '800', color: DS.label }, unit: { fontSize: 16, fontWeight: '400', color: DS.label2 },
   error: { fontSize: 16, lineHeight: 24, color: DS.danger },

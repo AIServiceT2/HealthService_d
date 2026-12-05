@@ -47,7 +47,7 @@ export default function FriendAdd() {
       <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>친구 추가</Txt>
 
       {/* 검색 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 108, height: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 108, height: 46, paddingHorizontal: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon d={DICON.search} size={20} color={colors.textTertiary} />
         <TextInput
           accessibilityLabel="닉네임 또는 친구 코드"

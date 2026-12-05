@@ -3,7 +3,7 @@
 
 export const colors = {
   bg: '#000000',            // 화면 배경
-  surface: '#1C1C1E',       // 카드·입력칸
+  surface: '#000000',       // 카드·입력칸 (2026-12-02 이시은: 검정 + 1px border 테두리로 구분. 옛 #1C1C1E)
   surface2: '#2C2C2E',      // 보조 버튼·칩·안쪽 상자
   border: '#38383A',        // 테두리·구분선
   borderStrong: '#48484A',
@@ -11,10 +11,12 @@ export const colors = {
   textSecondary: '#98989F', // 설명 글
   textTertiary: '#8E8E93',  // 캡션·축 라벨
   textDisabled: '#636366',
+  // 2026-12-02 결정(이시은): 프라이머리는 완전 검정 #000000 + 형광 라임 #B9FD50 두 가지만 쓴다.
+  // 옅은·짙은 라임과 라임 틴트 배경은 없앴다 → 두 단계 구분은 '라임 채움' vs '검정 바탕 + 라임 테두리'로 한다.
   accent: '#B9FD50',        // 주요 버튼·강조 (형광 라임)
-  accentLight: '#D6FF94',   // 확정 대기 등 옅은 강조
-  accentDark: '#7FAF2E',
-  accentTint: '#26301A',    // 라임 강조 카드 배경 (MVP·내 순위)
+  accentLight: '#B9FD50',   // (옛 #D6FF94) → 라임과 같게
+  accentDark: '#B9FD50',    // (옛 #7FAF2E) → 라임과 같게
+  accentTint: '#000000',    // (옛 #26301A) → 검정. 강조 카드는 검정 바탕 + 라임 테두리
   onAccent: '#000000',      // 라임 위 글자
   track: '#B5523B',         // 출석 레이스 트랙
   warning: '#FF9F43',       // 임시값 (확정 전)

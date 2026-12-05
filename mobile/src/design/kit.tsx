@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 
 export const DS = {
   accent: '#B9FD50', accent300: '#D6FF94', accent700: '#7FAF2E', onAccent: '#000000',
-  bg: '#000000', bg2: '#1C1C1E', bg3: '#2C2C2E', band: '#0E0E0F',
+  bg: '#000000', bg2: '#000000', bg3: '#2C2C2E', band: '#0E0E0F',
   label: '#FFFFFF', label2: '#98989F', gray: '#8E8E93', gray2: '#636366', separator: '#38383A', dot: '#3A3A3C',
   warn: '#FF9F43', danger: '#FF8080', dim: 'rgba(0,0,0,0.7)',
 } as const;
@@ -90,7 +90,7 @@ export function BottomBar({ children, style }: { children: ReactNode; style?: Vi
   return <View style={[s.bottom, style]}>{children}</View>;
 }
 
-/** 시안 아래 시트 (반투명 검정 위 #1C1C1E, 위 모서리 28) */
+/** 시안 아래 시트 (검정 + 위쪽 테두리, 위 모서리 28) */
 export function Sheet({ visible, onClose, children, label }: { visible: boolean; onClose: () => void; children: ReactNode; label: string }) {
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
     <Pressable accessibilityLabel="닫기" style={s.scrim} onPress={onClose} />
@@ -121,7 +121,7 @@ export function Tag({ label, tone = 'muted', style }: { label: string; tone?: 'a
 /** 선택 알약 (분류 탭 등). 선택되면 라임 배경·검정 글자 */
 export function Chip({ label, on, onPress, disabled }: { label: string; on?: boolean; onPress?: () => void; disabled?: boolean }) {
   return <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on, disabled: !!disabled }} disabled={disabled} onPress={onPress}
-    style={[s.chip, on ? { backgroundColor: DS.accent } : { backgroundColor: DS.bg2 }, disabled && { opacity: 0.45 }]}>
+    style={[s.chip, on ? { backgroundColor: DS.accent } : { backgroundColor: DS.bg2, borderWidth: 1, borderColor: DS.bg3 }, disabled && { opacity: 0.45 }]}>
     <Text style={[s.chipText, { color: on ? DS.onAccent : DS.label }]}>{label}</Text>
   </Pressable>;
 }
@@ -158,7 +158,7 @@ const s = StyleSheet.create({
   ctaText: { fontSize: 17, fontWeight: '700' },
   bottom: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16, gap: 8 },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: DS.dim },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: DS.bg2, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 16 },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: DS.bg2, borderWidth: 1, borderBottomWidth: 0, borderColor: DS.bg3, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 16 },
   tag: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
   tagText: { fontSize: 13, fontWeight: '600' },
   chip: { minHeight: 36, paddingHorizontal: 16, borderRadius: 999, justifyContent: 'center' },

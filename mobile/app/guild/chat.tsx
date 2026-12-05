@@ -290,7 +290,7 @@ export default function GuildChat() {
 
   // ── 길드가 없거나 길드 정보를 못 읽음 ──
   const header = (
-    <View style={{ height: 104, borderBottomWidth: 1, borderBottomColor: colors.surface }}>
+    <View style={{ height: 104, borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <BackButton fallback="GuildHome" />
       <View style={{ position: 'absolute', left: 76, right: 76, top: 50, alignItems: 'center', gap: 2 }}>
         <Txt w={600} size={17} accessibilityRole="header" numberOfLines={1}>{guild?.name ?? '길드 채팅'}</Txt>
@@ -345,7 +345,7 @@ export default function GuildChat() {
             if (m.kind === 'date') {
               return (
                 <View key={m.key} style={{ alignItems: 'center', marginVertical: 8 }}>
-                  <View style={{ height: 26, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+                  <View style={{ height: 26, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                     <Txt size={12} color={colors.textSecondary}>{m.text}</Txt>
                   </View>
                 </View>
@@ -354,7 +354,7 @@ export default function GuildChat() {
             if (m.kind === 'system') {
               return (
                 <View key={m.key} style={{ alignItems: 'center', marginVertical: 10 }}>
-                  <View style={{ maxWidth: 320, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: m.muted ? colors.surface : colors.accentTint, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View style={{ maxWidth: 320, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: m.muted ? colors.surface : '#000000', borderWidth: m.muted ? 0 : 1, borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     {!m.muted && <Icon d={DICON.trophy} size={13} color={colors.accent} />}
                     <Txt size={12} color={m.muted ? colors.textTertiary : colors.accentLight} style={{ flexShrink: 1 }}>{m.text}</Txt>
                   </View>
@@ -390,7 +390,7 @@ export default function GuildChat() {
                   {p?.status === 'failed' && (
                     <View style={{ flexDirection: 'row', gap: 6 }}>
                       <Tap onPress={() => discard(p.clientId)} label="보내지 않은 메시지 지우기"
-                        style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+                        style={{ height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                         <Txt size={12} color={colors.textSecondary}>지우기</Txt>
                       </Tap>
                       <Tap onPress={() => { void deliver(p); }} label="메시지 다시 보내기"
@@ -412,7 +412,7 @@ export default function GuildChat() {
                 <View style={{ flex: 1, gap: 4 }}>
                   {!grouped && <Txt size={12} color={colors.textSecondary}>{m.name}</Txt>}
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-                    <View style={{ maxWidth: 230, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, borderTopLeftRadius: 6, backgroundColor: colors.surface }}>
+                    <View style={{ maxWidth: 230, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, borderTopLeftRadius: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
                       <Txt size={14} color={m.deleted ? colors.textTertiary : colors.text} style={{ lineHeight: 21 }}>{m.text}</Txt>
                     </View>
                     <Txt size={11} color={colors.textTertiary} style={TIME_STYLE}>{m.time}</Txt>
@@ -434,7 +434,7 @@ export default function GuildChat() {
       )}
 
       {/* 입력 줄 */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, borderTopWidth: 1, borderTopColor: colors.surface, backgroundColor: colors.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 4, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.bg }}>
         <TextInput
           value={draft}
           onChangeText={setDraft}
@@ -446,7 +446,7 @@ export default function GuildChat() {
           blurOnSubmit={false}
           maxLength={BODY_MAX}
           style={{
-            flex: 1, height: 46, paddingHorizontal: 18, paddingVertical: 0, borderRadius: 23, backgroundColor: colors.surface,
+            flex: 1, height: 46, paddingHorizontal: 18, paddingVertical: 0, borderRadius: 23, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
             color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14, outlineStyle: 'none',
           } as never}
         />
@@ -461,7 +461,7 @@ export default function GuildChat() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <Pressable accessibilityLabel="닫기" onPress={() => !deleting && setConfirm(null)}
             style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
-          <View accessibilityViewIsModal style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(insets.bottom, 12) + 20, padding: 20, borderRadius: 24, backgroundColor: colors.surface, gap: 8 }}>
+          <View accessibilityViewIsModal style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(insets.bottom, 12) + 20, padding: 20, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 8 }}>
             <Txt w={700} size={17} accessibilityRole="header">메시지를 지울까요?</Txt>
             {target?.body ? <Txt size={14} numberOfLines={2}>“{target.body}”</Txt> : null}
             <Txt size={13} color={colors.textSecondary}>길드원에게는 ‘삭제된 메시지예요’로 보여요.</Txt>

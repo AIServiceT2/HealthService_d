@@ -15,8 +15,8 @@ export default function Intro1() {
       </Svg>
       <View style={{ position: 'absolute', left: 80, top: 196, width: 10, height: 10, borderRadius: 999, backgroundColor: colors.accentDark }} />
       {/* 캐릭터 발밑 그림자 */}
-      <View style={{ position: 'absolute', left: 106, top: 362, width: 84, height: 12, borderRadius: 999, backgroundColor: colors.surface }} />
-      <View style={{ position: 'absolute', left: 204, top: 362, width: 84, height: 12, borderRadius: 999, backgroundColor: colors.surface }} />
+      <View style={{ position: 'absolute', left: 106, top: 362, width: 84, height: 12, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
+      <View style={{ position: 'absolute', left: 204, top: 362, width: 84, height: 12, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
       <Img src="char_boy" style={{ position: 'absolute', left: 96, top: 216, width: 100, height: 152 }} />
       <Img src="char_girl" style={{ position: 'absolute', left: 194, top: 216, width: 100, height: 152 }} />
     </IntroFrame>

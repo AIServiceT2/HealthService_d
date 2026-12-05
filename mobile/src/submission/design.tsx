@@ -36,7 +36,7 @@ export function StatGrid({ items, pv = 14, gap = 6 }: { items: { label: string; 
   return (
     <View style={{ flexDirection: 'row', gap: 10 }}>
       {items.map(({ label, value, note }) => (
-        <View key={label} style={{ flex: 1, paddingVertical: pv, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, gap }}>
+        <View key={label} style={{ flex: 1, paddingVertical: pv, paddingHorizontal: 14, borderRadius: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap }}>
           <Txt size={13} color={colors.textSecondary}>{label}</Txt>
           <Txt w={600} size={17} numberOfLines={1} adjustsFontSizeToFit>{value}</Txt>
           {note ? <Txt size={11} color={colors.warning}>{note}</Txt> : null}
@@ -51,7 +51,7 @@ export function RewardHero({ caption, skill, count, placeholder, label }: {
   caption: string; skill: string; count?: string; placeholder?: string; label?: string;
 }) {
   return (
-    <View accessible accessibilityLabel={label} style={{ padding: 24, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', gap: 10 }}>
+    <View accessible accessibilityLabel={label} style={{ padding: 24, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 10 }}>
       <Txt size={14} color={colors.textSecondary}>{caption}</Txt>
       <Txt w={600} size={20} color={colors.accent}>{skill}</Txt>
       {count != null
@@ -102,7 +102,7 @@ export function DailyCapBody({ reps, chip, primary, secondary, extra }: {
 }) {
   return (
     <View style={{ position: 'absolute', left: 20, right: 20, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 40 }}>
-      <View style={{ marginBottom: 20, width: 104, height: 104, borderRadius: 999, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ marginBottom: 20, width: 104, height: 104, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
         <Icon d={CAP_ICON} size={52} color="#AEAEB2" />
       </View>
       <Txt w={700} size={20} align="center" accessibilityRole="header">오늘 보상을 다 받았습니다</Txt>
@@ -110,7 +110,7 @@ export function DailyCapBody({ reps, chip, primary, secondary, extra }: {
         {`방금 한 ${reps}회는 기록으로 남지만 보상과 공격은 없습니다.\n내일(KST 0시)부터 다시 받을 수 있습니다.`}
       </Txt>
       {chip != null && (
-        <View style={{ marginTop: 4, height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, justifyContent: 'center' }}>
+        <View style={{ marginTop: 4, height: 30, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
           <Txt w={600} size={13} style={{ lineHeight: 30 }}>{chip}</Txt>
         </View>
       )}

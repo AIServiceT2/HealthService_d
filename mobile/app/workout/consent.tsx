@@ -3,7 +3,7 @@
 // 목표 설정에서 받은 값(운동·횟수·세트·공략 대상)을 그대로 촬영 안내 → 카메라로 넘긴다.
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ICON, Icon, Screen, Scrim, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ICON, Icon, Screen, Scrim, Tap, Txt, colors, useGo, PopIn } from '../../src/ui/kit';
 import { workoutParams } from '../../src/workout/params';
 
 const CAMERA = 'M2 6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zm3-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zm11 2a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1m-7 5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10';
@@ -23,11 +23,11 @@ export default function CameraConsent() {
     <Screen bg="transparent">
       <Scrim color="rgba(0, 0, 0, 0.72)" />
 
-      <View
+      <PopIn kind="card"
         accessibilityViewIsModal accessibilityLabel="카메라 사용 동의"
-        style={{ position: 'absolute', left: 24, right: 24, top: 210, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 24, backgroundColor: colors.surface, alignItems: 'center' }}
+        style={{ position: 'absolute', left: 24, right: 24, top: 210, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 20, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }}
       >
-        <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: colors.accentTint, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: colors.accentTint, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={CAMERA} size={32} color={colors.accent} />
         </View>
         <Txt w={700} size={20} align="center" accessibilityRole="header" style={{ marginTop: 16 }}>카메라 사용을 허용하시겠습니까?</Txt>
@@ -51,7 +51,7 @@ export default function CameraConsent() {
             <Txt w={700} size={15} color={colors.onAccent}>허용</Txt>
           </Tap>
         </View>
-      </View>
+      </PopIn>
     </Screen>
   );
 }
