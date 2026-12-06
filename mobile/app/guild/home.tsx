@@ -2,13 +2,16 @@
 // 2026-11-24 팀 결정으로 사람 확인 기능이 빠져 '확인 요청 목록' 들어가기를 '길드 채팅'으로 바꿨다.
 // 친구 초대는 초대 코드를 만들 수 있는 길드장에게만 보인다 (API-012 GUILD_LEADER).
 import { View } from 'react-native';
-import { BackButton, EmptyState, ErrorState, Loading, PrimaryButton, Screen, useGo } from '../../src/ui/kit';
+import { BackButton, EmptyState, ErrorState, Loading, PartialNotice, PrimaryButton, Screen, useGo } from '../../src/ui/kit';
+import { useGuildBookmarks } from '../../src/guild/bookmarks';
 import { GuildHomeBody } from '../../src/guild/design';
 import { useMyGuild } from '../../src/guild/useMyGuild';
+import { TAB_SPACE, TabBar } from '../../src/ui/TabBar';
 
 export default function GuildHome() {
   const go = useGo();
-  const { data, error, loading, reload } = useMyGuild();
+  const { data, error, errorKind, loading, reload } = useMyGuild();
+  const bookmarks = useGuildBookmarks();
 
   if (!data || !data.guild) {
     return (
@@ -16,10 +19,11 @@ export default function GuildHome() {
         <BackButton />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
           {!data
-            ? (loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} onRetry={reload} />)
+            ? (loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />)
             : <EmptyState message={'아직 가입한 길드가 없어요.\n길드를 만들어 친구와 주간 보스를 공략해 보세요.'}
               action={<PrimaryButton label="길드 만들기" to="GuildCreate" style={{ marginTop: 8 }} />} />}
         </View>
+        <TabBar active="guild" guildId={data ? null : undefined} />
       </Screen>
     );
   }
@@ -35,7 +39,12 @@ export default function GuildHome() {
         boss={boss}
         onInvite={isLeader ? () => go('GuildInvite', { id: guild.id, name: guild.name }) : undefined}
         onChat={() => go('GuildChat')}
+        bottomSpace={TAB_SPACE}
+        bookmarked={bookmarks.has(guild.id)}
       />
+      {/* 일부만 불러옴: 보스 정보 조회가 실패했을 때 */}
+      {data.partial && <PartialNotice message="이번 주 보스 정보를 불러오지 못했어요" onRetry={() => void reload()} style={{ position: 'absolute', left: 20, right: 20, top: 112 }} />}
+      <TabBar active="guild" guildId={guild.id} />
     </Screen>
   );
 }

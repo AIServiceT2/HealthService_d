@@ -19,7 +19,7 @@ export default function GoalSetupCard() {
   const [sets, setSets] = useState(1);
   const [target, setTarget] = useState<TargetChoice>('DUNGEON');
 
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const [caps, me] = await Promise.all([game.dailyCaps(), api.me()]);
     // 공략 대상 조회가 실패해도 운동은 시작할 수 있게 따로 처리
     const [dungeon, boss] = await Promise.all([
@@ -34,7 +34,7 @@ export default function GoalSetupCard() {
       <Screen>
         <BackButton fallback="Tutorial" />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
-          {loading ? <Loading label="목표 설정을 준비하는 중" /> : <ErrorState message={error ?? '설정을 불러오지 못했어요'} onRetry={reload} />}
+          {loading ? <Loading label="목표 설정을 준비하는 중" /> : <ErrorState message={error ?? '설정을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
       </Screen>
     );
@@ -111,13 +111,13 @@ function StepperRow({ label, unit, value, onChange, min = 1, max }: {
       <Txt size={14} color={colors.textSecondary}>{label}</Txt>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <Tap label={`${label} 줄이기`} disabled={value <= min} onPress={() => onChange(Math.max(min, value - 1))} style={[btn, value <= min && { opacity: 0.4 }]}>
-          <Txt size={20}>−</Txt>
+          <Icon d={ICON.minus} size={20} color={colors.text} />
         </Tap>
         <Txt face="display" size={22} align="center" accessibilityLabel={`${label} ${value}${unit}`} style={{ minWidth: 54 }}>
           {value}<Txt size={13} color={colors.textSecondary}> {unit}</Txt>
         </Txt>
         <Tap label={`${label} 늘리기`} disabled={value >= max} onPress={() => onChange(Math.min(max, value + 1))} style={[btn, value >= max && { opacity: 0.4 }]}>
-          <Txt size={20}>+</Txt>
+          <Icon d={ICON.plus} size={20} color={colors.text} />
         </Tap>
       </View>
     </View>

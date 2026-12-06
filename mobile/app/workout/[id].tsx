@@ -4,6 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { IS_MOCK_MODE, getSubmission, isSubmissionId, prepareSubmission, Submission } from '../../src/api/submissions';
 import { Cta, DS, Divider, Header, Page, T, Tag } from '../../src/design/kit';
+import { fonts } from '../../src/theme/theme';
 
 export default function Preview() {
   const params = useLocalSearchParams<{ id: string }>(); const id = params.id;
@@ -76,10 +77,10 @@ const STATUS_TEXT: Record<string, string> = {
 };
 const styles = StyleSheet.create({
   page: { paddingHorizontal: 20, paddingBottom: 32, gap: 18 },
-  kicker: { fontSize: 13, fontWeight: '600', color: DS.accent, marginTop: 8 },
-  heading: { fontSize: 24, lineHeight: 32, fontWeight: '800', color: DS.label },
+  kicker: { fontSize: 13, fontFamily: fonts.semibold, color: DS.accent, marginTop: 8 },
+  heading: { fontSize: 24, lineHeight: 32, fontFamily: fonts.bold, color: DS.label },
   card: { backgroundColor: DS.bg2, borderWidth: 1, borderColor: DS.bg3, borderRadius: 16, padding: 20, gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  count: { fontSize: 48, lineHeight: 56, fontWeight: '800', color: DS.label }, unit: { fontSize: 16, fontWeight: '400', color: DS.label2 },
+  count: { fontSize: 48, lineHeight: 56, fontFamily: fonts.bold, color: DS.label }, unit: { fontSize: 16, fontFamily: fonts.regular, color: DS.label2 },
   error: { fontSize: 16, lineHeight: 24, color: DS.danger },
 });

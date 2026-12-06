@@ -1,16 +1,19 @@
 // 길드 가입 (시안 'GuildJoin'). 초대 코드(API-013) 또는 추천 길드([추가] API) 중 하나로 가입. 건너뛸 수 있다.
 // 가입·건너뛰기 뒤에는 홈으로 간다. 출석 알림 팝업은 홈에 들어올 때 하루 한 번 뜬다 (src/attendance/useAttendancePrompt.ts).
 // 홈의 '길드 가입' 링크에서도 이 화면을 연다 (이미 로그인한 계정).
+// 2026-12-06: 처음 회원가입을 마치고 들어오면(welcome=1) 컨페티를 띄우고 축하 스낵바를 보여 준다.
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { RecommendedGuild } from '../../src/api/account';
 import { HttpError } from '../../src/api/http';
 import { api } from '../../src/auth/session';
 import { useDraft } from '../../src/onboarding/draft';
 import { isInviteCode, normalizeInviteCode } from '../../src/onboarding/rules';
 import { BoxInput, ErrorLine, QuietLink } from '../../src/onboarding/design';
-import { BottomArea, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../src/ui/kit';
+import { BottomArea, PrimaryButton, Screen, SecondaryButton, Spinner, Txt, colors, useGo } from '../../src/ui/kit';
+import { Confetti } from '../../src/ui/interaction';
+import { snack } from '../../src/ui/snack';
 
 // 추천 길드 카드. 고르면 2px 라임 테두리
 function GuildCard({ guild, selected, onPress }: { guild: RecommendedGuild; selected: boolean; onPress: () => void }) {
@@ -36,6 +39,8 @@ export default function Guild() {
   const router = useRouter();
   const go = useGo();
   const { reset } = useDraft();
+  const { welcome } = useLocalSearchParams<{ welcome?: string }>();
+  useEffect(() => { if (welcome === '1') snack('가입을 축하해요! 전운시에 오신 걸 환영해요', 'success'); }, [welcome]);
   const [code, setCode] = useState('');
   const [guilds, setGuilds] = useState<RecommendedGuild[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -92,7 +97,7 @@ export default function Guild() {
           </View>
           <Txt size={13} color={colors.textSecondary}>추천 길드</Txt>
           <View accessibilityRole="radiogroup" accessibilityLabel="추천 길드" style={{ gap: 10 }}>
-            {guilds === null && !loadError && <ActivityIndicator color={colors.accent} accessibilityLabel="추천 길드 불러오는 중" />}
+            {guilds === null && !loadError && <View style={{ alignItems: 'center' }}><Spinner /></View>}
             {loadError && (
               <View style={{ gap: 8, alignItems: 'center' }}>
                 <ErrorLine>{loadError}</ErrorLine>
@@ -116,6 +121,8 @@ export default function Guild() {
           <PrimaryButton label="가입하고 시작" onPress={join} loading={busy} disabled={usingCode ? !!codeError : !selected} />
           <QuietLink label="나중에 하겠습니다" underline onPress={finish} disabled={busy} />
         </BottomArea>
+        {/* 처음 가입 축하 컨페티 (누르기를 막지 않음) */}
+        {welcome === '1' && <Confetti />}
       </Screen>
     </KeyboardAvoidingView>
   );

@@ -9,7 +9,10 @@ import { HttpError } from '../../src/api/http';
 import { home } from '../../src/home/api';
 import { useLoad, errorMessage } from '../../src/game/useLoad';
 import { goToStartAfterLogout, leaveGuild, notifyPref } from '../../src/settings/store';
+import { cancelAttendanceReminder, notificationsAllowed, requestNotifications } from '../../src/settings/notifications';
 import { BackButton, ConfirmDialog, ErrorState, Loading, Tap, Txt, colors, radius, useGo } from '../../src/ui/kit';
+import { Switch } from '../../src/ui/interaction';
+import { snack } from '../../src/ui/snack';
 
 const APP_VERSION = '0.1.0'; // mobile/package.json version
 
@@ -17,19 +20,31 @@ export default function Settings() {
   const router = useRouter();
   const go = useGo();
   const insets = useSafeAreaInsets();
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const me = await api.me();
     const guild = me.guildId ? await home.guild(me.guildId).catch(() => null) : null;
     return { me, guild };
   }, []);
 
   const [notify, setNotify] = useState<boolean | null>(null);
-  useEffect(() => { void notifyPref.get().then(setNotify); }, []);
-  const toggleNotify = () => {
+  const [notifyDenied, setNotifyDenied] = useState(false);
+  // 켜짐 = 앱 설정이 켜져 있고 OS 권한도 허용됨
+  useEffect(() => {
+    void Promise.all([notifyPref.get(), notificationsAllowed()]).then(([pref, allowed]) => setNotify(pref && allowed));
+  }, []);
+  const toggleNotify = async () => {
     if (notify == null) return;
-    const next = !notify;
-    setNotify(next);
-    void notifyPref.set(next);
+    if (notify) {
+      setNotify(false); setNotifyDenied(false);
+      await notifyPref.set(false);
+      await cancelAttendanceReminder();
+      snack('출석 알림을 껐어요', 'info');
+      return;
+    }
+    const granted = await requestNotifications();
+    setNotify(granted);
+    setNotifyDenied(!granted);
+    if (granted) snack('출석 알림을 켰어요', 'success');
   };
 
   const [dialog, setDialog] = useState<'logout' | 'leave' | null>(null);
@@ -67,17 +82,19 @@ export default function Settings() {
       <Txt accessibilityRole="header" w={700} size={17} align="center" style={{ position: 'absolute', left: 80, right: 80, top: 60 }}>설정</Txt>
 
       {loading && !data ? <View style={{ flex: 1, marginTop: 104 }}><Loading /></View>
-        : error && !data ? <View style={{ flex: 1, marginTop: 104 }}><ErrorState message={error} onRetry={reload} /></View>
+        : error && !data ? <View style={{ flex: 1, marginTop: 104 }}><ErrorState message={error} kind={errorKind} onRetry={reload} /></View>
         : (
           <ScrollView style={{ flex: 1, marginTop: 104 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 48, gap: 28 }}>
             <Section title="알림">
               <Row
-                label="푸시 알림" hint="출석·주간 보스·길드 소식"
-                right={<Toggle on={!!notify} />} onPress={toggleNotify}
+                label="푸시 알림" hint="매일 저녁 출석 알림"
+                right={<Switch on={!!notify} />} onPress={() => void toggleNotify()}
                 a11y={{ role: 'switch', checked: !!notify }}
               />
-              {/* TODO(API 없음): 실제 푸시 발송·서버 저장 */}
-              <Txt size={12} color={colors.textTertiary} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>푸시 알림은 준비 중이에요. 지금은 이 기기에만 저장됩니다.</Txt>
+              {/* TODO(API 없음): 주간 보스·길드 소식 같은 서버 푸시 */}
+              {notifyDenied ? (
+                <Txt size={12} color={colors.danger} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>알림이 허용되지 않았어요. 휴대폰 설정 &gt; 앱 &gt; 전운시에서 알림을 켜 주세요.</Txt>
+              ) : null}
             </Section>
 
             <Section title="내 계정">
@@ -97,6 +114,11 @@ export default function Settings() {
             <Section title="정보">
               {/* 약관 문서가 아직 없어 누를 수 없는 '준비 중' 줄은 뺐다 (2026-12-02). 문서가 생기면 화면과 함께 다시 넣는다 */}
               <Row label="앱 버전" value={APP_VERSION} />
+            </Section>
+
+            {/* 회원탈퇴 (2026-12-05): 비밀번호를 다시 받는 별도 화면에서 진행한다 */}
+            <Section title="계정 관리">
+              <Row label="회원탈퇴" danger onPress={() => go('AccountDelete')} />
             </Section>
 
             <Tap label="로그아웃" onPress={() => setDialog('logout')} style={{ height: 52, borderRadius: radius.card, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
@@ -157,11 +179,3 @@ function Divider() {
   return <View style={{ height: 1, marginLeft: 16, backgroundColor: colors.border }} />;
 }
 
-/** 켜기/끄기 스위치 (51×31, 켜면 라임) */
-function Toggle({ on }: { on: boolean }) {
-  return (
-    <View style={{ width: 51, height: 31, borderRadius: 999, padding: 2, backgroundColor: on ? colors.accent : colors.surface2, alignItems: on ? 'flex-end' : 'flex-start' }}>
-      <View style={{ width: 27, height: 27, borderRadius: 999, backgroundColor: on ? colors.onAccent : colors.textSecondary }} />
-    </View>
-  );
-}

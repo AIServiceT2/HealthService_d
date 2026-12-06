@@ -5,7 +5,7 @@
 // 2026-11-24 팀 결정으로 사람 확인 기능(받은 확인 요청)은 없앴다.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -27,7 +27,9 @@ const CARDS = [
   { left: 274, top: 77, width: 220, height: 690, color: '#000000' },
 ] as const;
 
-type Item = { label: string; to?: ScreenName; params?: Params; onPress?: () => void; disabled?: boolean };
+type Item = { id: MenuPlace | 'records' | 'attendance' | 'settings' | 'logout'; label: string; to?: ScreenName; params?: Params; onPress?: () => void; disabled?: boolean };
+/** 메뉴를 연 화면. 그 항목을 '지금 보는 곳'으로 표시한다 (2026-12-06 이시은 요청). 열 때 ?from=으로 넘긴다. 기본은 홈 */
+type MenuPlace = 'home' | 'character' | 'guild';
 
 export default function HomeMenu() {
   const router = useRouter();
@@ -78,22 +80,27 @@ export default function HomeMenu() {
     else playClose(() => release(() => go('Home', undefined, { replace: true })));
   };
 
-  const items: Item[] = [{ label: '내 캐릭터', to: 'CharacterStats' }];
-  if (me?.guildId) items.push({ label: '내 길드', to: 'GuildDetail', params: { id: me.guildId } });
-  else if (me) items.push({ label: '길드 만들기', to: 'GuildCreate' });
-  else items.push({ label: '내 길드', disabled: true }); // 계정 정보를 받기 전
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const current: MenuPlace = from === 'guild' || from === 'character' ? from : 'home';
+  // 홈: 메뉴를 닫고 홈으로 (메뉴는 홈 위에 열려 있다)
+  const items: Item[] = [{ id: 'home', label: '홈', onPress: close }, { id: 'character', label: '내 캐릭터', to: 'CharacterStats' }];
+  // 2026-12-05: 메뉴에는 '내 길드'만 둔다 (글자가 '길드 만들기'로 바뀌며 깜박이지 않게). 길드가 없으면 길드 홈(찾기·만들기)으로.
+  // 길드 만들기는 홈의 길드 카드 위 '길드 새로 만들기'에서 한다.
+  if (me?.guildId) items.push({ id: 'guild', label: '내 길드', to: 'GuildDetail', params: { id: me.guildId } });
+  else if (me) items.push({ id: 'guild', label: '내 길드', to: 'GuildHome' });
+  else items.push({ id: 'guild', label: '내 길드', disabled: true }); // 계정 정보를 받기 전
   items.push(
-    { label: '운동 기록', to: 'WorkoutRecord' },
+    { id: 'records', label: '운동 기록', to: 'WorkoutRecord' },
     // 출석 API가 없어 길드 소속 여부로만 화면을 고른다
-    { label: '출석 체크', to: me && !me.guildId ? 'AttendanceNoGuild' : 'Attendance' },
+    { id: 'attendance', label: '출석 체크', to: me && !me.guildId ? 'AttendanceNoGuild' : 'Attendance' },
     // 설정 화면 (시안 없음, 2026-12-02 추가): 알림·계정·길드 탈퇴·로그아웃.
     // 메뉴를 먼저 닫고(애니메이션) 연다. 메뉴 위에 쌓으면 설정에서 로그아웃할 때 메뉴가 화면 닫기를 가로채 홈에 남는다.
     {
-      label: '설정', onPress: () => playClose(() => release(() => {
+      id: 'settings', label: '설정', onPress: () => playClose(() => release(() => {
         if (router.canGoBack()) { router.back(); go('Settings'); } else go('Settings', undefined, { replace: true });
       })),
     },
-    { label: '로그아웃', onPress: () => setAskLogout(true) },
+    { id: 'logout', label: '로그아웃', onPress: () => setAskLogout(true) },
   );
 
   const doLogout = async () => {
@@ -153,14 +160,21 @@ export default function HomeMenu() {
           <Icon d={CLOSE} size={18} color={colors.surface} />
         </Pressable>
         <View accessibilityRole="menu" accessibilityLabel="메뉴" style={abs({ left: 22, top: 133, width: 230, gap: 22 })}>
-          {items.map((it) => (
-            <Pressable key={it.label} accessibilityRole="menuitem" accessibilityState={{ disabled: !!(it.disabled || leaving) }}
-              disabled={it.disabled || leaving}
-              onPress={() => (it.onPress ? it.onPress() : it.to && go(it.to, it.params))}
-              style={({ pressed }) => [{ height: 48, justifyContent: 'center' }, (pressed || it.disabled) && { opacity: 0.5 }]}>
-              <Txt w={600} size={20}>{it.label}</Txt>
-            </Pressable>
-          ))}
+          {items.map((it) => {
+            const here = it.id === current;
+            return (
+              <Pressable key={it.id} accessibilityRole="menuitem" accessibilityState={{ disabled: !!(it.disabled || leaving), selected: here }}
+                accessibilityLabel={here ? `${it.label}, 지금 보는 화면` : it.label}
+                disabled={it.disabled || leaving}
+                // 지금 보는 화면을 누르면 메뉴만 닫는다
+                onPress={() => (here ? close() : it.onPress ? it.onPress() : it.to && go(it.to, it.params))}
+                style={({ pressed }) => [{ height: 48, justifyContent: 'center' }, pressed && { opacity: 0.5 }]}>
+                {/* 지금 보는 화면: 왼쪽 라임 막대 + 라임 글자 */}
+                {here && <View style={{ position: 'absolute', left: -22, top: 10, bottom: 10, width: 4, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: colors.accent }} />}
+                <Txt w={here ? 700 : 600} size={20} color={here ? colors.accent : colors.text}>{it.label}</Txt>
+              </Pressable>
+            );
+          })}
         </View>
       </Animated.View>
 

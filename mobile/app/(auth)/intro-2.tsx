@@ -1,19 +1,31 @@
-// 시안: design 2/screens/Intro2.html (02 소개·가입 · 소개 2)
+// 소개 2: 운동한 만큼 캐릭터가 주간 보스를 공격한다 (F-03·F-05). 2026-12-06 이시은 요청(참고 이미지 6): 폰 화면 그림 + 태그.
 import { View } from 'react-native';
-import { Img, colors } from '../../src/ui/kit';
-import { Avatar, IntroFrame } from '../../src/onboarding/design';
+import { Img, Txt, colors } from '../../src/ui/kit';
+import { FloatTag, IntroFrame, PhoneMock } from '../../src/onboarding/design';
 
 export default function Intro2() {
   return (
-    <IntroFrame next="Intro3" page={1} title="운동한 만큼 캐릭터가 싸웁니다" desc={'카메라가 센 횟수만큼 내 캐릭터가\n주간 보스를 공격합니다.'}>
-      <View style={{ position: 'absolute', left: 268, top: 170, width: 12, height: 12, borderRadius: 999, backgroundColor: colors.accentDark }} />
-      {/* 보스 */}
-      <View style={{ position: 'absolute', left: 105, top: 190, width: 180, height: 180, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
-      <Img src="boss_attack" style={{ position: 'absolute', left: 112, top: 196, width: 168, height: 168 }} />
-      {/* 길드원 캐릭터 */}
-      <Avatar left={70} top={300} size={56} ring={colors.accent} src="char_boy" />
-      <Avatar left={240} top={196} size={60} ring={colors.accent} src="char_girl" />
-      <Avatar left={256} top={326} size={44} ring={colors.accentDark} src="char_boy" />
+    <IntroFrame prev="Intro1" next="Intro3" page={1} title={'운동한 만큼\n캐릭터가 싸워요'} desc={'카메라가 센 횟수만큼 내 캐릭터가\n길드의 주간 보스를 공격합니다.'}>
+      <PhoneMock title="주간 보스">
+        <Img src="boss_reaper" style={{ position: 'absolute', left: 34, top: 12, width: 150, height: 150 }} />
+        {/* 보스 체력 */}
+        <View style={{ position: 'absolute', left: 16, right: 16, top: 170, gap: 6 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Txt size={10} color="#98989F">남은 체력</Txt>
+            <Txt w={700} size={10}>62%</Txt>
+          </View>
+          <View style={{ height: 8, borderRadius: 999, backgroundColor: '#2C2C2E', overflow: 'hidden' }}>
+            <View style={{ width: '62%', height: '100%', backgroundColor: colors.accent }} />
+          </View>
+        </View>
+        <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 34, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt w={700} size={12} color={colors.onAccent}>충격파 스톰프 ×30</Txt>
+        </View>
+      </PhoneMock>
+      <FloatTag left={24} top={306} label="#30 COMBO" rotate={-4} />
+      <FloatTag left={210} top={292} label="#주간 보스" rotate={3} />
+      <FloatTag left={44} top={372} label="#보상은 한 번만" />
+      <FloatTag left={214} top={364} label="#길드 공동 공격" rotate={-2} />
     </IntroFrame>
   );
 }

@@ -1,10 +1,12 @@
 // 운동 선택 (시안 'WorkoutSelectCard'). F-02·F-10 / US-01
 // 운동 목록(API-018). MVP 운동은 스쿼트 1종이라 나머지 카드는 잠금으로 보여 주고 고를 수 없다 (mvp-scope.md 제외 표).
 // 다음: 튜토리얼 → 목표 설정 → 카메라 동의 → 촬영 안내 → 카메라
+// 2026-12-06: 분야 탭을 참고 이미지 5처럼 라임 알약으로 바꿈.
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
+import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
 import { BackButton, ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
 const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
@@ -25,7 +27,7 @@ export default function WorkoutSelectCard() {
   const [group, setGroup] = useState<Group>('LOWER');
   const [index, setIndex] = useState(START.LOWER);
   const scroller = useRef<ScrollViewInstance>(null);
-  const { data, error, loading, reload } = useLoad(() => game.exercises(), []);
+  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), []);
 
   const squat = data?.items.find((e) => e.code === 'SQUAT') ?? null;
   // 잠금 카드는 이름·부위만 실제 값. 난이도·목표 값은 정해지지 않아 시안 자리 표시 그대로 둔다.
@@ -52,8 +54,9 @@ export default function WorkoutSelectCard() {
       <Screen>
         <BackButton fallback="Home" />
         <View style={{ position: 'absolute', left: 0, right: 0, top: 104, bottom: 0 }}>
-          {loading ? <Loading label="운동 목록을 불러오는 중" /> : <ErrorState message={error ?? '운동 목록을 불러오지 못했어요'} onRetry={reload} />}
+          {loading ? <Loading label="운동 목록을 불러오는 중" /> : <ErrorState message={error ?? '운동 목록을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
+        <TabBar active="workout" />
       </Screen>
     );
   }
@@ -62,16 +65,16 @@ export default function WorkoutSelectCard() {
     <Screen>
       <BackButton fallback="Home" />
 
-      {/* 운동 분야 탭 */}
+      {/* 운동 분야 탭: 고른 탭은 라임 알약 (2026-12-06, 참고 이미지 5) */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: 104, height: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.bg, shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6, zIndex: 1 }}>
-        <View accessibilityRole="tablist" accessibilityLabel="운동 분야" style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-around' }}>
+        <View accessibilityRole="tablist" accessibilityLabel="운동 분야" style={{ flexDirection: 'row', width: '100%', justifyContent: 'space-between' }}>
           {TABS.map((t) => {
             const on = t.id === group;
             return (
-              <Tap key={t.id} label={t.label} onPress={() => pickTab(t.id)} style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <View accessibilityRole="tab" accessibilityState={{ selected: on }} style={{ alignItems: 'center', gap: 6 }}>
-                  <Txt w={on ? 700 : 500} size={16} color={on ? colors.text : colors.textTertiary}>{t.label}</Txt>
-                  <View style={{ width: on ? 60 : 28, height: 3, borderRadius: 999, backgroundColor: on ? colors.accent : 'transparent' }} />
+              <Tap key={t.id} label={t.label} onPress={() => pickTab(t.id)}
+                style={{ height: 46, paddingHorizontal: 20, borderRadius: 999, backgroundColor: on ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                <View accessibilityRole="tab" accessibilityState={{ selected: on }}>
+                  <Txt w={on ? 700 : 500} size={16} color={on ? colors.onAccent : colors.textTertiary}>{t.label}</Txt>
                 </View>
               </Tap>
             );
@@ -97,18 +100,20 @@ export default function WorkoutSelectCard() {
       </ScrollView>
 
       {/* 페이지 점 */}
-      <View accessibilityLabel={`${tabLabel} ${cards.length}개 중 ${index + 1}번째`} style={{ position: 'absolute', left: 0, right: 0, top: 692, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <View accessibilityLabel={`${tabLabel} ${cards.length}개 중 ${index + 1}번째`} style={{ position: 'absolute', left: 0, right: 0, top: 684, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         {cards.map((c, i) => (
           <View key={c.key} style={{ width: i === index ? 22 : 8, height: 8, borderRadius: 999, backgroundColor: i === index ? colors.accent : colors.borderStrong }} />
         ))}
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
+      {/* 아래 내비게이션 바 위로 올린다 (2026-12-06 이시은 요청: 운동 화면에도 하단 바) */}
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: TAB_SPACE }}>
         <PrimaryButton
           label="튜토리얼로 넘어가기" to="Tutorial" params={squat ? { exerciseCode: squat.code } : undefined}
           disabled={!squat} style={{ alignSelf: 'center' }}
         />
       </View>
+      <TabBar active="workout" />
     </Screen>
   );
 }

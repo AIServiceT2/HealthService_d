@@ -36,7 +36,7 @@ export default function WorkoutRecord() {
   const week = useMemo(() => kstWeek(offset), [offset]);
   const today = kstDateKey(new Date());
 
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const list = await home.submissionsBetween(week[0], week[6]);
     return { ...list, week };
   }, [week]);
@@ -109,7 +109,7 @@ export default function WorkoutRecord() {
       {!data && loading && <View style={abs({ left: 0, right: 0, top: 212, height: 400 })}><Loading /></View>}
       {!data && !loading && (
         <View style={abs({ left: 0, right: 0, top: 212, height: 400 })}>
-          <ErrorState message={error ?? '운동 기록을 불러오지 못했어요'} onRetry={reload} />
+          <ErrorState message={error ?? '운동 기록을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />
         </View>
       )}
 

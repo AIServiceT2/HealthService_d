@@ -12,6 +12,7 @@ import { home, type Guild } from '../../src/home/api';
 import { useLoad } from '../../src/game/useLoad';
 import { exerciseName } from '../../src/game/rules';
 import { guildChat } from '../../src/guild/api';
+import { saveGuildIntro } from '../../src/guild/intro';
 import { BackButton, BottomArea, Gradient, Icon, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../../src/ui/kit';
 import { AVATAR_FILLS, BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
 
@@ -41,6 +42,7 @@ export default function GuildCreate() {
     setBusy(true); setError(null);
     try {
       const res = await home.createGuild(trimmed);
+      if (intro.trim()) await saveGuildIntro(res.guildId, intro).catch(() => undefined);
       const [guild, boss] = await Promise.all([home.guild(res.guildId).catch(() => null), game.guildBoss(res.guildId).catch(() => null)]);
       setCreated({ guildId: res.guildId, guild, boss });
       setStep(3);
@@ -52,7 +54,7 @@ export default function GuildCreate() {
     }
   };
 
-  if (step === 3 && created) return <Step3 name={created.guild?.name ?? trimmed} field={field} open={open} {...created} />;
+  if (step === 3 && created) return <Step3 name={created.guild?.name ?? trimmed} field={field} open={open} intro={intro.trim()} {...created} />;
   if (step === 2) {
     return (
       <Step2 name={trimmed} field={field} setField={setField} open={open} setOpen={setOpen} intro={intro} setIntro={setIntro}
@@ -221,16 +223,12 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
 }
 
 // ── 3/3 만들어진 뒤 ──
-function Step3({ name, field, open, guildId, guild, boss }: Created & { name: string; field: string; open: boolean }) {
+function Step3({ name, field, open, intro, guildId, guild, boss }: Created & { name: string; field: string; open: boolean; intro: string }) {
   const go = useGo();
   const memberCount = guild?.memberCount;
-  // 요약 거품 (TODO(API 없음): 길드 평균 스쿼트 → '—')
-  const bubbles = [
-    { left: 196, top: 108, size: 160, bg: colors.accent, fg: '#000000', label: '이번 주 피해', value: boss ? boss.guildTotalDamage.toLocaleString() : '—', vSize: 20 },
-    { left: 52, top: 128, size: 104, bg: colors.accentLight, fg: '#000000', label: '길드원', value: `${memberCount ?? '—'}명`, vSize: 14 },
-    { left: 40, top: 250, size: 120, bg: colors.surface2, fg: '#FFFFFF', label: '평균 스쿼트', value: '—', vSize: 14 },
-    { left: 178, top: 286, size: 96, bg: colors.accentDark, fg: '#000000', label: '보스 마감', value: boss ? `${bossDaysLeft(boss)}일` : '—', vSize: 14 },
-  ];
+  // 2026-12-06: 크기·위치가 제각각인 거품 4개 → 한눈에 읽히는 카드로. 가장 중요한 '이번 주 피해'를 크게, 나머지는 같은 크기 2칸.
+  // 평균 스쿼트는 API가 없어 '—'만 보여서 뺐다 (TODO(API 없음): 길드 평균 스쿼트).
+  const days = boss ? bossDaysLeft(boss) : null;
   // 길드 활동: 채팅의 '운동 완료' 알림 최근 3개 (API-072 WORKOUT_DONE, 오래된 → 최근 순이라 뒤집는다)
   const activity = useLoad(async () => {
     const page = await guildChat.list(guildId, { limit: 50 });
@@ -241,7 +239,7 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
   return (
     <Screen>
       {/* 상단 바 */}
-      <Tap to="HomeMenu" label="메뉴 열기" style={{ position: 'absolute', left: 12, top: 48, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Tap to="HomeMenu" params={{ from: 'guild' }} label="메뉴 열기" style={{ position: 'absolute', left: 12, top: 48, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Icon d={DICON.menu} size={22} color="#FFFFFF" />
       </Tap>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 56, alignItems: 'center' }}>
@@ -255,21 +253,34 @@ function Step3({ name, field, open, guildId, guild, boss }: Created & { name: st
       </View>
       <View style={{ position: 'absolute', right: 20, top: 56, width: 32, height: 32, borderRadius: 999, backgroundColor: colors.accent }} />
 
-      {/* 요약 거품 */}
-      {bubbles.map((b) => (
-        <View key={b.label} style={{ position: 'absolute', left: b.left, top: b.top, width: b.size, height: b.size, borderRadius: 999, backgroundColor: b.bg, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <Txt w={600} size={13} color={b.fg} align="center">{b.label}</Txt>
-          <Txt face="display" size={b.vSize} color={b.fg} align="center">{b.value}</Txt>
-        </View>
-      ))}
-
-      {/* 칩: 이름은 서버 값, 분야·공개는 이 화면에서 고른 값 (서버에 저장되지 않음) */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 404, flexDirection: 'row', gap: 8 }}>
-        {[name, field, open ? '공개' : '초대한 사람만'].map((c) => (
-          <View key={c} style={{ height: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
-            <Txt size={13} style={{ lineHeight: 30 }}>{c}</Txt>
+      {/* 이번 주 피해 (가장 크게) */}
+      <View accessible accessibilityLabel={`이번 주 길드 피해 ${boss ? boss.guildTotalDamage : '정보 없음'}`}
+        style={{ position: 'absolute', left: 20, right: 20, top: 104, height: 120, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 22, backgroundColor: colors.accent, justifyContent: 'space-between' }}>
+        <Txt w={700} size={14} color="#000000">이번 주 피해</Txt>
+        <Txt face="display" size={40} color="#000000" numberOfLines={1}>{boss ? boss.guildTotalDamage.toLocaleString() : '—'}</Txt>
+      </View>
+      {/* 길드원 · 보스 마감 (같은 크기 2칸) */}
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 236, height: 92, flexDirection: 'row', gap: 12 }}>
+        {([
+          ['길드원', memberCount != null ? String(memberCount) : '—', '명'],
+          ['보스 마감', days != null ? (days <= 1 ? '오늘' : `D-${days - 1}`) : '—', days != null && days > 1 ? `${days}일 남음` : ''],
+        ] as const).map(([k, v, unit]) => (
+          <View key={k} accessible accessibilityLabel={`${k} ${v}${unit}`}
+            style={{ flex: 1, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'space-between' }}>
+            <Txt w={600} size={13} color={colors.textSecondary}>{k}</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+              <Txt face="display" size={28}>{v}</Txt>
+              {unit ? <Txt w={600} size={13} color={colors.textSecondary}>{unit}</Txt> : null}
+            </View>
           </View>
         ))}
+      </View>
+
+      {/* 길드 이름 · 한 줄 소개 (태그가 아니라 문장으로) · 분야와 공개 설정 */}
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 344, gap: 4 }}>
+        <Txt face="display" size={20} numberOfLines={1}>{name}</Txt>
+        {intro ? <Txt size={14} lh={1.45} numberOfLines={2}>{intro}</Txt> : null}
+        <Txt size={13} color={colors.textTertiary}>{field} · {open ? '공개 길드' : '초대한 사람만'}</Txt>
       </View>
 
       {/* 길드 활동 */}

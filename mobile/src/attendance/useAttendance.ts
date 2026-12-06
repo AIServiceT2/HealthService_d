@@ -8,7 +8,8 @@ import { errorMessage } from '../game/useLoad';
 import { goalFromAnswer, summarize, type AttendanceSummary } from './rules';
 import { attendanceStore } from './store';
 
-export type AttendanceState = { me: Me; summary: AttendanceSummary; goal: number | null };
+/** first: 이 기기에서 한 번도 출석한 적 없음 (회원가입 뒤 처음 들어온 경우) */
+export type AttendanceState = { me: Me; summary: AttendanceSummary; goal: number | null; goalAnswer: string | null; first: boolean };
 
 export function useAttendance() {
   const [data, setData] = useState<AttendanceState | null>(null);
@@ -20,7 +21,7 @@ export function useAttendance() {
     try {
       const me = await api.me();
       const [dates, answer] = await Promise.all([attendanceStore.dates(me.id), attendanceStore.goalAnswer()]);
-      if (alive.current) { setData({ me, summary: summarize(dates), goal: goalFromAnswer(answer) }); setError(null); }
+      if (alive.current) { setData({ me, summary: summarize(dates), goal: goalFromAnswer(answer), goalAnswer: goalFromAnswer(answer) ? answer : null, first: dates.length === 0 }); setError(null); }
     } catch (e) {
       if (alive.current) setError(errorMessage(e, '출석 정보를 불러오지 못했어요.'));
     }
@@ -45,5 +46,11 @@ export function useAttendance() {
     }
   }, [data, busy]);
 
-  return { data, error, busy, reload: load, checkIn };
+  /** 주간 목표 정하기·바꾸기 (온보딩 질문 3과 같은 저장소, 2026-12-06) */
+  const setGoal = useCallback(async (answer: string) => {
+    await attendanceStore.setGoalAnswer(answer);
+    setData((d) => (d ? { ...d, goal: goalFromAnswer(answer), goalAnswer: answer } : d));
+  }, []);
+
+  return { data, error, busy, reload: load, checkIn, setGoal };
 }

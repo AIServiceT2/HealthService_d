@@ -1,6 +1,7 @@
 // 프로필 설정 (시안 'NameStep'). 이 이름이 닉네임이자 캐릭터 이름.
 // '다음'에서 가입(API-001) → 로그인(API-002) → 캐릭터 생성(API-006)을 한 번에 한다 (src/onboarding/complete.ts).
-// 프로필 사진: 앨범에서 고르면 화면에만 보인다. TODO: 사진을 저장하는 서버 API·DB 칸이 없음 — 생기면 여기서 업로드한다.
+// 프로필 사진: 앨범에서 고르면 가입이 끝날 때 이 기기에 저장해 홈 프로필에 보인다 (src/settings/profilePhoto.ts, 2026-12-06).
+// TODO(API 없음): 사진을 저장하는 서버 API·DB 칸이 없음 — 생기면 여기서 업로드한다.
 // 가입 정보(이메일·비밀번호·생년월일)는 비밀번호 때문에 기기에 저장하지 않고 메모리에만 둔다.
 // 그래서 새로고침·앱 재시작으로 지워졌으면, 이름을 다 쓴 뒤 오류를 내지 않고 처음부터 회원가입부터 다시 하게 안내한다 (2026-12-02).
 import { useState } from 'react';
@@ -8,12 +9,15 @@ import { Image, KeyboardAvoidingView, Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { api } from '../../src/auth/session';
+import { avatarImg } from '../../src/home/design';
 import { completeSignup } from '../../src/onboarding/complete';
+import { commitProfilePhoto, holdProfilePhoto } from '../../src/settings/profilePhoto';
 import { useDraft } from '../../src/onboarding/draft';
 import { NAME_MAX, NAME_MIN, isName } from '../../src/onboarding/rules';
-import { BoxInput, DANGER, ErrorLine, ICON_B, QuietLink } from '../../src/onboarding/design';
-import { BottomArea, Icon, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { BoxInput, DANGER, ErrorLine, ICON_B, SignupTopBar } from '../../src/onboarding/design';
+import { BottomArea, Icon, Img, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 import { ROUTES } from '../../src/ui/routes';
+import { snack } from '../../src/ui/snack';
 
 export default function Name() {
   const router = useRouter();
@@ -33,10 +37,11 @@ export default function Name() {
   const pickPhoto = async () => {
     setNotice(null);
     try {
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.8 });
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: Platform.OS === 'web' });
       if (!res.canceled && res.assets[0]) {
         setPhoto(res.assets[0].uri);
-        setNotice('사진은 아직 서버에 저장되지 않아요 (준비 중)');
+        holdProfilePhoto({ uri: res.assets[0].uri, base64: res.assets[0].base64 });
+        setNotice('사진은 이 기기에만 저장돼요. 길드원에게 보이는 기능은 준비 중이에요.');
       }
     } catch {
       setNotice('사진을 불러오지 못했어요.');
@@ -52,10 +57,17 @@ export default function Name() {
     const result = await completeSignup(api, { ...draft, nickname: name }, () => update({ signedUp: true }));
     setBusy(false);
     if (result.ok) {
+      await api.me().then((me) => commitProfilePhoto(me.id)).catch(() => undefined);
       update({ nickname: name.trim(), password: '' }); // 비밀번호는 더 들고 있지 않는다
-      go('GuildJoin', undefined, { replace: true });
+      go('GuildJoin', { welcome: '1' }, { replace: true }); // 처음 가입: 다음 화면에서 컨페티
     } else {
       update({ nickname: name.trim() });
+      // 이미 가입된 이메일이면 그 이메일을 채운 로그인 화면으로 보낸다 (2026-12-06 이시은 요청)
+      if (result.backTo === 'signup') {
+        snack('이미 가입된 이메일이에요. 로그인해 주세요', 'info');
+        go('SignIn', { email: draft.email }, { replace: true });
+        return;
+      }
       setError(result);
     }
   };
@@ -66,8 +78,10 @@ export default function Name() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        {/* 시안 프레임: padding 56 20, 세로 flex gap 28 */}
-        <View style={{ position: 'absolute', left: 20, right: 20, top: 56, gap: 28 }}>
+        {/* 온보딩 진행 막대 (4/4단계) */}
+        <SignupTopBar step={4} fallback="CharacterCreate" />
+        {/* 시안 프레임: 세로 flex gap 28. 진행 막대 아래(140)부터 */}
+        <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 28 }}>
           <View style={{ gap: 8 }}>
             <Txt accessibilityRole="header" face="display" size={24} style={{ lineHeight: 32 }}>프로필을 설정해 주십시오</Txt>
             <Txt size={14} color={colors.textSecondary} lh={1.5}>프로필 사진과 이름은 길드원에게 보입니다. 이 이름이 캐릭터 이름으로도 쓰입니다.</Txt>
@@ -79,7 +93,8 @@ export default function Name() {
               <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {photo
                   ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} accessibilityLabel="고른 프로필 사진" />
-                  : <Icon d={ICON_B.user} size={44} color={colors.textDisabled} />}
+                  // 사진을 고르기 전에는 앞 단계에서 고른 캐릭터가 기본 프로필. 원 가운데에 전신이 오게 둔다 (2026-12-06)
+                  : <Img src={avatarImg(draft.avatarId)} fit="contain" style={{ width: 92, height: 92 }} />}
               </View>
               <Tap
                 label="프로필 사진 고르기" onPress={() => void pickPhoto()}
@@ -88,7 +103,7 @@ export default function Name() {
                 <Icon d={ICON_B.pencil} size={18} color="#000000" />
               </Tap>
             </View>
-            <Txt size={13} color={colors.textSecondary}>{notice ?? '사진은 나중에 바꿀 수 있습니다'}</Txt>
+            <Txt size={13} color={colors.textSecondary} align="center">{notice ?? (photo ? '사진은 나중에 바꿀 수 있습니다' : '고른 캐릭터가 기본 프로필이에요. 연필을 눌러 사진으로 바꿀 수 있어요')}</Txt>
           </View>
 
           {/* 이름 */}
@@ -123,12 +138,8 @@ export default function Name() {
           )}
         </View>
 
-        <BottomArea style={{ bottom: 4 }}>
+        <BottomArea>
           <PrimaryButton label="다음" onPress={next} loading={busy} disabled={lost} />
-          <QuietLink
-            label="캐릭터 다시 고르기" disabled={busy}
-            onPress={() => (router.canGoBack() ? router.back() : go('CharacterCreate', undefined, { replace: true }))}
-          />
         </BottomArea>
       </Screen>
     </KeyboardAvoidingView>

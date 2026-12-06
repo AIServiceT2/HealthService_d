@@ -76,7 +76,7 @@ export default function WorkoutProgress() {
         <Svg width={354} height={160} viewBox="0 0 354 160" style={{ position: 'absolute', left: 0, top: 0 }}>
           <Path d="M254 160 L354 40 L354 160 Z" fill={colors.accentDark} />
         </Svg>
-        <Img src="boss_attack" style={{ position: 'absolute', right: -6, bottom: -10, width: 170, height: 170 }} />
+        <Img src="boss_reaper" style={{ position: 'absolute', right: -6, bottom: -10, width: 170, height: 170 }} />
         <Txt face="display" size={20} lh={1.2} color="#000000" style={{ position: 'absolute', left: 22, top: 22 }}>주간 보스{'\n'}공략하기</Txt>
         <View style={{ position: 'absolute', left: 22, bottom: 22, flexDirection: 'row', gap: 14 }}>
           <Txt w={700} size={13} color="#000000">하체 · 스쿼트</Txt>

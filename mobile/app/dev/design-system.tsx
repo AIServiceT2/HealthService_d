@@ -58,7 +58,7 @@ export default function DesignSystem() {
           </Txt>
           <Txt w={600} size={12} ls={0.2} color={colors.accent} style={{ position: 'absolute', left: 95, top: 287 }}>G마켓 산스 · PRETENDARD</Txt>
           <Txt size={11} lh={1.75} color={GRAY} style={{ position: 'absolute', left: 95, top: 316, width: 330 }}>
-            제목·숫자·버튼은 G마켓 산스로 운동하는 에너지를 살리고, 본문은 Pretendard로 또렷하게 읽히도록 구성했습니다.
+            제목·숫자·본문 모두 IBM Plex Sans KR로 또렷하게 읽히도록 구성했습니다.
           </Txt>
 
           {/* 글자 크기 */}

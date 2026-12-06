@@ -49,6 +49,9 @@ export function summarize(dates: readonly string[], now = Date.now()): Attendanc
   };
 }
 
+/** 주간 목표로 고를 수 있는 답 (온보딩 질문 3과 같은 글자) */
+export const GOAL_ANSWERS = ['1~2회', '3~4회', '5회 이상'] as const;
+
 /** 온보딩 질문 3 답 → 주간 목표 횟수 (정하지 않았으면 null) */
 export function goalFromAnswer(answer: string | null | undefined): number | null {
   if (answer === '1~2회') return 2;

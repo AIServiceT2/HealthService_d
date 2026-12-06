@@ -1,6 +1,8 @@
 // 로그인이 필요한 API용 HTTP 클라이언트 (API.md 공통 규칙).
 // - 오류 본문 { code, message, details }를 ApiError로 바꾼다 (details.reason이 있으면 reason)
 // - access 토큰이 만료돼 401이면 refresh 토큰으로 한 번 재발급(API-003)하고 다시 보낸다
+// - 2026-12-06: 만료된 access 토큰(JWT exp)은 보내기 전에 미리 재발급한다 (만료 토큰으로 보내 콘솔에 401이 찍히지 않게).
+//   끝내 로그인이 풀리면(재발급 실패) onSignedOut으로 알려 시작 화면으로 보낸다.
 // 토큰 저장소는 주입한다: 앱은 SecureStore(src/auth/session.ts), 테스트는 메모리.
 import { ApiError } from './client';
 
@@ -24,8 +26,25 @@ const TIMEOUT_MS = 15000;
 const NETWORK_MESSAGE = '서버에 연결할 수 없어요. 네트워크와 서버 주소를 확인해 주세요.';
 const TIMEOUT_MESSAGE = '응답을 기다리는 시간이 길어졌어요. 잠시 뒤 다시 시도해 주세요.';
 
+const SIGNED_OUT_MESSAGE = '다시 로그인해 주세요.';
+
+/** JWT의 exp가 지났거나 30초 안에 끝나면 true. JWT가 아니면(테스트 토큰 등) 판단하지 않고 false */
+export function accessExpired(token: string, now = Date.now()): boolean {
+  const part = token.split('.')[1];
+  if (!part) return false;
+  try {
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const exp = (JSON.parse(globalThis.atob(b64)) as { exp?: unknown }).exp;
+    return typeof exp === 'number' && exp * 1000 <= now + 30_000;
+  } catch {
+    return false;
+  }
+}
+
 export function createHttp(store: TokenStore, baseUrl = () => process.env.EXPO_PUBLIC_API_URL) {
   let refreshing: Promise<boolean> | null = null;
+  let signedOut: (() => void) | null = null;
+  const fail = () => { signedOut?.(); return new HttpError(SIGNED_OUT_MESSAGE, 401, 'UNAUTHENTICATED'); };
 
   async function send(path: string, { method = 'GET', body, auth = true, signal, headers: extra }: Options, token?: string) {
     const base = baseUrl()?.trim().replace(/\/$/, '');
@@ -43,7 +62,10 @@ export function createHttp(store: TokenStore, baseUrl = () => process.env.EXPO_P
         method, headers, signal: controller.signal, body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
-      throw new HttpError(controller.signal.aborted ? TIMEOUT_MESSAGE : NETWORK_MESSAGE, undefined);
+      // code로 화면이 상태를 고른다: NETWORK = 인터넷 끊김(또는 서버에 닿지 않음), TIMEOUT = 응답 지연 (src/ui/status.ts)
+      throw controller.signal.aborted
+        ? new HttpError(TIMEOUT_MESSAGE, undefined, 'TIMEOUT')
+        : new HttpError(NETWORK_MESSAGE, undefined, 'NETWORK');
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
@@ -66,16 +88,29 @@ export function createHttp(store: TokenStore, baseUrl = () => process.env.EXPO_P
 
   async function request<T>(path: string, options: Options = {}): Promise<T> {
     const auth = options.auth ?? true;
-    let res = await send(path, options, auth ? (await store.get())?.accessToken : undefined);
-    if (auth && res.status === 401 && await refresh()) {
+    let token: string | undefined;
+    if (auth) {
+      token = (await store.get())?.accessToken;
+      if (token && accessExpired(token)) {
+        if (!(await refresh())) throw fail();
+        token = (await store.get())?.accessToken;
+      }
+    }
+    let res = await send(path, options, token);
+    if (auth && res.status === 401) {
+      if (!(await refresh())) throw fail();
       res = await send(path, options, (await store.get())?.accessToken);
+      if (res.status === 401) throw fail();
     }
     if (!res.ok) throw await toError(res);
     if (res.status === 204) return undefined as T;
     return await res.json() as T;
   }
 
-  return { request, refresh };
+  /** 로그인이 풀렸을 때(토큰 없음·재발급 실패) 부를 함수. 앱 루트에서 시작 화면으로 보내도록 등록한다 */
+  const onSignedOut = (cb: (() => void) | null) => { signedOut = cb; };
+
+  return { request, refresh, onSignedOut };
 }
 
 async function toError(res: Response): Promise<HttpError> {

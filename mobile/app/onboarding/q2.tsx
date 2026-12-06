@@ -13,8 +13,7 @@ export default function OnboardQ2() {
   const { selected, toggle } = useChoices([], true);
   return (
     <OnboardFrame
-      progress="67%"
-      back
+      step={2} backTo="OnboardQ1"
       title={'어떤 부위를\n키우고 싶으십니까?'}
       desc="여러 개 고를 수 있습니다. 나중에 바꿀 수 있습니다."
       next="OnboardQ3"

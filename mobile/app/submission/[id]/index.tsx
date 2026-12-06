@@ -35,7 +35,7 @@ export default function SubmissionDetail() {
   const [canceling, setCanceling] = useState(false);
   const [waitedMs, setWaitedMs] = useState(0);
 
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const submission = await game.submission(id);
     let preview: RewardPreview | null = null;
     if (HAS_PREVIEW.includes(submission.status)) preview = await game.rewardPreview(id).catch(() => null);
@@ -65,7 +65,7 @@ export default function SubmissionDetail() {
     const notFound = error?.includes('찾을 수 없') ?? false;
     return <Screen><View style={BODY}>
       <Title />
-      <ErrorState message={notFound ? '기록을 찾을 수 없어요' : error ?? '기록을 불러오지 못했어요'} onRetry={reload} />
+      <ErrorState message={notFound ? '기록을 찾을 수 없어요' : error ?? '기록을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />
       {notFound && <BottomStack><SecondaryButton label="홈으로" to="Home" replace /></BottomStack>}
     </View></Screen>;
   }

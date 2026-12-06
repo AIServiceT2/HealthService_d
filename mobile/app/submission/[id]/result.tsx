@@ -59,14 +59,14 @@ const CONTENT_TOP = 104;
 
 export default function ResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const [result, caps] = await Promise.all([game.result(id), game.dailyCaps().catch(() => null)]);
     return { result, caps };
   }, [id]);
 
   if (!data) return <Screen>
     <View style={{ flex: 1, paddingTop: CONTENT_TOP, paddingBottom: 48 }}>
-      {loading ? <Loading label="결과를 불러오는 중" /> : <ErrorState message={error ?? '결과를 불러오지 못했어요'} onRetry={reload} />}
+      {loading ? <Loading label="결과를 불러오는 중" /> : <ErrorState message={error ?? '결과를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
     </View>
     <TopBar />
   </Screen>;

@@ -27,9 +27,9 @@ export const EXERCISE_CATALOG: CatalogExercise[] = [
   { code: 'MOUNTAIN_CLIMBER', name: '마운틴 클라이머', category: 'CARDIO', part: '전신·코어' },
 ];
 
-/** 이름·단련 부위에 검색어가 들어 있는지 (공백 무시) */
+/** 이름·단련 부위·분야(하체 등)에 검색어가 들어 있는지 (공백 무시). 분야는 2026-12-06 추천 검색어 태그용으로 추가 */
 export function matchesQuery(e: CatalogExercise, query: string): boolean {
   const q = query.replace(/\s/g, '').toLowerCase();
   if (!q) return true;
-  return [e.name, e.part, e.code].some((v) => v.replace(/\s/g, '').toLowerCase().includes(q));
+  return [e.name, e.part, e.code, CATEGORY_LABEL[e.category]].some((v) => v.replace(/\s/g, '').toLowerCase().includes(q));
 }

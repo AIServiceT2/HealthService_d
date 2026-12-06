@@ -1,11 +1,13 @@
 // 시작 화면 (시안 'Start'). 저장된 로그인이 살아 있으면 바로 홈(또는 캐릭터 만들기)으로 보낸다.
 // 시작하기 → 소개 1(Intro1), 로그인 → 로그인 화면(SignIn).
+// 2026-12-06 이시은 요청(참고 이미지 1): 큰 제목 3줄(마지막 줄 라임), 별자리 곡선, 몸 + 관절선, 아래로 갈수록 회색 그라데이션,
+// 라임 알약 버튼(흰 동그라미 화살표) · '또는' · 로그인.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import Svg, { Circle, G, Line, Path } from 'react-native-svg';
+import { View } from 'react-native';
+import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { api, tokenStore } from '../src/auth/session';
 import { HttpError } from '../src/api/http';
-import { Gradient, Img, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../src/ui/kit';
+import { Gradient, ICON, Icon, Img, Screen, Tap, Txt, colors, useGo, Spinner } from '../src/ui/kit';
 
 // 관절선 (시안 svg, viewBox 30 110 540 865)
 const BONES: [number, number, number, number][] = [
@@ -46,59 +48,78 @@ export default function Start() {
 
   return (
     <Screen>
-      {/* 배경 곡선 */}
-      <Svg width={390} height={420} viewBox="0 0 390 420" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-        <G stroke="#2E2E2E" strokeWidth={1} fill="none">
-          <Path d="M-20 40 C 80 120, 140 20, 220 110 S 360 60, 420 150" />
-          <Path d="M-10 160 C 60 90, 150 200, 240 130 S 330 230, 410 180" />
-          <Path d="M40 -10 C 70 80, 20 160, 90 240" />
-          <Path d="M330 -10 C 300 90, 370 170, 310 260" />
+      {/* 바탕: 위는 검정, 아래로 갈수록 회색 (참고 이미지 1) */}
+      <Gradient stops={[[0, '#000000'], [0.55, '#050505'], [1, '#3A3A3C']]} />
+
+      {/* 별자리처럼 이어진 가는 곡선과 점 */}
+      <Svg width={390} height={520} viewBox="0 0 390 520" style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+        <G stroke="#3A3A3C" strokeWidth={0.8} fill="none">
+          <Path d="M-10 70 C 60 30, 120 120, 190 60 S 330 20, 400 90" />
+          <Path d="M-20 210 C 50 150, 110 260, 175 190 S 300 120, 410 230" />
+          <Path d="M60 -10 C 90 90, 30 170, 80 300 S 60 420, 110 520" />
+          <Path d="M330 -10 C 300 100, 360 190, 300 300 S 340 420, 290 520" />
+          <Path d="M150 0 C 170 60, 130 120, 200 170" />
+          <Path d="M240 0 C 220 80, 270 130, 230 210" />
+        </G>
+        <G fill="#6E6E73">
+          {[[52, 58], [190, 60], [338, 42], [86, 236], [175, 190], [300, 158], [72, 330], [318, 300], [200, 170], [232, 205], [30, 140], [372, 120]].map(([cx, cy], i) => (
+            <Circle key={i} cx={cx} cy={cy} r={2.2} />
+          ))}
         </G>
       </Svg>
 
-      {/* 페이지 점 */}
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 28, top: 56, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-        <View style={{ width: 18, height: 3, borderRadius: 999, backgroundColor: colors.accent }} />
-        <View style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: '#F7F7F7' }} />
-        <View style={{ width: 3, height: 3, borderRadius: 999, backgroundColor: '#F7F7F7' }} />
-      </View>
-
-      {/* 제목 */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 84, alignItems: 'center', gap: 2 }}>
-        <Txt w={600} size={14} ls={2} color="#CCCCCC" align="center">전지적 운동 시점</Txt>
-        <Txt accessibilityRole="header" face="display" size={30} lh={1.25} ls={-0.5} color="#F7F7F7" align="center" style={{ marginTop: 6 }}>
-          운동한 만큼{'\n'}<Txt face="display" size={30} color={colors.accent}>캐릭터가 싸운다</Txt>
+      {/* 제목 3줄 (마지막 줄만 라임) */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 74, alignItems: 'center' }}>
+        <Txt accessibilityRole="header" w={700} size={34} lh={1.18} ls={1} color="#F7F7F7" align="center">
+          전지적{'\n'}운동 시점{'\n'}<Txt w={700} size={34} ls={1} color={colors.accent}>AI 자세 인식</Txt>
         </Txt>
       </View>
 
+      {/* 몸 그림 뒤 라임 빛 */}
+      <Svg width={390} height={520} style={{ position: 'absolute', left: 0, top: 220 }} pointerEvents="none">
+        <Defs>
+          <RadialGradient id="startGlow" cx={195} cy={250} r={210} gradientUnits="userSpaceOnUse">
+            <Stop offset={0} stopColor={colors.accent} stopOpacity={0.16} />
+            <Stop offset={1} stopColor={colors.accent} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={195} cy={250} r={210} fill="url(#startGlow)" />
+      </Svg>
+
       {/* 몸 그림 + 관절선 */}
-      <Img src="start_body_3d" style={{ position: 'absolute', left: 45, top: 200, width: 300, height: 481 }} />
+      <Img src="start_body_3d" style={{ position: 'absolute', left: 35, top: 222, width: 320, height: 513 }} />
       <Svg
-        width={300} height={481} viewBox="30 110 540 865" style={{ position: 'absolute', left: 45, top: 200 }}
+        width={320} height={513} viewBox="30 110 540 865" style={{ position: 'absolute', left: 35, top: 222 }}
         accessibilityLabel="카메라가 관절 위치를 인식해 몸 위에 관절선을 그린 모습. 얼굴은 인식하지 않음"
       >
         <G stroke={colors.accent} strokeWidth={4} strokeLinecap="round" fill="none">
           {BONES.map(([x1, y1, x2, y2], i) => <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
         </G>
-        <G fill={colors.accent} opacity={0.25}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={16} />)}</G>
-        <G fill={colors.accent}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={7} />)}</G>
+        <G fill={colors.accent} opacity={0.3}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={17} />)}</G>
+        <G fill={colors.accent}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={8} />)}</G>
       </Svg>
 
-      {/* 아래쪽 어둡게 */}
-      <View style={{ position: 'absolute', left: 0, right: 0, top: 560, height: 160 }}>
-        <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
+      {/* 그림 아래쪽이 바탕 회색으로 스며들게 */}
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 600, bottom: 0 }}>
+        <Gradient stops={[[0, '#1E1E20', 0], [0.6, '#2A2A2C', 0.95], [1, '#3A3A3C', 1]]} />
       </View>
 
       {/* 버튼 (로그인 상태를 확인하는 동안은 돌림표) */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 48, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
         {checking ? (
-          <ActivityIndicator color={colors.accent} accessibilityLabel="로그인 상태 확인 중" />
+          <Spinner size={28} />
         ) : (
           <>
-            <PrimaryButton label="시작하기" to="Intro1" arrow />
-            <Txt size={13} color={colors.textTertiary}>또는</Txt>
+            <Tap to="Intro1" label="시작하기"
+              style={{ width: 200, height: 56, borderRadius: 999, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 30, paddingRight: 10 }}>
+              <Txt w={700} size={16} color={colors.onAccent}>시작하기</Txt>
+              <View style={{ width: 34, height: 34, borderRadius: 999, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon d={ICON.arrowRight} size={18} color="#000000" />
+              </View>
+            </Tap>
+            <Txt size={14} color="#6E6E73">또는</Txt>
             <Tap to="SignIn" label="로그인" style={{ height: 44, justifyContent: 'center' }}>
-              <Txt w={600} size={15}>로그인</Txt>
+              <Txt w={600} size={16}>로그인</Txt>
             </Tap>
           </>
         )}

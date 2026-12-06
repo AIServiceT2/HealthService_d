@@ -2,12 +2,12 @@
 // 가입: POST /guilds/{id}/members/me (추천 길드 가입, src/api/account.ts joinGuild).
 // 2026-11-24 팀 결정으로 길드장 확인 요청 기능이 빠져, 시안 안내 문구('길드장에게 확인 요청')를 가입 완료 화면 문구로 바꿨다.
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HttpError } from '../../../src/api/http';
 import { api } from '../../../src/auth/session';
 import { errorMessage } from '../../../src/game/useLoad';
-import { Icon, Scrim, Tap, Txt, colors, radius, useGo, PopIn } from '../../../src/ui/kit';
+import { Icon, Scrim, Tap, Txt, colors, radius, useGo, PopIn, Spinner } from '../../../src/ui/kit';
 import { DICON } from '../../../src/guild/design';
 
 export default function GuildJoinConfirm() {
@@ -83,7 +83,7 @@ export default function GuildJoinConfirm() {
           </Tap>
           <Tap onPress={join} label="가입하기" disabled={busy}
             style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: busy ? 0.5 : 1 }}>
-            {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>가입하기</Txt>}
+            {busy ? <Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /> : <Txt w={700} size={15} color={colors.onAccent}>가입하기</Txt>}
           </Tap>
         </View>
       </PopIn>

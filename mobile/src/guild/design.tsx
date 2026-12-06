@@ -1,15 +1,16 @@
 // 길드 화면 공통 부품 (시안 design 2 '02 길드' 묶음, src/publish/parts/d.tsx에서 옮김).
 // 값이 있으면 실제 값, 서버에 없는 값은 빈 상태('—' 또는 짧은 안내)로 보여 준다. 자리표시 글자는 보이지 않는다.
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Animated, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Tap, Txt, colors, radius, size } from '../ui/kit';
+import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Tap, Txt, colors, fonts, radius, size } from '../ui/kit';
 import type { GuildBoss } from '../api/game';
 
-/** 길드 화면에서 쓰는 MingCute 경로 (시안에서 복사). chat·send는 시안에 없어 같은 모양으로 그림. */
+/** 길드 화면에서 쓰는 MingCute 경로 (시안에서 복사). chat·send는 시안에 없어 MingCute chat_2_line·send_plane_line을 씀. */
 export const DICON = {
   userAdd: 'M16 14a5 5 0 0 1 5 5v2a1 1 0 1 1-2 0v-2a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v2a1 1 0 1 1-2 0v-2a5 5 0 0 1 5-5zm4-6a1 1 0 0 1 1 1v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 1 1 0-2h1V9a1 1 0 0 1 1-1m-8-6a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  bookmarkFill: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22z', // MingCute bookmark_fill
   bookmark: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22zm3-1a1 1 0 0 0-1 1v15.057l5.128-3.663a1.5 1.5 0 0 1 1.744 0L18 20.057V5a1 1 0 0 0-1-1z',
   chevronRight: 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z',
   trophy: 'M16.617 3a2 2 0 0 1 1.985 1.752L18.758 6h.668a2.29 2.29 0 0 1 2.246 2.74l-.201 1.005a4.05 4.05 0 0 1-2.972 3.13 7.184 7.184 0 0 1-5.5 4.056V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.069a7.184 7.184 0 0 1-5.498-4.056 4.05 4.05 0 0 1-2.972-3.13l-.201-1.006A2.29 2.29 0 0 1 4.574 6h.668l.156-1.248A2 2 0 0 1 7.383 3zm0 2H7.383L6.86 9.178a5.18 5.18 0 1 0 10.28 0zm2.81 3h-.42l.117.93c.05.406.067.808.05 1.203.13-.183.23-.388.294-.61l.042-.17.2-1.006a.29.29 0 0 0-.217-.34zM4.991 8h-.418a.29.29 0 0 0-.285.347l.201 1.005c.058.289.174.553.336.78-.017-.394 0-.796.05-1.202z',
@@ -22,12 +23,10 @@ export const DICON = {
   menu: 'M20 18a1 1 0 0 1 .117 1.993L20 20H4a1 1 0 0 1-.117-1.993L4 18zm0-7a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0-7a1 1 0 1 1 0 2H4a1 1 0 0 1 0-2z',
   search: 'M10.5 2a8.5 8.5 0 1 0 5.262 15.176l3.652 3.652a1 1 0 0 0 1.414-1.414l-3.652-3.652A8.5 8.5 0 0 0 10.5 2M4 10.5a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0',
   qr: 'M14 13a1 1 0 0 1 .993.883L15 14v6a1 1 0 0 1-1.993.117L13 20v-6a1 1 0 0 1 1-1m3 4.5a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1m3-4.5a1 1 0 0 1 .993.883L21 14v6a1 1 0 0 1-1.993.117L19 20v-6a1 1 0 0 1 1-1M9 13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm0 2H5v4h4zm8-2a1 1 0 0 1 .993.883L18 14v1.5a1 1 0 0 1-1.993.117L16 15.5V14a1 1 0 0 1 1-1M9 3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm10 0a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 5H5v4h4zm10 0h-4v4h4z',
-  // 말풍선 + 점 3개 (MingCute 선 아이콘과 같은 굵기로 그림)
-  chat: [
-    'M12 3c4.97 0 9 3.582 9 8s-4.03 8-9 8a10.4 10.4 0 0 1-3.05-.47L5.2 20.73a1 1 0 0 1-1.45-1.13l.78-3.12C3.57 15.06 3 13.6 3 11c0-4.418 4.03-8 9-8m0 2c-3.96 0-7 2.77-7 6 0 1.94.5 3.07 1.37 4.17a1 1 0 0 1 .18.86l-.4 1.6 2.1-1.23a1 1 0 0 1 .82-.08c.9.32 1.89.5 2.93.5 3.96 0 7-2.77 7-6s-3.04-6-7-6',
-    'M7.6 11a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m3.2 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0m3.2 0a1.2 1.2 0 1 0 2.4 0 1.2 1.2 0 1 0-2.4 0',
-  ],
-  send: 'M12 4a1 1 0 0 1 .707.293l6 6a1 1 0 0 1-1.414 1.414L13 7.414V19a1 1 0 1 1-2 0V7.414l-4.293 4.293a1 1 0 0 1-1.414-1.414l6-6A1 1 0 0 1 12 4',
+  // MingCute chat_2_line (2026-12-06: 직접 그린 모양 → 공식 MingCute)
+  chat: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10a9.95 9.95 0 0 1-5.168-1.438l-3.032.892A1.01 1.01 0 0 1 2.546 20.2l.892-3.032A9.958 9.958 0 0 1 2 12C2 6.477 6.477 2 12 2m0 2a8 8 0 0 0-6.759 12.282c.227.357.305.807.177 1.24l-.441 1.501 1.501-.441c.433-.128.883-.05 1.24.177A8 8 0 1 0 12 4m-3.5 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3m7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3',
+  // MingCute send_plane_line
+  send: 'M20.25 3.532a1 1 0 0 1 1.183 1.329l-6 15.5a1 1 0 0 1-1.624.362l-3.382-3.235-1.203 1.202c-.636.636-1.724.186-1.724-.714v-3.288L2.309 9.723a1 1 0 0 1 .442-1.691l17.5-4.5Zm-2.114 4.305-7.998 6.607 3.97 3.798zm-1.578-1.29L4.991 9.52l3.692 3.53 7.875-6.505Z',
 } as const;
 
 /** 아바타 동그라미 색 (사진이 없어 시안의 회색 단계를 순서대로 씀). */
@@ -60,6 +59,35 @@ export const bossPeriod = (boss: GuildBoss) => {
 };
 
 /** 뒤로가기 버튼 모양 그대로, 누르면 onPress만 실행 (한 화면 안의 단계 되돌리기용). */
+/** 길드 저장(북마크) 버튼. 저장하면 라임으로 차며 통통 튄다 (마이크로 인터랙션) */
+export function BookmarkButton({ on, onPress, style }: { on: boolean; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
+  const pop = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    pop.setValue(0.7);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: false, speed: 14, bounciness: 14 }).start();
+  }, [on, pop]);
+  return (
+    <Tap label={on ? '길드 저장 취소' : '길드 저장'} onPress={onPress} disabled={!onPress}
+      style={[{ width: 48, height: 48, borderRadius: 999, backgroundColor: on ? colors.accent : '#000000', alignItems: 'center', justifyContent: 'center' }, style]}>
+      <Animated.View accessibilityState={{ selected: on }} style={{ transform: [{ scale: pop }] }}>
+        <Icon d={on ? DICON.bookmarkFill : DICON.bookmark} size={20} color={on ? colors.onAccent : '#FFFFFF'} />
+      </Animated.View>
+    </Tap>
+  );
+}
+
+/** 저장한 길드 표시 (이름 옆·카드 위) */
+export function BookmarkChip({ compact = false }: { compact?: boolean }) {
+  return (
+    <View accessible accessibilityLabel="저장한 길드" style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, height: compact ? 24 : 26, paddingHorizontal: compact ? 7 : 10, borderRadius: 999, backgroundColor: colors.accent }}>
+      <Icon d={DICON.bookmarkFill} size={compact ? 12 : 13} color={colors.onAccent} />
+      {!compact && <Txt w={700} size={12} color={colors.onAccent}>저장한 길드</Txt>}
+    </View>
+  );
+}
+
 export function BackTap({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <Tap onPress={onPress} label="뒤로" style={[{
@@ -195,12 +223,17 @@ export type GuildDetailView = {
   memberCount?: number;
   avatarFills?: string[];
   boss?: GuildBoss | null;
+  /** 길드 한 줄 소개 (만든 사람 기기에만 저장, src/guild/intro.ts) */
+  intro?: string | null;
   /** 친구 초대 버튼 (길드장만, API-012) */
   onInvite?: () => void;
+  /** 저장한 길드인지 (이 기기, src/guild/bookmarks.ts) */
+  bookmarked?: boolean;
+  onBookmark?: () => void;
 };
 
 /** 길드 상세 화면 본문 (GuildDetail). 값이 없으면 시안 자리표시를 그대로 보여 준다. */
-export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onInvite }: GuildDetailView) {
+export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
   const n = memberCount != null ? String(memberCount) : '—';
   const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
   return (
@@ -228,7 +261,7 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
       </View>
       {/* 손글씨 문구 (시안 글꼴 Nanum Pen Script, app/_layout.tsx에서 불러옴) */}
       <Txt size={20} color={colors.accent} align="center" accessibilityElementsHidden importantForAccessibility="no"
-        style={{ position: 'absolute', left: 238, top: 108, lineHeight: 20, fontFamily: 'NanumPenScript-Regular', transform: [{ rotate: '-7deg' }] }}>
+        style={{ position: 'absolute', left: 238, top: 108, lineHeight: 20, fontFamily: fonts.medium, transform: [{ rotate: '-7deg' }] }}>
         오늘도{'\n'}같이{'\n'}한 세트!
       </Txt>
 
@@ -239,14 +272,13 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
           <Icon d={DICON.userAdd} size={20} color="#FFFFFF" />
         </Tap>
       )}
-      {/* TODO: 길드 저장 API 없음 — 버튼 모양만 */}
-      <Tap label="길드 저장" style={{ position: 'absolute', right: 20, top: 52, width: 48, height: 48, borderRadius: 999, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
-        <Icon d={DICON.bookmark} size={20} color="#FFFFFF" />
-      </Tap>
+      {/* 길드 저장(북마크). TODO(API 없음): 이 기기에만 저장 (src/guild/bookmarks.ts) */}
+      <BookmarkButton on={bookmarked} onPress={onBookmark} style={{ position: 'absolute', right: 20, top: 52 }} />
 
       {/* 길드 이름·길드장·참여 인원 */}
       <View style={{ position: 'absolute', left: 20, top: 488, width: 210, flexDirection: 'column', gap: 8 }}>
         <Txt face="display" size={24} lh={1.15} accessibilityRole="header" numberOfLines={2}>{name ?? '—'}</Txt>
+        {bookmarked && <BookmarkChip />}
         {/* 시안은 분야('하체'). 분야 API가 없어 길드장 이름을 두고, 모르면 '—' (TODO(API 없음): 길드 분야) */}
         <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -281,9 +313,9 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, onI
       </View>
 
       {/* 길드 소개 */}
-      <Txt size={14} lh={1.5} color={colors.textSecondary} style={{ position: 'absolute', left: 20, right: 20, top: 690 }}>
-        {/* TODO(API 없음): 길드 소개(길드장이 작성) API */}
-        길드 소개가 아직 없어요
+      {/* TODO(API 없음): 길드 소개를 서버에 저장하는 API. 지금은 만든 사람 기기에만 있다 */}
+      <Txt size={14} lh={1.5} color={intro ? colors.text : colors.textSecondary} style={{ position: 'absolute', left: 20, right: 20, top: 690 }}>
+        {intro ?? '길드 소개가 아직 없어요'}
       </Txt>
     </>
   );
@@ -301,7 +333,7 @@ export type GuildHomeView = {
 };
 
 /** 길드 홈 화면 본문 (GuildHome). 확인 요청 목록 자리는 2026-11-24 팀 결정으로 길드 채팅이 됐다. */
-export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, onChat }: GuildHomeView) {
+export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, onChat, bottomSpace, bookmarked = false }: GuildHomeView & { bottomSpace?: number; bookmarked?: boolean }) {
   const pct = boss ? bossHpPct(boss) : 0;
   // 칩: 시안은 분야·인원·공개 여부. 분야·공개 여부는 서버에 없어(TODO(API 없음): 길드 분야·공개 설정) 인원·길드장만 둔다
   const chips = [`길드원 ${memberCount ?? '—'}명`, `길드장 ${leaderName ?? '—'}`];
@@ -310,6 +342,8 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       {/* 상단 바 */}
       <BackButton />
       <TopTitle>{name ?? '—'}</TopTitle>
+      {/* 저장한 길드면 제목 아래 북마크 표시 */}
+      {bookmarked && <View style={{ position: 'absolute', left: 0, right: 0, top: 84, alignItems: 'center' }}><BookmarkChip compact /></View>}
       {onInvite && (
         <Tap onPress={onInvite} label="친구 초대" style={{ position: 'absolute', right: 12, top: 48, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={DICON.userAdd} size={22} color="#FFFFFF" />
@@ -328,7 +362,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       {/* 이번 주 레이드 카드 */}
       <Tap to="GuildRaid" label="이번 주 레이드 보기" style={{ position: 'absolute', left: 20, right: 20, top: 146, height: 214, padding: 18, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
         <Glow id="homeRaidGlow" size={220} alpha={0.18} style={{ right: -30, top: -20 }} />
-        <Img src="boss_attack" style={{ position: 'absolute', right: 4, top: 10, width: 150, height: 150 }} />
+        <Img src="boss_reaper" style={{ position: 'absolute', right: 4, top: 10, width: 150, height: 150 }} />
         <View style={{ width: 180, gap: 6 }}>
           <Txt w={700} size={13} color={colors.accent}>이번 주 레이드</Txt>
           {/* TODO(API 없음): 보스 이름 — 이름 대신 '주간 보스'로 둔다 */}
@@ -345,7 +379,10 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
           <Bar pct={pct} height={10} />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Txt size={13} color={colors.textSecondary}>길드 총 피해 {boss ? boss.guildTotalDamage.toLocaleString() : '—'}</Txt>
-            <Txt w={600} size={13}>레이드 보기 ›</Txt>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+              <Txt w={600} size={13}>레이드 보기</Txt>
+              <Icon d={DICON.chevronRight} size={14} color={colors.text} />
+            </View>
           </View>
         </View>
       </Tap>
@@ -353,7 +390,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       {/* 이번 주 기여 순위 */}
       <View style={{ position: 'absolute', left: 20, right: 20, top: 384, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Txt w={700} size={17} accessibilityRole="header">이번 주 기여 순위</Txt>
-        <Tap to="GuildRaid"><Txt size={13} color={colors.textSecondary}>전체 보기 ›</Txt></Tap>
+        <Tap to="GuildRaid" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Txt size={13} color={colors.textSecondary}>전체 보기</Txt><Icon d={DICON.chevronRight} size={14} color={colors.textSecondary} /></Tap>
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 418, gap: 8 }}>
         {/* TODO(API 없음): 이번 주 길드원별 피해 합계(기여 순위) API. 시안의 3줄(52px × 3 + 간격) 자리에 안내만 보인다 */}
@@ -366,7 +403,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
       <Tap onPress={onChat} to={onChat ? undefined : 'GuildChat'} label="길드 채팅 열기"
         style={{ position: 'absolute', left: 20, right: 20, top: 612, height: 64, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1.5, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon d={[...DICON.chat]} size={20} color={colors.accent} />
+          <Icon d={DICON.chat} size={20} color={colors.accent} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt w={700} size={14}>길드 채팅</Txt>
@@ -375,7 +412,7 @@ export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, o
         <Icon d={DICON.chevronRight} size={20} color={colors.textSecondary} />
       </Tap>
 
-      <BottomArea>
+      <BottomArea style={bottomSpace != null ? { bottom: bottomSpace } : undefined}>
         <PrimaryButton label="운동하러 가기" to="WorkoutSelectCard" />
       </BottomArea>
     </>

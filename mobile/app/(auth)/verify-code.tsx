@@ -3,8 +3,7 @@
 // 이메일은 비밀번호 찾기 화면이 params.email로 넘겨 주면 그 값을, 없으면 '입력하신 이메일'을 보여 준다.
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { BackButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { BackButton, ICON, Icon, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 import { StepArt, StepBar } from '../../src/onboarding/design';
 
 // 코드 칸 6개: [글자, 테두리 색, 테두리 두께]. 받은 코드가 없으니 모두 빈 칸, 첫 칸에 커서(null)
@@ -23,15 +22,11 @@ export default function VerifyCode() {
 
       {/* 편지 그림 */}
       <StepArt>
-        <Svg width={60} height={56} viewBox="0 0 60 56" fill="none">
-          <Rect x={10} y={4} width={38} height={26} rx={4} stroke="#FFFFFF" strokeWidth={3} />
-          <Circle cx={18} cy={13} r={2.5} fill="#FFFFFF" />
-          <Circle cx={25} cy={13} r={2.5} fill="#FFFFFF" />
-          <Circle cx={32} cy={13} r={2.5} fill="#FFFFFF" />
-          <Path d="M4 26v24h52V26" stroke="#FFFFFF" strokeWidth={3.2} strokeLinejoin="round" />
-          <Path d="M4 26l26 16 26-16" stroke="#FFFFFF" strokeWidth={3.2} strokeLinejoin="round" />
-          <Circle cx={54} cy={20} r={4} fill={colors.accent} />
-        </Svg>
+        {/* MingCute mail_line (2026-12-06: 직접 그린 편지 그림 → 공식 MingCute) */}
+        <View>
+          <Icon d={ICON.mail} size={56} color="#FFFFFF" />
+          <View style={{ position: 'absolute', right: 0, top: 6, width: 10, height: 10, borderRadius: 999, backgroundColor: colors.accent }} />
+        </View>
       </StepArt>
 
       <View style={{ position: 'absolute', left: 20, right: 20, top: 228, gap: 8 }}>

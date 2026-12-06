@@ -26,6 +26,10 @@ export const notifyPref = {
 export const leaveGuild = (guildId: string) =>
   http.request<void>(`/guilds/${encodeURIComponent(guildId)}/members/me`, { method: 'DELETE' });
 
+/** [추가] 회원탈퇴 DELETE /me (노션 명세에 없음, 2026-12-05). 비밀번호로 본인을 다시 확인한다. */
+export const deleteAccount = (password: string) =>
+  http.request<void>('/me', { method: 'DELETE', body: { password } });
+
 /**
  * 로그아웃 뒤 시작 화면으로: 쌓인 화면을 모두 닫은 다음(다음 프레임) 시작 화면으로 바꾼다.
  * 닫기와 바꾸기를 같은 순간에 부르면 닫기가 바꾸기를 덮어써 이전 화면(홈)에 남는다 (2026-12-02 확인).
