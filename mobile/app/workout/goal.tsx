@@ -86,7 +86,7 @@ export default function GoalSetupCard() {
       </View>
 
       {/* 오늘 상한 · 공략 대상 (시안 밖 추가 블록) */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 690, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 698, gap: 6 }}>
         {cap && (
           <Txt size={13} color={cap.remaining === 0 ? colors.warning : colors.textSecondary}>
             오늘 {exerciseName(cap.exerciseCode)} 상한 {cap.reserved} / {cap.cap}회{cap.remaining === 0 ? ' · 오늘은 보상이 더 쌓이지 않아요' : ''}
@@ -100,7 +100,7 @@ export default function GoalSetupCard() {
         </View>
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 24 }}>
         <PrimaryButton label="운동 시작" to="CameraConsent" params={next} style={{ alignSelf: 'center' }} />
       </View>
     </Screen>
