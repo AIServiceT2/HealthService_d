@@ -100,6 +100,7 @@ export default function GoalSetupCard() {
         </View>
       </View>
 
+      {/* 위 '공략 대상' 알약(698~754)과 겹치지 않게 다른 화면(64)보다 버튼을 낮게 둔다 (main 09d20dc) */}
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 24 }}>
         <PrimaryButton label="운동 시작" to="CameraConsent" params={next} style={{ alignSelf: 'center' }} />
       </View>

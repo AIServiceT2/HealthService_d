@@ -4,6 +4,7 @@
 // 막대·평균은 운동이 달라도 횟수를 그냥 더한다 (운동마다 1회의 무게가 달라 단순 합은 참고값) [제안].
 // 막대: 확정 = 지급 완료(REWARDED), 확정 대기 = 승인·지급 전 처리 중(SUBMITTED·PREPARED·PENDING_REVIEW·APPROVED) [제안]
 // 취소·반려·종료 건은 막대와 평균에서 뺀다.
+// 2026-12-07 이시은 요청: 하단 바 '길드' 탭 자리를 '운동 기록'으로 → 이 화면은 탭 화면(뒤로 버튼 없음, 아래 하단 바).
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -11,9 +12,10 @@ import type { Submission } from '../../src/api/game';
 import { exerciseName, skillName, statusCopy } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
+import { TAB_SPACE, TabBar } from '../../src/ui/TabBar';
 import { findExercise, type ExerciseCategory } from '../../src/workout/catalog';
 import { NEXT, RecordRow, TONE_COLOR, abs, kstDateKey, kstTime, kstWeek, weekOfMonth, ymd } from '../../src/home/design';
-import { BackButton, ErrorState, FRAME, ICON, Icon, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ErrorState, FRAME, ICON, Icon, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
 const TABS: { label: string; category: ExerciseCategory | null }[] = [
   { label: '전체', category: null }, { label: '하체', category: 'LOWER' }, { label: '상체', category: 'UPPER' },
@@ -83,15 +85,15 @@ export default function WorkoutRecord() {
 
   const listTop = 610;
   const rows = Math.max(todays.length, 1);
-  const contentH = Math.max(height, FRAME.height, listTop + rows * 64 + 52 + 48);
+  const contentH = Math.max(height, FRAME.height, listTop + rows * 64 + 52 + 48 + TAB_SPACE);
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ height: contentH }} bounces={false}
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={reload} tintColor={colors.accent} />}>
-      <BackButton style={{ top: 50 }} />
 
       {/* 운동 분야 탭: 받은 이번 주 기록을 앱에서 분야별로 거른다 */}
-      <View accessibilityRole="tablist" style={abs({ left: 64, right: 8, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
+      <View accessibilityRole="tablist" style={abs({ left: 16, right: 16, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
         {TABS.map((t, i) => (
           <Tap key={t.label} label={t.label} onPress={() => { setTab(i); setPicked(null); }}
             style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
@@ -222,5 +224,7 @@ export default function WorkoutRecord() {
         </>
       )}
     </ScrollView>
+    <TabBar active="records" />
+    </View>
   );
 }

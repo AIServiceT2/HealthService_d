@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HttpError } from '../../src/api/http';
 import { errorMessage } from '../../src/game/useLoad';
 import { exerciseName, uuidV4 } from '../../src/game/rules';
-import { BackButton, EmptyState, ErrorState, Icon, Loading, PrimaryButton, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
+import { BackButton, EmptyState, ErrorState, Icon, Loading, PopupCard, PopupLayer, PrimaryButton, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
 import { DICON } from '../../src/guild/design';
 import { UserAvatar } from '../../src/guild/UserAvatar';
 import { guildChat, type ChatMessage } from '../../src/guild/api';
@@ -299,7 +299,8 @@ export default function GuildChat() {
         {!data
           ? (guildLoading ? <Loading /> : <ErrorState message={guildError ?? '길드 정보를 불러오지 못했어요'} kind={guildErrorKind} onRetry={reloadGuild} />)
           : <EmptyState message={'아직 가입한 길드가 없어요.\n길드에 들어가면 길드원과 채팅할 수 있어요.'}
-              action={<PrimaryButton label="길드 만들기" to="GuildCreate" style={{ marginTop: 8 }} />} />}
+              // 2026-12-07 이시은 요청: 길드 만들기 버튼은 길드 페이지로 보낸다
+              action={<PrimaryButton label="길드 둘러보기" to="GuildHome" style={{ marginTop: 8 }} />} />}
       </View>
     );
   }
@@ -450,25 +451,18 @@ export default function GuildChat() {
         </Tap>
       </View>
 
-      {/* 지우기 확인 (Alert는 웹에서 뜨지 않아 화면 안에 그린다) */}
+      {/* 지우기 확인 (Alert는 웹에서 뜨지 않아 화면 안에 그린다). 2026-12-07 이시은 요청: 공통 팝업 모양 (src/ui/kit.tsx PopupCard) */}
       {confirm && (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-          <Pressable accessibilityLabel="닫기" onPress={() => !deleting && setConfirm(null)}
-            style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
-          <View accessibilityViewIsModal style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(insets.bottom, 12) + 20, padding: 20, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 8 }}>
-            <Txt w={700} size={17} accessibilityRole="header">메시지를 지울까요?</Txt>
-            {target?.body ? <Txt size={14} numberOfLines={2}>“{target.body}”</Txt> : null}
-            <Txt size={13} color={colors.textSecondary}>길드원에게는 ‘삭제된 메시지예요’로 보여요.</Txt>
-            <View style={{ marginTop: 12, flexDirection: 'row', gap: 10 }}>
-              <Tap onPress={() => setConfirm(null)} disabled={deleting} label="취소" style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-                <Txt w={700} size={15}>취소</Txt>
-              </Tap>
-              <Tap onPress={() => { void hide(); }} disabled={deleting} label="지우기" style={{ flex: 1, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: deleting ? 0.5 : 1 }}>
-                <Txt w={700} size={15} color={colors.onAccent}>{deleting ? '지우는 중' : '지우기'}</Txt>
-              </Tap>
-            </View>
-          </View>
-        </View>
+        <PopupLayer onDismiss={() => !deleting && setConfirm(null)}>
+          <PopupCard
+            eyebrow="메시지 지우기"
+            title="메시지를 지울까요?"
+            message="길드원에게는 ‘삭제된 메시지예요’로 보여요."
+            info={target?.body ? <Txt size={14} numberOfLines={2} align="center" style={{ paddingVertical: 10 }}>“{target.body}”</Txt> : undefined}
+            cancelLabel="취소" onCancel={() => setConfirm(null)}
+            confirmLabel="지우기" onConfirm={() => { void hide(); }} busy={deleting}
+          />
+        </PopupLayer>
       )}
     </KeyboardAvoidingView>
   );

@@ -20,8 +20,14 @@ export const clearLoadCache = () => cache.clear();
 export const peekCache = <T,>(key: string) => cache.get(key) as T | undefined;
 export const putCache = (key: string, value: unknown) => { cache.set(key, value); };
 
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[], opts: { key?: string } = {}) {
-  const key = opts.key;
+/** key를 주지 않은 화면도 기억하도록, 불러오는 함수의 코드 + deps로 key를 만든다 (2026-12-07 이시은 요청: 화면 넘어갈 때 매번 로딩이 뜸).
+ *  같은 코드·같은 값이면 같은 조회라 같은 결과를 써도 된다. deps를 글자로 바꾸지 못하면 기억하지 않는다 */
+function autoKey(load: () => unknown, deps: unknown[]): string | undefined {
+  try { return `auto:${load.toString()}:${JSON.stringify(deps)}`; } catch { return undefined; }
+}
+
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], opts: { key?: string; /** false면 기억하지 않음 (상태가 계속 바뀌는 제출건 등) */ cache?: boolean } = {}) {
+  const key = opts.cache === false ? undefined : opts.key ?? autoKey(load, deps);
   const [data, setDataState] = useState<T | null>(() => (key && cache.has(key) ? (cache.get(key) as T) : null));
   const setData: typeof setDataState = (v) => setDataState((prev) => {
     const next = typeof v === 'function' ? (v as (p: T | null) => T | null)(prev) : v;

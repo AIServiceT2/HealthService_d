@@ -9,9 +9,10 @@ import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { EXERCISE_CATALOG, type ExerciseCategory } from '../../src/workout/catalog';
 import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
-import { BackButton, ErrorState, FRAME, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { ErrorState, FRAME, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
-const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
+const LOCK = 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2';
+const BARS = 'M20 3.5A1.5 1.5 0 0 1 21.5 5v14a1.5 1.5 0 0 1-3 0V5A1.5 1.5 0 0 1 20 3.5m-4 3A1.5 1.5 0 0 1 17.5 8v11a1.5 1.5 0 0 1-3 0V8A1.5 1.5 0 0 1 16 6.5m-4 3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-3 0v-8A1.5 1.5 0 0 1 12 9.5m-4 3A1.5 1.5 0 0 1 9.5 14v5a1.5 1.5 0 0 1-3 0v-5A1.5 1.5 0 0 1 8 12.5m-4 3A1.5 1.5 0 0 1 5.5 17v2a1.5 1.5 0 0 1-3 0v-2A1.5 1.5 0 0 1 4 15.5';
 
 type Group = ExerciseCategory;
 type Card = { key: string; name: string; img: keyof typeof IMG; part: string; code: string | null };
@@ -56,7 +57,8 @@ export default function WorkoutSelectCard() {
   if (!data) {
     return (
       <Screen>
-        <BackButton fallback="Home" />
+{/* 하단 바의 '운동' 탭 첫 화면이라 뒤로가기 없이 제목만 둔다 (2026-12-07 이시은 요청) */}
+        <Txt accessibilityRole="header" face="display" size={24} style={{ position: 'absolute', left: 20, top: 58 }}>운동</Txt>
         <View style={{ position: 'absolute', left: 0, right: 0, top: 104, bottom: 0 }}>
           {loading ? <Loading label="운동 목록을 불러오는 중" /> : <ErrorState message={error ?? '운동 목록을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
@@ -67,7 +69,8 @@ export default function WorkoutSelectCard() {
 
   return (
     <Screen>
-      <BackButton fallback="Home" />
+      {/* 하단 바의 '운동' 탭 첫 화면이라 뒤로가기 없이 제목만 둔다 (2026-12-07 이시은 요청) */}
+      <Txt accessibilityRole="header" face="display" size={24} style={{ position: 'absolute', left: 20, top: 58 }}>운동</Txt>
 
       {/* 운동 분야 탭: 고른 탭은 라임 알약 (2026-12-06, 참고 이미지 5) */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: 104, height: 68, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.bg, shadowColor: '#000000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.6, shadowRadius: 10, elevation: 6, zIndex: 1 }}>

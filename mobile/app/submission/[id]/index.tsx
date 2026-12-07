@@ -46,7 +46,7 @@ export default function SubmissionDetail() {
       cap = caps?.items.find((c) => c.exerciseCode === submission.exerciseCode) ?? null;
     }
     return { submission, preview, cap, target };
-  }, [id]);
+  }, [id], { cache: false }); // 상태가 계속 바뀌어서 예전 상태를 먼저 그리지 않는다
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
 

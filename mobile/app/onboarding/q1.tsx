@@ -12,7 +12,7 @@ export default function OnboardQ1() {
   const { selected, toggle } = useChoices([], true);
   return (
     <OnboardFrame
-      step={1} backTo="GenderStep"
+      step={3} backTo="GenderStep"
       title={'전운시에서 무엇을\n얻고 싶으십니까?'}
       desc="해당하는 것을 모두 골라 주십시오."
       next="OnboardQ2"

@@ -1,36 +1,38 @@
 // 길드 화면 공통 부품 (시안 design 2 '02 길드' 묶음, src/publish/parts/d.tsx에서 옮김).
 // 값이 있으면 실제 값, 서버에 없는 값은 빈 상태('—' 또는 짧은 안내)로 보여 준다. 자리표시 글자는 보이지 않는다.
 import { EXERCISE_CATALOG } from '../workout/catalog';
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Image, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Image, ScrollView, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Spinner, Tap, Txt, colors, fonts, radius, size } from '../ui/kit';
+import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Spinner, Tap, Txt, colors, fonts, radius, size, useGo } from '../ui/kit';
 import type { GuildBoss } from '../api/game';
 import { UserAvatar } from './UserAvatar';
+import type { GuildMember } from '../home/api';
 
 /** 길드 화면에서 쓰는 MingCute 경로 (시안에서 복사). chat·send는 시안에 없어 MingCute chat_2_line·send_plane_line을 씀. */
 export const DICON = {
   // 카메라 (길드 대표 사진 바꾸기, 2026-12-07). evenodd로 그린 단순한 모양
   camera: 'M9 4a1 1 0 0 0-.832.445L7.13 6H5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2.13l-1.038-1.555A1 1 0 0 0 15 4zm.535 2h4.93l1.037 1.555A1 1 0 0 0 16.334 8H19a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h2.666a1 1 0 0 0 .832-.445zM12 9.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7m0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3',
-  userAdd: 'M16 14a5 5 0 0 1 5 5v2a1 1 0 1 1-2 0v-2a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v2a1 1 0 1 1-2 0v-2a5 5 0 0 1 5-5zm4-6a1 1 0 0 1 1 1v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 1 1 0-2h1V9a1 1 0 0 1 1-1m-8-6a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  userAdd: 'M16 14a5 5 0 0 1 5 5v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1a5 5 0 0 1 5-5zm4-6a1 1 0 0 1 1 1v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 1 1 0-2h1V9a1 1 0 0 1 1-1m-8-6a5 5 0 1 1 0 10 5 5 0 0 1 0-10',
   bookmarkFill: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22z', // MingCute bookmark_fill
   bookmark: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22zm3-1a1 1 0 0 0-1 1v15.057l5.128-3.663a1.5 1.5 0 0 1 1.744 0L18 20.057V5a1 1 0 0 0-1-1z',
-  chevronRight: 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z',
-  trophy: 'M16.617 3a2 2 0 0 1 1.985 1.752L18.758 6h.668a2.29 2.29 0 0 1 2.246 2.74l-.201 1.005a4.05 4.05 0 0 1-2.972 3.13 7.184 7.184 0 0 1-5.5 4.056V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.069a7.184 7.184 0 0 1-5.498-4.056 4.05 4.05 0 0 1-2.972-3.13l-.201-1.006A2.29 2.29 0 0 1 4.574 6h.668l.156-1.248A2 2 0 0 1 7.383 3zm0 2H7.383L6.86 9.178a5.18 5.18 0 1 0 10.28 0zm2.81 3h-.42l.117.93c.05.406.067.808.05 1.203.13-.183.23-.388.294-.61l.042-.17.2-1.006a.29.29 0 0 0-.217-.34zM4.991 8h-.418a.29.29 0 0 0-.285.347l.201 1.005c.058.289.174.553.336.78-.017-.394 0-.796.05-1.202z',
-  gift: 'M9 2a3.99 3.99 0 0 1 3 1.354A3.99 3.99 0 0 1 15 2h.5A1.5 1.5 0 0 1 17 3.5V4c0 .729-.195 1.412-.535 2H19a2 2 0 0 1 2 2v3a2 2 0 0 1-1 1.732V18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5.268A2 2 0 0 1 3 11V8a2 2 0 0 1 2-2h2.535A3.982 3.982 0 0 1 7 4v-.5A1.5 1.5 0 0 1 8.5 2zm9 11h-5v6h4l.117-.007a1 1 0 0 0 .876-.876L18 18zm-7 0H6v5a1 1 0 0 0 .883.993L7 19h4zm8-5h-6v3h6zm-8 0H5v3h6zM9 4a2 2 0 0 0 2 2 2 2 0 0 0-2-2m6 0a2 2 0 0 0-2 2 2 2 0 0 0 2-2',
-  info: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m-.01 6c.558 0 1.01.452 1.01 1.01v5.124A1 1 0 0 1 12.5 18h-.49A1.01 1.01 0 0 1 11 16.99V12a1 1 0 1 1 0-2zM12 7a1 1 0 1 1 0 2 1 1 0 0 1 0-2',
-  link: 'M10.232 10.231a5 5 0 0 1 6.89-.172l.181.172 2.828 2.829a5 5 0 0 1-6.89 7.243l-.18-.172-2.122-2.122a1 1 0 0 1 1.32-1.497l.094.083 2.122 2.122a3 3 0 0 0 4.377-4.1l-.135-.143-2.828-2.828a3 3 0 0 0-4.243 0 1 1 0 0 1-1.414-1.415M3.868 3.867a5 5 0 0 1 6.89-.172l.181.172L13.06 5.99a1 1 0 0 1-1.32 1.497l-.094-.083-2.121-2.121A3 3 0 0 0 5.147 9.38l.135.144 2.829 2.829a3 3 0 0 0 4.242 0 1 1 0 1 1 1.415 1.414 5 5 0 0 1-6.89.172l-.182-.172-2.828-2.829a5 5 0 0 1 0-7.07Z',
-  close: 'm12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z',
-  copy: 'M9 2a2 2 0 0 0-2 2v2h2V4h11v11h-2v2h2a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM4 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zm0 2h11v11H4z',
-  plus: 'M11 20a1 1 0 1 0 2 0v-7h7a1 1 0 1 0 0-2h-7V4a1 1 0 1 0-2 0v7H4a1 1 0 1 0 0 2h7z',
-  menu: 'M20 18a1 1 0 0 1 .117 1.993L20 20H4a1 1 0 0 1-.117-1.993L4 18zm0-7a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0-7a1 1 0 1 1 0 2H4a1 1 0 0 1 0-2z',
+  chevronRight: 'M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12 8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z',
+  trophy: 'M16.617 3a2 2 0 0 1 1.985 1.752L18.758 6h.668a2.29 2.29 0 0 1 2.246 2.74l-.201 1.005a4.05 4.05 0 0 1-2.972 3.13 7.184 7.184 0 0 1-5.5 4.056V19h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.069a7.184 7.184 0 0 1-5.498-4.056 4.05 4.05 0 0 1-2.972-3.13l-.201-1.006A2.29 2.29 0 0 1 4.574 6h.668l.156-1.248A2 2 0 0 1 7.383 3zm2.81 5h-.42l.117.93c.05.406.067.808.05 1.203.13-.183.23-.388.294-.61l.042-.17.2-1.006a.29.29 0 0 0-.217-.34zM4.991 8h-.418a.29.29 0 0 0-.285.347l.201 1.005c.058.289.174.553.336.78-.017-.394 0-.796.05-1.202z',
+  gift: 'M20 13v5a3 3 0 0 1-3 3h-4v-8zm-9 0v8H7a3 3 0 0 1-3-3v-5zM9 2a3.99 3.99 0 0 1 3 1.354A3.99 3.99 0 0 1 15 2h.5A1.5 1.5 0 0 1 17 3.5V4c0 .729-.195 1.412-.535 2H19a2 2 0 0 1 2 2v2c0 .364-.097.706-.268 1H13V8a1 1 0 1 0-2 0v3H3.268A1.99 1.99 0 0 1 3 10V8a2 2 0 0 1 2-2h2.535A3.982 3.982 0 0 1 7 4v-.5A1.5 1.5 0 0 1 8.5 2Zm0 2a2 2 0 0 0 2 2 2 2 0 0 0-2-2m6 0a2 2 0 0 0-2 2 2 2 0 0 0 2-2',
+  info: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m-.01 8H11a1 1 0 0 0-.117 1.993L11 12v4.99c0 .52.394.95.9 1.004l.11.006h.49a1 1 0 0 0 .596-1.803L13 16.134V11.01c0-.52-.394-.95-.9-1.004zM12 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2',
+  link: 'm17.303 9.524 3.182 3.182a5.5 5.5 0 1 1-7.778 7.778l-1.06-1.06a1.5 1.5 0 1 1 2.12-2.122l1.062 1.061a2.5 2.5 0 0 0 3.535-3.536l-3.182-3.182a2.5 2.5 0 0 0-2.681-.56c-.162.064-.312.13-.454.196l-.464.217c-.62.28-1.097.4-1.704-.206-.872-.872-.646-1.677.417-2.41a5.502 5.502 0 0 1 7.007.642m-6.01-6.01 1.06 1.06a1.5 1.5 0 0 1-2.12 2.122l-1.061-1.06A2.5 2.5 0 1 0 5.636 9.17l3.182 3.182a2.5 2.5 0 0 0 2.681.56c.162-.064.312-.13.454-.196l.464-.217c.62-.28 1.098-.4 1.704.206.872.872.646 1.677-.417 2.41a5.502 5.502 0 0 1-7.007-.642l-3.182-3.182a5.5 5.5 0 1 1 7.778-7.778Z',
+  close: 'm12 14.122 5.303 5.303a1.5 1.5 0 0 0 2.122-2.122L14.12 12l5.304-5.303a1.5 1.5 0 1 0-2.122-2.121L12 9.879 6.697 4.576a1.5 1.5 0 1 0-2.122 2.12L9.88 12l-5.304 5.304a1.5 1.5 0 1 0 2.122 2.12z',
+  copy: 'M9 2a2 2 0 0 0-2 2v2h2V4h11v11h-2v2h2a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM4 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z',
+  plus: 'M10.5 20a1.5 1.5 0 0 0 3 0v-6.5H20a1.5 1.5 0 0 0 0-3h-6.5V4a1.5 1.5 0 0 0-3 0v6.5H4a1.5 1.5 0 0 0 0 3h6.5z',
+  menu: 'M20 17.5a1.5 1.5 0 0 1 .144 2.993L20 20.5H4a1.5 1.5 0 0 1-.144-2.993L4 17.5zm0-7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3zm0-7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 1 1 0-3z',
   search: 'M10.5 2a8.5 8.5 0 1 0 5.262 15.176l3.652 3.652a1 1 0 0 0 1.414-1.414l-3.652-3.652A8.5 8.5 0 0 0 10.5 2M4 10.5a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0',
-  qr: 'M14 13a1 1 0 0 1 .993.883L15 14v6a1 1 0 0 1-1.993.117L13 20v-6a1 1 0 0 1 1-1m3 4.5a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1m3-4.5a1 1 0 0 1 .993.883L21 14v6a1 1 0 0 1-1.993.117L19 20v-6a1 1 0 0 1 1-1M9 13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm0 2H5v4h4zm8-2a1 1 0 0 1 .993.883L18 14v1.5a1 1 0 0 1-1.993.117L16 15.5V14a1 1 0 0 1 1-1M9 3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm10 0a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 5H5v4h4zm10 0h-4v4h4z',
+  qr: 'M14 13a1 1 0 0 1 .993.883L15 14v6a1 1 0 0 1-1.993.117L13 20v-6a1 1 0 0 1 1-1m3 4.5a1 1 0 0 1 1 1V20a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1m3-4.5a1 1 0 0 1 .993.883L21 14v6a1 1 0 0 1-1.993.117L19 20v-6a1 1 0 0 1 1-1M9 13a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2zm8 0a1 1 0 0 1 .993.883L18 14v1.5a1 1 0 0 1-1.993.117L16 15.5V14a1 1 0 0 1 1-1M9 3a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm10 0a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z',
   // MingCute chat_2_line (2026-12-06: 직접 그린 모양 → 공식 MingCute)
-  chat: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10a9.95 9.95 0 0 1-5.168-1.438l-3.032.892A1.01 1.01 0 0 1 2.546 20.2l.892-3.032A9.958 9.958 0 0 1 2 12C2 6.477 6.477 2 12 2m0 2a8 8 0 0 0-6.759 12.282c.227.357.305.807.177 1.24l-.441 1.501 1.501-.441c.433-.128.883-.05 1.24.177A8 8 0 1 0 12 4m-3.5 6.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3m7 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3',
+  chat: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10a9.95 9.95 0 0 1-5.168-1.438l-3.032.892A1.01 1.01 0 0 1 2.546 20.2l.892-3.032A9.958 9.958 0 0 1 2 12C2 6.477 6.477 2 12 2m-3.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3m7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3',
   // MingCute send_plane_line
-  send: 'M20.25 3.532a1 1 0 0 1 1.183 1.329l-6 15.5a1 1 0 0 1-1.624.362l-3.382-3.235-1.203 1.202c-.636.636-1.724.186-1.724-.714v-3.288L2.309 9.723a1 1 0 0 1 .442-1.691l17.5-4.5Zm-2.114 4.305-7.998 6.607 3.97 3.798zm-1.578-1.29L4.991 9.52l3.692 3.53 7.875-6.505Z',
+  send: 'm21.433 4.861-6 15.5a1 1 0 0 1-1.624.362l-3.382-3.235-2.074 2.073a.5.5 0 0 1-.853-.354v-4.519L2.309 9.723a1 1 0 0 1 .442-1.691l17.5-4.5a1 1 0 0 1 1.181 1.329ZM19 6.001 8.032 13.152l1.735 1.66L19 6Z',
 } as const;
 
 
@@ -214,67 +216,72 @@ export function ResultRankCard({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 // ── 길드 상세 본문 ─────────────────────────────────────────────────────
+// 2026-12-07 이시은 요청(참고 이미지: 어두운 골프 클럽 앱 상세)으로 모양을 바꿈.
+// 큰 그림(보스) + 라임 뒤로 버튼 → 칩 → 라임 길드 이름 → 아이콘 줄 → 알약 탭(소개·보스·길드원·채팅). 동작은 그대로.
 export type GuildDetailView = {
   name?: string;
   /** 이름 아래 한 줄 (분야, 없으면 길드장 이름) */
   sub?: string;
-  /** 길드 대표 사진 data URL (길드 프로필 API, 2026-12-07). 없으면 자리표시 */
+  /** 길드 대표 사진 data URL (길드 프로필 API, 2026-12-07). 없으면 이번 주 보스 그림 */
   imageUri?: string | null;
   /** 대표 사진 바꾸기 (길드장만) */
   onChangeImage?: () => void;
   /** 사진을 올리는 중 */
   imageBusy?: boolean;
   memberCount?: number;
-  /** 길드원 (API-011). 앞 3명의 프로필을 겹쳐 보인다. 모르면 아바타 없이 인원만 */
-  members?: { userId: string; nickname: string }[] | null;
   boss?: GuildBoss | null;
-  /** 길드 한 줄 소개 (만든 사람 기기에만 저장, src/guild/intro.ts) */
+  /** 길드 소개 (길드 프로필 API, 없으면 예전에 만든 사람 기기에 저장한 소개) */
   intro?: string | null;
   /** 친구 초대 버튼 (길드장만, API-012) */
   onInvite?: () => void;
   /** 저장한 길드인지 (이 기기, src/guild/bookmarks.ts) */
   bookmarked?: boolean;
   onBookmark?: () => void;
+  /** 길드원 목록 (API-011). 소속원이 아니면 없음 → '가입하면 볼 수 있어요' */
+  members?: (Pick<GuildMember, 'userId' | 'nickname'> & { role?: GuildMember['role'] })[] | null;
+  /** 채팅 탭 (소속원만) */
+  onChat?: () => void;
 };
 
-/** 길드 상세 화면 본문 (GuildDetail). 값이 없으면 시안 자리표시를 그대로 보여 준다. */
-export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy = false, memberCount, members, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
+type DetailTab = 'intro' | 'boss' | 'members';
+const HERO_H = 400;
+
+/** 길드 상세 화면 본문 (GuildDetail). 화면 전체를 스크롤로 그리고, 아래 버튼·하단 바는 화면 쪽에서 위에 얹는다. */
+export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy = false, memberCount, boss, intro, onInvite, bookmarked = false, onBookmark, members, onChat }: GuildDetailView) {
+  const router = useRouter();
+  const go = useGo();
+  const [tab, setTab] = useState<DetailTab>('intro');
   const n = memberCount != null ? String(memberCount) : '—';
-  const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
+  const chip = boss ? (boss.status === 'DEFEATED' ? '이번 주 보스 처치 완료' : '이번 주 보스 진행 중') : '주간 보스 레이드';
+  const tabs: { id: DetailTab | 'chat'; label: string }[] = [
+    { id: 'intro', label: '소개' }, { id: 'boss', label: '보스' }, { id: 'members', label: '길드원' },
+    ...(onChat ? [{ id: 'chat' as const, label: '채팅' }] : []),
+  ];
+  const back = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
+
   return (
-    <>
-      {/* 길드 대표 사진 자리 */}
-      <View
-        accessibilityLabel={imageUri ? `${name ?? '길드'} 대표 사진` : `${name ?? '길드'} 대표 사진 자리`}
-        style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 470, backgroundColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center' }}
-      >
-        {imageUri
-          ? <Image source={{ uri: imageUri }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 470 }} />
-          : <Txt w={600} size={13} color={colors.textSecondary}>대표 사진이 아직 없어요</Txt>}
-      </View>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 330, width: 390, height: 140 }}>
-        <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
+    <ScrollView style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} contentContainerStyle={{ paddingBottom: 220 }} showsVerticalScrollIndicator={false}>
+      {/* 큰 그림: 길드 대표 사진(길드 프로필 API). 없으면 이번 주 보스 그림 + 어두운 초록 */}
+      <View accessibilityLabel={imageUri ? `${name ?? '길드'} 대표 사진` : `${name ?? '길드'} 대표 그림`} style={{ height: HERO_H, backgroundColor: '#13240B', overflow: 'hidden' }}>
+        {imageUri ? <Image source={{ uri: imageUri }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} /> : (
+          <>
+            <Gradient stops={[[0, '#335F18'], [0.55, '#17300C'], [1, '#000000']]} />
+            <Glow id="detailHeroGlow" size={360} alpha={0.22} style={{ left: 15, top: 40 }} />
+            <Img src="boss_reaper" style={{ position: 'absolute', left: 45, top: 70, width: 300, height: 292 }} />
+          </>
+        )}
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 170 }}>
+          <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
+        </View>
       </View>
 
-      {/* 라임 낙서 (장식) */}
-      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', left: 0, top: 0 }}>
-      <Svg width={390} height={470} viewBox="0 0 390 470">
-        <Path d="M-10 300 C 40 270, 70 240, 95 210 C 115 186, 70 200, 60 235 C 50 270, 110 300, 150 285 C 175 276, 190 300, 230 296" fill="none" stroke={colors.accent} strokeWidth={16} strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M240 320 C 290 300, 340 290, 400 270" fill="none" stroke={colors.accent} strokeWidth={10} strokeLinecap="round" opacity={0.85} />
-        <Path d="M118 112 l18 -16 M112 132 l26 -4" fill="none" stroke={colors.accent} strokeWidth={6} strokeLinecap="round" />
-        <Path d="M258 220 C 290 214, 320 214, 350 210" fill="none" stroke={colors.accent} strokeWidth={5} strokeLinecap="round" />
-      </Svg>
-      </View>
-      {/* 손글씨 문구 (시안 글꼴 Nanum Pen Script, app/_layout.tsx에서 불러옴) */}
-      <Txt size={20} color={colors.accent} align="center" accessibilityElementsHidden importantForAccessibility="no"
-        style={{ position: 'absolute', left: 238, top: 108, lineHeight: 20, fontFamily: fonts.medium, transform: [{ rotate: '-7deg' }] }}>
-        오늘도{'\n'}같이{'\n'}한 세트!
-      </Txt>
-
-      {/* 위쪽 버튼 */}
-      <BackButton style={{ top: 52 }} />
+      {/* 위쪽 버튼: 라임 뒤로 / 오른쪽 초대·저장 */}
+      <Tap label="뒤로" onPress={back} pressScale={0.92}
+        style={{ position: 'absolute', left: 20, top: 52, width: 48, height: 48, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon d={ICON.back} size={20} color={colors.onAccent} />
+      </Tap>
       {onInvite && (
-        <Tap onPress={onInvite} label="친구 초대" style={{ position: 'absolute', right: 76, top: 52, width: 48, height: 48, borderRadius: 999, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+        <Tap onPress={onInvite} label="친구 초대" style={{ position: 'absolute', right: 76, top: 52, width: 48, height: 48, borderRadius: 999, borderWidth: 1.5, borderColor: 'rgba(255, 255, 255, 0.35)', backgroundColor: 'rgba(0, 0, 0, 0.45)', alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={DICON.userAdd} size={20} color="#FFFFFF" />
         </Tap>
       )}
@@ -283,55 +290,125 @@ export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy 
       {/* 대표 사진 바꾸기 (길드장만, 2026-12-07) */}
       {onChangeImage && (
         <Tap onPress={onChangeImage} disabled={imageBusy} label={imageUri ? '대표 사진 바꾸기' : '대표 사진 올리기'}
-          style={{ position: 'absolute', right: 20, top: 410, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: 'rgba(0, 0, 0, 0.7)', borderWidth: 1, borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          style={{ position: 'absolute', right: 20, top: HERO_H - 100, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: 'rgba(0, 0, 0, 0.7)', borderWidth: 1, borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           {imageBusy ? <Spinner size={14} /> : <Icon d={DICON.camera} size={16} color="#FFFFFF" />}
           <Txt w={600} size={13}>{imageBusy ? '올리는 중' : imageUri ? '사진 바꾸기' : '사진 올리기'}</Txt>
         </Tap>
       )}
 
-      {/* 길드 이름·길드장·참여 인원 */}
-      <View style={{ position: 'absolute', left: 20, top: 488, width: 210, flexDirection: 'column', gap: 8 }}>
-        <Txt face="display" size={24} lh={1.15} accessibilityRole="header" numberOfLines={2}>{name ?? '—'}</Txt>
-        {bookmarked && <BookmarkChip />}
-        {/* 분야(여러 개, 길드 프로필 API). 고른 분야가 없으면 길드장 이름, 모르면 '—' */}
-        <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
-        <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {members && members.length > 0 && <AvatarStack people={members.slice(0, 3)} />}
-          <Txt size={13} color={colors.textSecondary}>{n}명 참여 중</Txt>
-        </View>
-      </View>
-
-      {/* 이번 주 보스 (라임 얼룩) */}
-      <Svg width={140} height={96} viewBox="0 0 140 96" style={{ position: 'absolute', right: 18, top: 480 }}>
-        <Path d="M14 22 C 34 2, 104 0, 126 18 C 146 36, 138 78, 108 88 C 76 98, 26 94, 10 72 C -4 52, 0 34, 14 22 Z" fill={colors.accent} />
-      </Svg>
-      <View accessible accessibilityLabel={`이번 주 보스, ${bossValue}`}
-        style={{ position: 'absolute', right: 18, top: 480, width: 140, height: 96, alignItems: 'center', justifyContent: 'center' }}>
-        <Txt w={600} size={13} color="#000000" align="center">이번 주 보스</Txt>
-        <Txt face="display" size={boss ? 17 : 20} color="#000000" align="center">{bossValue}</Txt>
-      </View>
-
-      {/* 요약 숫자 3칸 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 600, height: 74, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' }}>
-        {[
-          [`${n}명`, '길드원'], [`${EXERCISE_CATALOG.length}종`, '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
-        ].map(([v, k], i) => (
-          <View key={k} style={[
-            { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
-            i === 1 && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border },
-          ]}>
-            <Txt face="display" size={18} align="center" numberOfLines={1}>{v}</Txt>
-            <Txt size={13} color={colors.textSecondary} align="center">{k}</Txt>
+      <View style={{ marginTop: -36, paddingHorizontal: 20, gap: 14 }}>
+        {/* 칩 + 인원 */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ height: 30, paddingHorizontal: 12, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
+            <Txt w={600} size={12} color={colors.accent}>{chip}</Txt>
           </View>
-        ))}
-      </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {members && members.length > 0 && <AvatarStack size={24} overlap={8} people={members.slice(0, 3)} />}
+            <Txt size={13} color={colors.textSecondary}>{n}명 참여 중</Txt>
+          </View>
+        </View>
 
-      {/* 길드 소개 */}
-      {/* 길드 소개 (길드 프로필 API, 2026-12-07) */}
-      <Txt size={14} lh={1.5} color={intro ? colors.text : colors.textSecondary} style={{ position: 'absolute', left: 20, right: 20, top: 690 }}>
-        {intro ?? '길드 소개가 아직 없어요'}
-      </Txt>
-    </>
+        {/* 라임 길드 이름 + 길드장 */}
+        <View style={{ gap: 6 }}>
+          {/* 길드 이름은 흰 글자 (2026-12-07 이시은 요청) */}
+          <Txt face="display" size={30} lh={1.15} color={colors.text} accessibilityRole="header" numberOfLines={2}>{name ?? '—'}</Txt>
+          {bookmarked && <BookmarkChip />}
+          <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
+        </View>
+
+        {/* 아이콘 줄 (참고 이미지 '18 Holes · 6,735 Yards · Par 72') */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <Fact icon={DICON.userAdd} text={`${n}명`} />
+          <Fact icon={DICON.trophy} text="스쿼트" />
+          {boss && <Fact icon={DICON.info} text={bossPeriod(boss)} />}
+        </View>
+
+        {/* 알약 탭 */}
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          {tabs.map((t) => {
+            const on = t.id === tab;
+            return (
+              <Tap key={t.id} label={on ? `${t.label} 탭, 선택됨` : `${t.label} 탭`}
+                onPress={() => (t.id === 'chat' ? onChat?.() : setTab(t.id))}
+                style={{ height: 40, paddingHorizontal: 18, borderRadius: 999, backgroundColor: on ? colors.accent : colors.surface, borderWidth: on ? 0 : 1, borderColor: colors.border, justifyContent: 'center' }}>
+                <Txt w={600} size={14} color={on ? colors.onAccent : colors.text}>{t.label}</Txt>
+              </Tap>
+            );
+          })}
+        </View>
+
+        {tab === 'intro' && (
+          <View style={{ gap: 14 }}>
+            <View style={{ gap: 6 }}>
+              <Txt w={700} size={17}>길드 소개</Txt>
+              {/* TODO(API 없음): 길드 소개를 서버에 저장하는 API. 지금은 만든 사람 기기에만 있다 */}
+              <Txt size={14} lh={1.55} color={intro ? colors.text : colors.textSecondary}>{intro ?? '길드 소개가 아직 없어요'}</Txt>
+            </View>
+            <View style={{ height: 78, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' }}>
+              {[
+                [`${n}명`, '길드원'], [`${EXERCISE_CATALOG.length}종`, '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
+              ].map(([v, k], i) => (
+                <View key={k} style={[{ flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 }, i === 1 && { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border }]}>
+                  <Txt face="display" size={18} align="center" numberOfLines={1}>{v}</Txt>
+                  <Txt size={13} color={colors.textSecondary} align="center">{k}</Txt>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {tab === 'boss' && (
+          <View style={{ padding: 18, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 10 }}>
+            {boss ? (
+              <>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Txt w={700} size={16}>{boss.status === 'DEFEATED' ? '처치 완료' : '주간 보스'}</Txt>
+                  <Txt w={600} size={13} color={colors.accent}>{bossDaysLeft(boss)}일 남음</Txt>
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Txt size={13} color={colors.textSecondary}>보스 체력</Txt>
+                  <Txt w={700} size={13}>{bossHpPct(boss)}% · HP {boss.hp.toLocaleString()}</Txt>
+                </View>
+                <Bar pct={bossHpPct(boss)} height={10} />
+                <Txt size={13} color={colors.textSecondary}>길드 총 피해 {boss.guildTotalDamage.toLocaleString()}</Txt>
+              </>
+            ) : (
+              <Txt size={14} color={colors.textSecondary} align="center">{members === undefined ? '길드에 가입하면 이번 주 보스를 볼 수 있어요' : '보스 정보를 불러오지 못했어요'}</Txt>
+            )}
+          </View>
+        )}
+
+        {tab === 'members' && (
+          <View style={{ borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
+            {!members || members.length === 0 ? (
+              <Txt size={14} color={colors.textSecondary} align="center" style={{ padding: 20 }}>
+                {members === undefined ? '길드에 가입하면 길드원을 볼 수 있어요' : members === null ? '길드원 목록을 불러오지 못했어요' : '길드원이 아직 없어요'}
+              </Txt>
+            ) : members.map((m, i) => (
+              <View key={m.userId} style={{ minHeight: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: i > 0 ? 1 : 0, borderColor: colors.border }}>
+                <UserAvatar userId={m.userId} name={m.nickname} size={32} />
+                <Txt w={600} size={15} numberOfLines={1} style={{ flex: 1 }}>{m.nickname}</Txt>
+                {m.role === 'LEADER' && (
+                  <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center' }}>
+                    <Txt w={700} size={12} color={colors.onAccent}>길드장</Txt>
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+/** 아이콘 + 짧은 글 (상세 아이콘 줄) */
+function Fact({ icon, text }: { icon: string; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <Icon d={icon} size={16} color={colors.accent} />
+      <Txt size={14} color={colors.text}>{text}</Txt>
+    </View>
   );
 }
 

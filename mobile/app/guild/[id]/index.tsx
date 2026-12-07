@@ -4,6 +4,7 @@
 // - 소속원이 아님: 시안처럼 '길드 가입하기' → 가입 확인 팝업 (추천 길드 가입 POST /guilds/{id}/members/me).
 // 길드 대표 사진·소개·분야(여러 개)는 길드 프로필 API([추가] /guilds/{id}/profile·image, 2026-12-07). 길드장은 대표 사진을 바꿀 수 있다.
 // 예전에 만든 사람 기기에만 저장한 소개는 서버 소개가 없을 때만 보여 준다.
+// 2026-12-07: 참고 이미지(골프 클럽 앱) 모양으로 바꾸고 소개·보스·길드원·채팅 탭을 둠 (src/guild/design.tsx).
 // 길드 저장(북마크)은 이 기기에만 저장한다 (src/guild/bookmarks.ts, 2026-12-06). 저장하면 스낵바로 알린다.
 // 길드원·보스 조회가 실패하면 나머지는 보여 주고 '일부만 불러옴' 띠를 띄운다.
 import { useState } from 'react';
@@ -21,6 +22,7 @@ import { snack } from '../../../src/ui/snack';
 import { GuildDetailBody } from '../../../src/guild/design';
 import { guildIntro } from '../../../src/guild/intro';
 import { fieldsText, profileApi } from '../../../src/profile/api';
+import { shrinkImage } from '../../../src/media/shrinkImage';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
 
 /** 길드 프로필과 대표 사진. 사진은 프로필이 '있다'(hasImage)고 할 때만 받는다 — 없는 사진을 요청하면 서버가 404를 줘서
@@ -33,7 +35,7 @@ async function profileAndImage(id: string) {
 
 export default function GuildDetail() {
   const go = useGo();
-  const params = useLocalSearchParams<{ id: string; name?: string; count?: string; tab?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; count?: string }>();
   const id = params.id;
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const me = await api.me();
@@ -65,7 +67,7 @@ export default function GuildDetail() {
       const a = res.canceled ? null : res.assets[0];
       if (!a?.base64) return;
       setImageBusy(true);
-      await profileApi.setGuildImage(id, a.base64);
+      await profileApi.setGuildImage(id, await shrinkImage(a.base64)); // 웹은 원본이 커서 줄여 올림 (2026-12-07)
       setNewImage(await profileApi.guildImage(id));
       snack('대표 사진을 바꿨어요', 'success');
     } catch {
@@ -87,8 +89,6 @@ export default function GuildDetail() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
           {loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
-        {/* 하단 바 '길드' 탭으로 왔으면 불러오는 동안에도 하단 바는 그대로 둔다 (2026-12-07) */}
-        {params.tab === '1' && <TabBar active="guild" />}
       </Screen>
     );
   }
@@ -124,12 +124,13 @@ export default function GuildDetail() {
         onChangeImage={isLeader ? () => void changeImage() : undefined}
         imageBusy={imageBusy}
         memberCount={guild.memberCount}
-        members={members}
         boss={boss}
         intro={data.intro}
         onInvite={isLeader ? invite : undefined}
         bookmarked={saved}
         onBookmark={() => void toggleSave()}
+        members={members}
+        onChat={me.guildId === guild.id ? () => go('GuildChat') : undefined}
       />
       {data.partial && <PartialNotice message="길드원·보스 정보를 불러오지 못했어요" onRetry={reload} style={{ position: 'absolute', left: 20, right: 20, top: 112 }} />}
       {/* 길드장도 '운동 시작'으로 보스를 공략한다. 전에는 길드장에게 '친구 초대하기'만 있어 길드원이 없으면
@@ -138,7 +139,7 @@ export default function GuildDetail() {
         <PrimaryButton label="운동 시작" to="WorkoutSelectCard" />
       </BottomArea>
       {/* 내 길드일 때만 아래 내비게이션 바 */}
-      {me.guildId === guild.id && <TabBar active="guild" guildId={me.guildId} />}
+      {me.guildId === guild.id && <TabBar active="guild" />}
     </Screen>
   );
 }

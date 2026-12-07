@@ -2,9 +2,9 @@
 // src/publish/parts/a.tsx·b.tsx에서 옮겨 왔고, 정적 시안 부품에 입력·선택·오류 표시를 더했다. 시안 숫자를 그대로 쓴다.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, TextInput, View, useWindowDimensions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Image, PanResponder, Platform, Pressable, TextInput, View, useWindowDimensions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import { BackButton, Icon, ICON, Img, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../ui/kit';
+import { BackButton, Icon, ICON, Img, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo, space } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
 import { PageDots } from '../ui/interaction';
 
@@ -18,13 +18,13 @@ export const PLACEHOLDER = '#757575';
 
 /** 시안에서 복사한 MingCute 경로. */
 export const ICON_B = {
-  mail: 'M20 4a2 2 0 0 1 1.995 1.85L22 6v12a2 2 0 0 1-1.85 1.995L20 20H4a2 2 0 0 1-1.995-1.85L2 18V6a2 2 0 0 1 1.85-1.995L4 4zm0 3.414-6.94 6.94a1.5 1.5 0 0 1-2.12 0L4 7.414V18h16zM18.586 6H5.414L12 12.586z',
-  lock: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4',
-  key: 'M11.852 5.782a4.5 4.5 0 1 1 1.388 7.31 2.102 2.102 0 0 0-.837-.178H11.04c-.69 0-1.25.56-1.25 1.25v1.578H8.213c-.69 0-1.25.56-1.25 1.25v1.578H4.72v-1.414l5.356-5.355c.544-.544.68-1.296.55-1.931a4.495 4.495 0 0 1 1.226-4.088m7.778-1.414A6.5 6.5 0 0 0 8.666 10.27a.21.21 0 0 1-.006.118l-5.5 5.5a1.5 1.5 0 0 0-.44 1.061v2.611c0 .558.452 1.01 1.01 1.01h3.983c.69 0 1.25-.56 1.25-1.25v-1.578h1.578c.69 0 1.25-.56 1.25-1.25v-1.578h.61c.002 0 .016.002.042.013a6.502 6.502 0 0 0 7.187-10.56Zm-4.95 4.95a1.5 1.5 0 1 0 2.122-2.122 1.5 1.5 0 0 0-2.122 2.121Z',
-  user: 'M12 13c2.396 0 4.575.694 6.178 1.672.8.488 1.484 1.064 1.978 1.69.486.615.844 1.351.844 2.138 0 .845-.411 1.511-1.003 1.986-.56.45-1.299.748-2.084.956-1.578.417-3.684.558-5.913.558s-4.335-.14-5.913-.558c-.785-.208-1.524-.506-2.084-.956C3.41 20.01 3 19.345 3 18.5c0-.787.358-1.523.844-2.139.494-.625 1.177-1.2 1.978-1.69C7.425 13.695 9.605 13 12 13m0 2c-2.023 0-3.843.59-5.136 1.379-.647.394-1.135.822-1.45 1.222-.324.41-.414.72-.414.899 0 .122.037.251.255.426.249.2.682.407 1.344.582C7.917 19.858 9.811 20 12 20c2.19 0 4.083-.143 5.4-.492.663-.175 1.096-.382 1.345-.582.218-.175.255-.304.255-.426 0-.18-.09-.489-.413-.899-.316-.4-.804-.828-1.451-1.222C15.843 15.589 14.023 15 12 15m0-13a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+  mail: 'm2.068 5.482 8.875 8.876a1.5 1.5 0 0 0 2.008.103l.114-.103 8.869-8.87c.029.11.048.222.058.337L22 6v12a2 2 0 0 1-1.85 1.995L20 20H4a2 2 0 0 1-1.995-1.85L2 18V6c0-.12.01-.236.03-.35zM20 4c.121 0 .24.01.355.031l.17.039-8.52 8.52-8.523-8.522c.11-.03.224-.05.34-.06L4 4z',
+  lock: 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2',
+  key: 'M10.438 4.368a6.5 6.5 0 1 1 2.252 10.66l-.269-.11-.02-.004h-.61v1.578a1.25 1.25 0 0 1-1.122 1.244l-.128.006H8.963v1.578a1.25 1.25 0 0 1-1.122 1.244l-.128.006H3.73a1.01 1.01 0 0 1-1.004-.9l-.006-.11v-2.61a1.5 1.5 0 0 1 .34-.951l.1-.11 5.5-5.501.01-.037a.25.25 0 0 0-.004-.081 6.495 6.495 0 0 1 1.772-5.902m4.242 2.828a1.5 1.5 0 1 0 2.122 2.121 1.5 1.5 0 0 0-2.122-2.12Z',
+  user: 'M12 13c2.396 0 4.575.694 6.178 1.672.8.488 1.484 1.064 1.978 1.69.486.615.844 1.351.844 2.138 0 .845-.411 1.511-1.003 1.986-.56.45-1.299.748-2.084.956-1.578.417-3.684.558-5.913.558s-4.335-.14-5.913-.558c-.785-.208-1.524-.506-2.084-.956C3.41 20.01 3 19.345 3 18.5c0-.787.358-1.523.844-2.139.494-.625 1.177-1.2 1.978-1.69C7.425 13.695 9.605 13 12 13m0-11a5 5 0 1 1 0 10 5 5 0 0 1 0-10',
   // MingCute pencil_line (프로필 사진 고르기 버튼)
-  pencil: 'M16.035 3.015a3 3 0 0 1 4.099-.135l.144.135.707.707a3 3 0 0 1 .135 4.098l-.135.144L9.773 19.177a1.5 1.5 0 0 1-.562.354l-.162.047-4.454 1.028a1.001 1.001 0 0 1-1.22-1.088l.02-.113 1.027-4.455a1.5 1.5 0 0 1 .29-.598l.111-.125zm-.707 3.535-8.99 8.99-.636 2.758 2.758-.637 8.99-8.99-2.122-2.12Zm3.536-2.121a1 1 0 0 0-1.32-.083l-.094.083-.708.707 2.122 2.121.707-.707a1 1 0 0 0 .083-1.32l-.083-.094z',
-  camera: 'M2 6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zm3-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zm11 2a1 1 0 0 1 1-1h1a1 1 0 1 1 0 2h-1a1 1 0 0 1-1-1m-7 5a3 3 0 1 1 6 0 3 3 0 0 1-6 0m3-5a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
+  pencil: 'M20.131 3.16a3 3 0 0 0-4.242 0l-.707.708 4.95 4.95.706-.707a3 3 0 0 0 0-4.243l-.707-.707Zm-1.414 7.072-4.95-4.95-9.09 9.091a1.5 1.5 0 0 0-.401.724l-1.029 4.455a1 1 0 0 0 1.2 1.2l4.456-1.028a1.5 1.5 0 0 0 .723-.401z',
+  camera: 'M19 3a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm-7 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10m0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6m7-3h-1a1 1 0 0 0-.117 1.993L18 8h1a1 1 0 0 0 .117-1.993z',
 } as const;
 
 // ── 공통: 오류 한 줄 ─────────────────────────────────────────────────
@@ -405,85 +405,199 @@ export function DateWheel({ cols, top }: { cols: [WheelCol, WheelCol, WheelCol];
 }
 
 // ── 온보딩 질문 1~3 ──────────────────────────────────────────────────
-/** 온보딩 질문 화면 틀: 진행 막대 + (뒤로) + 제목·설명 + 선택 카드들 + 다음 버튼. */
-// ── 온보딩 진행 막대 (2026-12-06 이시은 요청) ──
-// 생년월일·성별은 진행 표시 없이 뒤로가기만 둔다. 온보딩 질문 1~3과 프로필 설정에만 막대를 둔다 (캐릭터 고르기는 진행 원).
-// 순서: 1~3 온보딩 질문 → 4 프로필. 막대는 (단계 − 1) / 4 이라 질문 1은 0%에서 시작한다.
-// 위치: 뒤로가기 버튼(top 48, 44px) 바로 아래에 화면 폭 가득 길게. 두께 10.
-export const SIGNUP_STEPS = 4;
-let lastSignupStep = 0;
-const stepPct = (step: number) => Math.max(0, Math.min(1, (step - 1) / SIGNUP_STEPS)) * 100;
+// ── 온보딩 진행 막대 ──
+// 2026-12-07 이시은 요청(참고 이미지 'Thread the needle' 위쪽 막대): 한 줄 막대 → 단계마다 나뉜 얇은 칸 막대.
+// 지난 단계 칸과 지금 단계 칸은 라임으로 한 칸씩 꽉 찬다 (지금 칸은 들어올 때 왼쪽부터 차오름). 남은 칸은 회색.
+// 2026-12-07 이시은 요청: 반 칸씩 채우지 말고 한 칸씩 (전에는 지금 칸을 55%만 채웠음).
+// 단계: 1 생년월일 → 2 성별 → 3~5 온보딩 질문 1~3 → 6 프로필 (캐릭터 고르기는 진행 원이라 막대 없음).
+// 위치: 뒤로가기 버튼(top 48, 44px) 바로 아래, 화면 폭 가득.
+export const SIGNUP_STEPS = 6;
+const CURRENT_FILL = 1;
 
 export function SignupTopBar({ step, fallback }: { step: number; fallback: ScreenName }) {
-  const v = useRef(new Animated.Value(stepPct(lastSignupStep || step))).current;
+  const fill = useRef(new Animated.Value(0)).current;
   useFocusEffect(useCallback(() => {
-    lastSignupStep = step;
-    Animated.timing(v, { toValue: stepPct(step), duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-  }, [step, v]));
+    fill.setValue(0);
+    Animated.timing(fill, { toValue: CURRENT_FILL, duration: 520, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [step, fill]));
   return (
     <>
       <BackButton fallback={fallback} />
       <View
-        accessible accessibilityRole="progressbar" accessibilityLabel={`온보딩 ${SIGNUP_STEPS}단계 중 ${step}단계`}
-        style={{ position: 'absolute', left: 20, right: 20, top: 104, height: 10, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}
+        accessible accessibilityRole="progressbar" accessibilityLabel={`가입 ${SIGNUP_STEPS}단계 중 ${step}단계`}
+        style={{ position: 'absolute', left: 20, right: 20, top: 104, height: 4, flexDirection: 'row', gap: 6 }} // 두께 5 → 4 (2026-12-07 이시은 요청)
       >
-        <Animated.View style={{ width: v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }), height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />
+        {Array.from({ length: SIGNUP_STEPS }, (_, i) => (
+          <View key={i} style={{ flex: 1, height: '100%', borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}>
+            {i < step - 1 && <View style={{ width: '100%', height: '100%', backgroundColor: colors.accent }} />}
+            {i === step - 1 && <Animated.View style={{ width: fill.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }), height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />}
+          </View>
+        ))}
       </View>
     </>
   );
 }
 
+/** 선택 알약. 성별 화면의 라디오와 똑같은 모양 (2026-12-07 이시은 요청: 체크 대신 라디오로 통일).
+ *  고르면 라임 테두리·라임 점, 안 고르면 회색 테두리·회색 점. 여러 개 고르는 질문은 읽어 주기만 '체크박스'로 둔다 */
+export function CheckPill({ label, hint, checked, multi, onPress }: { label: string; hint?: string; checked: boolean; multi?: boolean; onPress: () => void }) {
+  const c = checked ? colors.accent : colors.textDisabled;
+  return (
+    <Pressable
+      accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked }} accessibilityLabel={hint ? `${label}, ${hint}` : label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start', height: 48, paddingLeft: 14, paddingRight: 20, borderRadius: 999, borderWidth: 1.5, borderColor: c,
+        flexDirection: 'row', alignItems: 'center', gap: 10, opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View style={{ width: 18, height: 18, borderRadius: 999, borderWidth: 1.5, borderColor: c, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: c }} />
+      </View>
+      <Txt w={600} size={16}>{label}</Txt>
+    </Pressable>
+  );
+}
+
+/** 온보딩 질문 화면 틀: 진행 막대 + (뒤로) + 제목·설명 + 선택 알약(왼쪽 정렬, 위아래로) + 다음 버튼.
+ *  2026-12-07 이시은 요청: 참고 이미지 'Target Muscle'처럼 큰 카드 → 알약 버튼. 설명(desc)은 읽어 주기에만 쓴다 */
 export function OnboardFrame({ step, backTo, title, desc, next, nextLabel, options, selected, onToggle, multi, onNext }: {
   /** 가입 진행 단계 (SignupTopBar) */
   step: number; backTo: ScreenName; title: string; desc: string; next: ScreenName; nextLabel: string; onNext?: () => void;
-  options: { title: string; desc: string }[]; selected: string[]; onToggle: (title: string) => void; multi?: boolean;
+  options: { title: string; desc?: string }[]; selected: string[]; onToggle: (title: string) => void; multi?: boolean;
 }) {
   return (
     <Screen>
       <SignupTopBar step={step} fallback={backTo} />
+      <QuestionTitle title={title} desc={desc} />
 
-      {/* 제목·설명 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 8 }}>
-        <Txt accessibilityRole="header" face="display" size={24} style={{ lineHeight: 31.2 }}>{title}</Txt>
-        <Txt size={14} color={colors.textSecondary} lh={1.5}>{desc}</Txt>
+      <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ position: 'absolute', left: 20, right: 20, top: 268, gap: 12 }}>
+        {options.map((o) => (
+          <CheckPill key={o.title} label={o.title} hint={o.desc} checked={selected.includes(o.title)} multi={multi} onPress={() => onToggle(o.title)} />
+        ))}
       </View>
 
-      {/* 선택 카드 */}
-      <View accessibilityRole={multi ? undefined : 'radiogroup'} style={{ position: 'absolute', left: 20, right: 20, top: 286, gap: 10 }}>
-        {options.map((o) => {
-          const checked = selected.includes(o.title);
-          return (
-            <Pressable
-              key={o.title}
-              accessibilityRole={multi ? 'checkbox' : 'radio'} accessibilityState={{ checked }} accessibilityLabel={`${o.title}, ${o.desc}`}
-              onPress={() => onToggle(o.title)}
-              style={({ pressed }) => ({
-                minHeight: 64, paddingVertical: 14, paddingHorizontal: 18, borderRadius: 18,
-                borderWidth: checked ? 2 : 1.5, borderColor: checked ? colors.accent : colors.border,
-                backgroundColor: checked ? colors.surface : 'transparent',
-                flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1,
-              })}
-            >
-              <View style={{ flexGrow: 1, flexShrink: 1, gap: 3 }}>
-                <Txt w={700} size={14}>{o.title}</Txt>
-                <Txt size={13} color={colors.textSecondary} style={{ lineHeight: 18.2 }}>{o.desc}</Txt>
-              </View>
-              {checked ? (
-                <View style={{ width: 24, height: 24, borderRadius: 7, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon d={ICON.check} size={14} color="#000000" />
-                </View>
-              ) : (
-                <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: colors.textDisabled }} />
-              )}
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* 다음 버튼 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48, alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton, alignItems: 'center' }}>
         {/* 하나 이상 골라야 넘어갈 수 있다 */}
         <PrimaryButton to={next} label={nextLabel} onPress={onNext} disabled={selected.length === 0} />
+      </View>
+    </Screen>
+  );
+}
+
+function QuestionTitle({ title, desc }: { title: string; desc: string }) {
+  return (
+    <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 8 }}>
+      <Txt accessibilityRole="header" face="display" size={24} style={{ lineHeight: 31.2 }}>{title}</Txt>
+      <Txt size={14} color={colors.textSecondary} lh={1.5}>{desc}</Txt>
+    </View>
+  );
+}
+
+// ── 운동 부위 고르기 (온보딩 질문 2) ──
+// 2026-12-07 이시은 요청(참고 이미지 'Target Muscle'): 앞·뒤 세그먼트 + 왼쪽 부위 알약 + 오른쪽 몸 그림.
+// 고른 부위가 몸 그림에서 라임으로 빛난다. 그림은 assets/publish/muscle_front.png(평면 그림)에서 초록 칠을 지운 회색 몸 +
+// 부위별 초록 덧칠 그림(assets/onboarding/body/)으로 만들었다. 뒷모습 평면 그림은 publish에 없어서 같은 실루엣을 회색으로 칠하고
+// 등줄기·엉덩이 선만 그렸다. 부위 범위는 대략이다 [제안].
+export type BodySide = 'front' | 'back';
+export type BodyPart = 'shoulder' | 'chest' | 'arms' | 'abs' | 'back' | 'glutes' | 'thighs' | 'calves';
+export const BODY_PART_LABEL: Record<BodyPart, string> = {
+  shoulder: '어깨', chest: '가슴', arms: '팔', abs: '복근', back: '등', glutes: '엉덩이', thighs: '허벅지', calves: '종아리',
+};
+const SIDE_PARTS: Record<BodySide, BodyPart[]> = {
+  front: ['shoulder', 'chest', 'arms', 'abs', 'thighs', 'calves'],
+  back: ['shoulder', 'back', 'arms', 'glutes', 'thighs', 'calves'],
+};
+const BODY_BASE: Record<BodySide, number> = {
+  front: require('../../assets/onboarding/body/onb_body_front.png'),
+  back: require('../../assets/onboarding/body/onb_body_back.png'),
+};
+const BODY_OVERLAY: Record<BodySide, Partial<Record<BodyPart, number>>> = {
+  front: {
+    shoulder: require('../../assets/onboarding/body/onb_front_shoulder.png'),
+    chest: require('../../assets/onboarding/body/onb_front_chest.png'),
+    arms: require('../../assets/onboarding/body/onb_front_arms.png'),
+    abs: require('../../assets/onboarding/body/onb_front_abs.png'),
+    thighs: require('../../assets/onboarding/body/onb_front_thighs.png'),
+    calves: require('../../assets/onboarding/body/onb_front_calves.png'),
+  },
+  back: {
+    shoulder: require('../../assets/onboarding/body/onb_back_shoulder.png'),
+    back: require('../../assets/onboarding/body/onb_back_back.png'),
+    arms: require('../../assets/onboarding/body/onb_back_arms.png'),
+    glutes: require('../../assets/onboarding/body/onb_back_glutes.png'),
+    thighs: require('../../assets/onboarding/body/onb_back_thighs.png'),
+    calves: require('../../assets/onboarding/body/onb_back_calves.png'),
+  },
+};
+
+/** 앞·뒤 세그먼트 (참고 이미지 'Front side · Back side'와 같게: 작은 네모 칸. 고른 칸만 회색 판, 나머지는 글자만) */
+export function SideSegment({ side, onChange }: { side: BodySide; onChange: (s: BodySide) => void }) {
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      {(['front', 'back'] as BodySide[]).map((sd) => {
+        const on = side === sd;
+        const label = sd === 'front' ? '앞모습' : '뒷모습';
+        return (
+          <Tap key={sd} label={label} onPress={() => onChange(sd)}
+            style={{ height: 34, paddingHorizontal: 14, borderRadius: 8, backgroundColor: on ? '#636366' : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+            <Txt w={600} size={14} color={on ? colors.text : colors.textSecondary}>{label}</Txt>
+          </Tap>
+        );
+      })}
+    </View>
+  );
+}
+
+/** 몸 그림 + 고른 부위 라임 덧칠 (부드럽게 켜지고 꺼짐) */
+function BodyFigure({ side, selected, width }: { side: BodySide; selected: string[]; width: number }) {
+  const height = width * (900 / 524); // muscle_front.png 비율
+  return (
+    <View accessible accessibilityLabel={`${side === 'front' ? '앞모습' : '뒷모습'} 몸 그림. 고른 부위: ${SIDE_PARTS[side].filter((p) => selected.includes(p)).map((p) => BODY_PART_LABEL[p]).join(', ') || '없음'}`}
+      style={{ width, height }}>
+      <Image source={BODY_BASE[side]} style={{ position: 'absolute', width, height }} resizeMode="contain" />
+      {SIDE_PARTS[side].map((p) => <PartGlow key={`${side}-${p}`} source={BODY_OVERLAY[side][p]!} on={selected.includes(p)} width={width} height={height} />)}
+    </View>
+  );
+}
+
+function PartGlow({ source, on, width, height }: { source: number; on: boolean; width: number; height: number }) {
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(v, { toValue: on ? 1 : 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [on, v]);
+  return <Animated.Image source={source} style={{ position: 'absolute', width, height, opacity: v }} resizeMode="contain" />;
+}
+
+/** 온보딩 질문 2: 집중하고 싶은 부위. 앞·뒤를 바꾸면 그쪽 부위 알약과 그림이 나온다 (고른 것은 그대로 남음).
+ *  '잘 모르겠어요' 선택지는 뺐다 (2026-12-07 이시은 요청) */
+export function BodyPartQuestion({ step, backTo, next, selected, onToggle }: {
+  step: number; backTo: ScreenName; next: ScreenName; selected: string[]; onToggle: (key: string) => void;
+}) {
+  const [side, setSide] = useState<BodySide>('front');
+  return (
+    <Screen>
+      <SignupTopBar step={step} fallback={backTo} />
+      <QuestionTitle title={'어떤 부위를 집중적으로\n운동하고 싶으십니까?'} desc="여러 개 고를 수 있습니다. 나중에 바꿀 수 있습니다." />
+
+      <View style={{ position: 'absolute', left: 20, top: 250 }}>
+        <SideSegment side={side} onChange={setSide} />
+      </View>
+
+      {/* 오른쪽 몸 그림 (알약 뒤에 깔림) */}
+      <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 300 }}>
+        <BodyFigure side={side} selected={selected} width={222} />
+      </View>
+
+      {/* 왼쪽 부위 알약 */}
+      <View style={{ position: 'absolute', left: 20, top: 302, gap: 10 }}>
+        {SIDE_PARTS[side].map((p) => (
+          <CheckPill key={p} label={BODY_PART_LABEL[p]} checked={selected.includes(p)} multi onPress={() => onToggle(p)} />
+        ))}
+      </View>
+
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton, alignItems: 'center' }}>
+        <PrimaryButton to={next} label="다음" disabled={selected.length === 0} />
       </View>
     </Screen>
   );
@@ -500,12 +614,33 @@ export function useChoices(initial: string[], multi: boolean) {
 
 // ── 로그인·회원가입 입력칸 ────────────────────────────────────────────
 /** 시안 로그인·회원가입 입력칸: 13px 굵은 라벨 + 44px 칸(radius 10, 검정 + 회색 테두리). password면 오른쪽에 보기 버튼. 오류면 빨간 테두리 + 문구. */
-export function LabeledInput({ label, password, error, ...input }: TextInputProps & { label: string; password?: boolean; error?: string | null }) {
+/** 입력칸을 옆으로 흔든다. key가 바뀔 때마다 한 번 (0이면 흔들지 않음). '동작 줄이기'가 켜져 있으면 흔들지 않는다 (2026-12-07 이시은 요청) */
+export function useShake(key: number) {
+  const x = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!key) return;
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
+      if (!alive || reduce) return;
+      const step = (to: number) => Animated.timing(x, { toValue: to, duration: 50, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' });
+      Animated.sequence([step(-10), step(10), step(-8), step(8), step(-4), step(0)]).start();
+    });
+    return () => { alive = false; };
+  }, [key, x]);
+  return x;
+}
+
+export function LabeledInput({ label, password, error, shakeKey = 0, ...input }: TextInputProps & {
+  label: string; password?: boolean; error?: string | null;
+  /** 바뀔 때마다 칸이 옆으로 흔들린다 (틀린 값·이미 가입된 이메일, 2026-12-07) */
+  shakeKey?: number;
+}) {
   const [shown, setShown] = useState(false);
+  const x = useShake(shakeKey);
   return (
     <View style={{ gap: 8 }}>
       <Txt w={700} size={13}>{label}</Txt>
-      <View>
+      <Animated.View style={{ transform: [{ translateX: x }] }}>
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={PLACEHOLDER}
@@ -514,7 +649,8 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
           style={{
             width: '100%', height: 52, paddingLeft: 16, paddingRight: password ? 48 : 16, paddingVertical: 0, borderRadius: 10,
             backgroundColor: colors.surface, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14,
-            ...(error ? { borderWidth: 1, borderColor: DANGER } : { borderWidth: 1, borderColor: colors.border }),
+            // 틀리면 빨간 테두리 (2026-12-07 이시은 요청: 조금 더 굵게 보이게 1.5)
+            ...(error ? { borderWidth: 1.5, borderColor: DANGER } : { borderWidth: 1, borderColor: colors.border }),
           } as never}
         />
         {password && (
@@ -523,7 +659,7 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
             <Icon d={ICON.eyeOff} size={20} color={shown ? colors.accent : colors.textTertiary} />
           </Tap>
         )}
-      </View>
+      </Animated.View>
       <ErrorLine>{error}</ErrorLine>
     </View>
   );

@@ -9,7 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { IMG, Icon, Img, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 import { EXERCISE_CATALOG, type ExerciseCategory } from '../../src/workout/catalog';
 
-const BOLT = 'M13.232 1.36c.632-.758 1.863-.24 1.763.742L14.289 9H20a1 1 0 0 1 .768 1.64l-10 12c-.632.758-1.863.24-1.763-.742L9.711 15H4a1 1 0 0 1-.768-1.64zM6.135 13h5.348a.4.4 0 0 1 .398.44l-.553 5.405L17.865 11h-5.348a.4.4 0 0 1-.398-.44l.553-5.404z';
+const BOLT = 'M13.232 1.36c.632-.758 1.863-.24 1.763.742L14.289 9H20a1 1 0 0 1 .768 1.64l-10 12c-.632.758-1.863.24-1.763-.742L9.711 15H4a1 1 0 0 1-.768-1.64z';
 
 type Row = { code: string; img: keyof typeof IMG; name: string; goal: string; pct: number | null; reserved: number };
 const GROUP_IMG: Record<ExerciseCategory, keyof typeof IMG> = { LOWER: 'g_lower', UPPER: 'g_upper', CORE: 'g_core', CARDIO: 'g_cardio' };

@@ -1,9 +1,11 @@
 // 운동 검색 (시안 없음, 2026-12-02 추가 요청). 홈 위쪽 검색창을 누르면 열린다.
 // 2026-12-06 이시은 요청(참고 이미지 7): 닫기(X) · 큰 제목 '무엇을 / 찾고 계신가요?' · 밑줄 검색창 · '추천 검색어' 알약 태그.
 // 태그를 누르면 그 말로 검색한다. 글자를 치면 이름·단련 부위·분야로 거른 결과가 태그 자리에 나온다.
+// 2026-12-07 이시은 요청: 열릴 때 자연스럽게 — 제목·검색창·추천 검색어가 차례로 살짝 올라오며 나타나고, 검색창 밑줄이 왼쪽부터 그어진다.
+// 동작 줄이기 설정이면 움직이지 않고 바로 보여 준다.
 // 서버 운동 목록(API-018)에 있는 운동만 눌러서 튜토리얼로 갈 수 있고, 나머지는 '준비 중' (src/workout/catalog.ts).
-import { useMemo, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Easing, ScrollView, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { game } from '../../src/auth/session';
@@ -12,9 +14,36 @@ import { SEARCH } from '../../src/home/design';
 import { CATEGORY_LABEL, CATEGORY_ORDER, EXERCISE_CATALOG, matchesQuery, type CatalogExercise } from '../../src/workout/catalog';
 import { Icon, Loading, Tap, Txt, colors, familyOf, radius, useGo } from '../../src/ui/kit';
 
-const CLOSE = 'm12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z'; // MingCute close_line
+const CLOSE = 'm12 14.122 5.303 5.303a1.5 1.5 0 0 0 2.122-2.122L14.12 12l5.304-5.303a1.5 1.5 0 1 0-2.122-2.121L12 9.879 6.697 4.576a1.5 1.5 0 1 0-2.122 2.12L9.88 12l-5.304 5.304a1.5 1.5 0 1 0 2.122 2.12z'; // MingCute close_line
 // 추천 검색어: 운동 이름 몇 개 + 분야 + 자주 찾는 부위 [제안]
 const SUGGESTED = ['스쿼트', '런지', '푸시업', '버드독', '하이 니', '하체', '상체', '코어', '유산소', '허벅지', '엉덩이', '복부'];
+
+/** 0 → 1로 가는 등장 값. delay(ms) 뒤에 시작. 동작 줄이기면 바로 1 */
+function useEnter(delay: number, duration = 420) {
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    let anim: Animated.CompositeAnimation | null = null;
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce) => {
+      if (!alive) return;
+      if (reduce) { v.setValue(1); return; }
+      anim = Animated.timing(v, { toValue: 1, duration, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+      anim.start();
+    });
+    return () => { alive = false; anim?.stop(); };
+  }, [v, delay, duration]);
+  return v;
+}
+
+/** 아래에서 살짝(16) 올라오며 나타나기 */
+function Rise({ delay, children }: { delay: number; children: ReactNode }) {
+  const v = useEnter(delay);
+  return (
+    <Animated.View style={{ opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function ExerciseSearch() {
   const go = useGo();
@@ -38,6 +67,7 @@ export default function ExerciseSearch() {
         .filter((g) => g.items.length > 0),
     };
   }, [query, open]);
+  const line = useEnter(180, 520); // 검색창 밑줄이 왼쪽부터 그어짐
   const close = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
 
   return (
@@ -52,10 +82,14 @@ export default function ExerciseSearch() {
         contentContainerStyle={{ paddingTop: 112, paddingHorizontal: 28, paddingBottom: insets.bottom + 40 }}
       >
         {/* 제목 */}
-        <Txt size={32} lh={1.3} accessibilityRole="header">무엇을{'\n'}<Txt w={700} size={32}>찾고 계신가요?</Txt></Txt>
+        <Rise delay={0}>
+          <Txt size={32} lh={1.3} accessibilityRole="header">무엇을{'\n'}<Txt w={700} size={32}>찾고 계신가요?</Txt></Txt>
+        </Rise>
 
-        {/* 밑줄 검색창 */}
-        <View style={{ marginTop: 44, height: 56, flexDirection: 'row', alignItems: 'center', gap: 8, borderBottomWidth: 2, borderBottomColor: focused ? colors.accent : colors.borderStrong }}>
+        {/* 밑줄 검색창. 밑줄은 따로 그려 왼쪽부터 늘린다 */}
+        <Rise delay={90}>
+        <View style={{ marginTop: 44, height: 56, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Animated.View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 2, backgroundColor: focused ? colors.accent : colors.borderStrong, transformOrigin: 'left', transform: [{ scaleX: line }] }} />
           <TextInput
             autoFocus value={query} onChangeText={setQuery} returnKeyType="search"
             onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
@@ -72,9 +106,11 @@ export default function ExerciseSearch() {
             </View>
           )}
         </View>
+        </Rise>
 
         {!searching ? (
           /* 추천 검색어 */
+          <Rise delay={180}>
           <View style={{ marginTop: 40, gap: 12 }}>
             <Txt size={14} color={colors.textSecondary}>추천 검색어</Txt>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -86,6 +122,7 @@ export default function ExerciseSearch() {
               ))}
             </View>
           </View>
+          </Rise>
         ) : !data && loading ? (
           <View style={{ marginTop: 40 }}><Loading label="운동 목록을 불러오는 중" /></View>
         ) : ready.length === 0 && soonCount === 0 ? (

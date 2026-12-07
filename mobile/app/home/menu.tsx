@@ -83,25 +83,8 @@ export default function HomeMenu() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const current: MenuPlace = from === 'guild' || from === 'character' || from === 'mypage' ? from : 'home';
   // 홈: 메뉴를 닫고 홈으로 (메뉴는 홈 위에 열려 있다)
-  const items: Item[] = [{ id: 'home', label: '홈', onPress: close }, { id: 'character', label: '내 캐릭터', to: 'CharacterStats' }];
-  // 2026-12-05: 메뉴에는 '내 길드'만 둔다 (글자가 '길드 만들기'로 바뀌며 깜박이지 않게). 길드가 없으면 길드 홈(찾기·만들기)으로.
-  // 길드 만들기는 홈의 길드 카드 위 '길드 새로 만들기'에서 한다.
-  if (me?.guildId) items.push({ id: 'guild', label: '내 길드', to: 'GuildDetail', params: { id: me.guildId } });
-  else if (me) items.push({ id: 'guild', label: '내 길드', to: 'GuildHome' });
-  else items.push({ id: 'guild', label: '내 길드', disabled: true }); // 계정 정보를 받기 전
-  items.push(
-    { id: 'records', label: '운동 기록', to: 'WorkoutRecord' },
-    // 출석 API가 없어 길드 소속 여부로만 화면을 고른다
-    { id: 'attendance', label: '출석 체크', to: me && !me.guildId ? 'AttendanceNoGuild' : 'Attendance' },
-    // 마이페이지 (2026-12-07: '설정' 항목을 바꿈). 설정은 마이페이지의 톱니바퀴로 들어간다.
-    // 메뉴를 먼저 닫고(애니메이션) 연다. 메뉴 위에 쌓으면 설정에서 로그아웃할 때 메뉴가 화면 닫기를 가로채 홈에 남는다.
-    {
-      id: 'mypage', label: '마이페이지', onPress: () => playClose(() => release(() => {
-        if (router.canGoBack()) { router.back(); go('MyPage'); } else go('MyPage', undefined, { replace: true });
-      })),
-    },
-    { id: 'logout', label: '로그아웃', onPress: () => setAskLogout(true) },
-  );
+  // 2026-12-07 이시은 요청: 홈·캐릭터·길드·기록·출석·마이페이지는 모두 하단 바로 옮기고, 메뉴에는 로그아웃만 남긴다.
+  const items: Item[] = [{ id: 'logout', label: '로그아웃', onPress: () => setAskLogout(true) }];
 
   const doLogout = async () => {
     if (leaving) return;
@@ -156,8 +139,9 @@ export default function HomeMenu() {
       {/* 메뉴 */}
       <Animated.View style={[abs({ left: 0, top: 0, width: 258, bottom: 0 }), panelStyle]}>
         <Pressable accessibilityRole="button" accessibilityLabel="메뉴 닫기" onPress={close}
-          style={({ pressed }) => [abs({ left: 14, top: 54, width: 44, height: 44, borderRadius: 999, backgroundColor: '#E5E5EA', alignItems: 'center', justifyContent: 'center' }), pressed && { opacity: 0.7 }]}>
-          <Icon d={CLOSE} size={18} color={colors.surface} />
+          // 2026-12-07 이시은 요청: 동그라미 없이 홈 햄버거와 같은 자리·색·크기 (left 12, top 50, 24, 흰색)
+          style={({ pressed }) => [abs({ left: 12, top: 50, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }), pressed && { opacity: 0.5 }]}>
+          <Icon d={CLOSE} size={24} color={colors.text} />
         </Pressable>
         <View accessibilityRole="menu" accessibilityLabel="메뉴" style={abs({ left: 22, top: 133, width: 230, gap: 22 })}>
           {items.map((it) => {

@@ -5,7 +5,7 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { game } from '../../../src/auth/session';
-import { ErrorState, Img, Loading, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../../src/ui/kit';
+import { ErrorState, Img, Loading, PillButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../../src/ui/kit';
 import { BottomStack, Col } from '../../../src/submission/design';
 import { REPLAY_MAX_SECONDS, scheduleHits } from '../../../src/game/rules';
 import { useLoad } from '../../../src/game/useLoad';
@@ -14,15 +14,14 @@ import { attackImg } from '../../../src/home/design';
 // 시안 filter: drop-shadow(0 0 14px rgba(185,253,80,0.28)) — 그림 윤곽을 따라 번지는 라임 빛 (웹·새 아키텍처 RN에서 그려짐)
 const BOSS_GLOW = { filter: 'drop-shadow(0 0 14px rgba(185, 253, 80, 0.28))' } as object;
 
-/** 시안 위쪽 줄: 공략 대상 + 건너뛰기 (220 pill, 글자는 시안처럼 왼쪽). */
+/** 위쪽 줄: 공략 대상 + 건너뛰기 (작은 알약 버튼). */
 function TopRow({ onSkip, title }: { onSkip: () => void; title?: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
       {/* 공략 대상 이름 (GET /submissions/{id}/target, 2026-12-07). 대상을 고르지 않았으면 화면 제목 */}
       <Txt size={14} color={colors.textSecondary} accessibilityRole="header" numberOfLines={1} style={{ flex: 1 }}>{title ?? '전투 리플레이'}</Txt>
-      <Tap label="건너뛰기" onPress={onSkip} style={{ width: 220, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center' }}>
-        <Txt w={700} size={15}>건너뛰기</Txt>
-      </Tap>
+      {/* 2026-12-07 이시은 요청: 버튼 통일 — 카드 안 작은 알약 버튼 */}
+      <PillButton label="건너뛰기" tone="soft" onPress={onSkip} />
     </View>
   );
 }

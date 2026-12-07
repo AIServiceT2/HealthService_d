@@ -1,7 +1,6 @@
 // 프로필 설정 (시안 'NameStep'). 이 이름이 닉네임이자 캐릭터 이름.
 // '다음'에서 가입(API-001) → 로그인(API-002) → 캐릭터 생성(API-006)을 한 번에 한다 (src/onboarding/complete.ts).
-// 프로필 사진: 앨범에서 고르면 가입이 끝날 때 이 기기에 저장해 홈 프로필에 보인다 (src/settings/profilePhoto.ts, 2026-12-06).
-// TODO(API 없음): 사진을 저장하는 서버 API·DB 칸이 없음 — 생기면 여기서 업로드한다.
+// 프로필 사진: 앨범에서 고르면 가입이 끝날 때 서버에 올린다 (PUT /me/photo, src/settings/profilePhoto.ts, 2026-12-07). 고르기 전 기본은 단색 원.
 // 가입 정보(이메일·비밀번호·생년월일)는 비밀번호 때문에 기기에 저장하지 않고 메모리에만 둔다.
 // 그래서 새로고침·앱 재시작으로 지워졌으면, 이름을 다 쓴 뒤 오류를 내지 않고 처음부터 회원가입부터 다시 하게 안내한다 (2026-12-02).
 import { useState } from 'react';
@@ -58,15 +57,12 @@ export default function Name() {
     if (result.ok) {
       await api.me().then((me) => commitProfilePhoto(me.id)).catch(() => undefined);
       update({ nickname: name.trim(), password: '' }); // 비밀번호는 더 들고 있지 않는다
-      go('GuildJoin', { welcome: '1' }, { replace: true }); // 처음 가입: 다음 화면에서 컨페티
+      go('GuildJoin', undefined, { replace: true }); // 2026-12-07: 가입 축하 문구는 빼고, 길드 가입 뒤 웰컴 화면에서 환영한다
     } else {
       update({ nickname: name.trim() });
-      // 이미 가입된 이메일이면 그 이메일을 채운 로그인 화면으로 보낸다 (2026-12-06 이시은 요청)
-      if (result.backTo === 'signup') {
-        snack('이미 가입된 이메일이에요. 로그인해 주세요', 'info');
-        go('SignIn', { email: draft.email }, { replace: true });
-        return;
-      }
+      // 이미 가입된 이메일: 스낵바로 경고만 하고 이 화면에 둔다 (2026-12-07 이시은 요청. 전에는 로그인 화면으로 옮겼음).
+      // 아래 '이메일 다시 입력' 버튼으로 회원가입 화면에 돌아갈 수 있다
+      if (result.backTo === 'signup') snack('이미 가입된 이메일이에요', 'error');
       setError(result);
     }
   };
@@ -78,7 +74,7 @@ export default function Name() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         {/* 온보딩 진행 막대 (4/4단계) */}
-        <SignupTopBar step={4} fallback="CharacterCreate" />
+        <SignupTopBar step={6} fallback="CharacterCreate" />
         {/* 시안 프레임: 세로 flex gap 28. 진행 막대 아래(140)부터 */}
         <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 28 }}>
           <View style={{ gap: 8 }}>
