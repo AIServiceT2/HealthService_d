@@ -17,8 +17,25 @@ KOREAN_NUMBERS = re.compile(rf"(?<![가-힣])(?:{_NATIVE}|{_SINO}){_COUNTER}")
 
 # ---- L3 전투 서사 ----
 
-# 운동 종류별 스킬명. 스킬 카탈로그가 아직 없어 user-flows.md 5단계의 '충격파 스톰프'만 둔다 [가정]
-SKILL_BY_EXERCISE: dict[str, str] = {"SQUAT": "충격파 스톰프"}
+# 운동 종류별 스킬명. 스킬 카탈로그가 아직 없다. 스쿼트는 user-flows.md 5단계의 '충격파 스톰프',
+# 나머지는 2026-12-07 운동을 15종으로 넓히며 붙인 가안이다 [가정·팀 확인 필요]. 앱 src/game/rules.ts SKILL_NAMES와 같다
+SKILL_BY_EXERCISE: dict[str, str] = {
+    "SQUAT": "충격파 스톰프",
+    "LUNGE": "돌진 베기",
+    "SIDE_LUNGE": "측면 회전 베기",
+    "GLUTE_BRIDGE": "대지 올려치기",
+    "SIDE_LEG_LIFT": "회오리 발차기",
+    "DONKEY_KICK": "뒷발 강타",
+    "CALF_RAISE": "도약 찍기",
+    "PUSHUP": "철권 연타",
+    "INVERTED_SHOULDER_PRESS": "역풍 장벽",
+    "SITUP": "복근 포격",
+    "REVERSE_CRUNCH": "낙하 회전",
+    "BIRD_DOG": "쌍익 일섬",
+    "SUPERMAN": "비상 돌격",
+    "HIGH_KNEE": "질풍 무릎차기",
+    "MOUNTAIN_CLIMBER": "산악 연격",
+}
 # 서사에 나오면 안 되는 아이템명. 아이템 카탈로그가 아직 없어 비어 있다 (노션 ERD '아직 정하지 못한 것')
 ITEM_NAMES: tuple[str, ...] = ()
 

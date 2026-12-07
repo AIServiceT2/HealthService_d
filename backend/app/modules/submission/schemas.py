@@ -69,6 +69,28 @@ class SubmitResponse(_CamelModel):
     version: int
 
 
+# ---- 운동 중 렙 수 (2026-12-07 추가, 노션 명세에 없음 [제안]) ----
+
+
+class LiveCountRequest(_CamelModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pose_capture: PoseCaptureIn
+
+
+class LiveRep(_CamelModel):
+    rep_no: int
+    counted: bool
+    reason: str | None
+
+
+class LiveCountResponse(_CamelModel):
+    """지금까지 올린 좌표 청크로 AI가 센 결과. 제출(API-026)처럼 저장하지 않는다."""
+
+    counted_reps: int
+    reps: list[LiveRep]
+
+
 # ---- API-028 제출 상태 조회 ----
 
 

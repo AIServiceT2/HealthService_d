@@ -32,6 +32,8 @@ export type StartedSession = {
 export type Keypoint = [number, number, number] | null;
 export type Frame = { t: number; kp: Keypoint[] };
 export type Rep = { repNo: number; ts: string; counted: boolean };
+/** 운동 중 렙 수 응답. reason은 미인정 사유 (OUT_OF_FRAME·TOO_FAST·SHALLOW_DEPTH 등, 인정이면 null) */
+export type LiveCount = { countedReps: number; reps: { repNo: number; counted: boolean; reason: string | null }[] };
 /** 관절 좌표를 뽑은 영상·모델 정보 (API-026 제출 본문). */
 export type PoseCapture = {
   fps: number; imageWidth: number; imageHeight: number; mirrored: boolean;
@@ -110,6 +112,11 @@ export function createGameApi(http: Http) {
       poseCapture?: PoseCapture;
     }) => http.request<{ submissionId: string; status: string; countedReps: number; reservedReps: number; version: number }>(
       `/workout-sessions/${id(sessionId)}/submit`, { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }),
+
+    // 운동 중 렙 수 (2026-12-07 추가, API 번호 미정 [제안]): 지금까지 올린 청크를 서버 AI가 센다. 저장하지 않는다.
+    // 앱 안에 판정 규칙이 없는 운동(스쿼트 외)의 운동 중 카운트·음성 안내에 쓴다 (backend submission/router.py live_count)
+    liveCount: (sessionId: string, poseCapture: PoseCapture) =>
+      http.request<LiveCount>(`/workout-sessions/${id(sessionId)}/live-count`, { method: 'POST', body: { poseCapture } }),
 
     // 제출건 (API-028~030·032)
     submission: (submissionId: string) => http.request<Submission>(`/submissions/${id(submissionId)}`),

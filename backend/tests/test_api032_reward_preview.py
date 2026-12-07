@@ -25,7 +25,7 @@ def test_us02_api032_prepared_shows_snapshot_and_fallback_narrative(client):
     assert res.json() == {
         "status": "PREPARED",
         "snapshot": {
-            "catalogVersion": "cat_2026-12-07",
+            "catalogVersion": "cat_2026-12-07b",
             "hitCount": 30,
             "exp": 150,
             "totalDamage": 900,

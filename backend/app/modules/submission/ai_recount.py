@@ -30,6 +30,7 @@ class _Rep(_ResultModel):
     index: int = Field(ge=1)
     end_t: int = Field(ge=0)
     accepted: bool
+    reason: str | None = None  # 미인정 사유 (OUT_OF_FRAME·TOO_FAST·SHALLOW_DEPTH 등). 운동 중 카운트(운동 중 카운트 API) 안내에만 씀
 
 
 class _Liveness(_ResultModel):
@@ -61,6 +62,8 @@ class WorkoutRecount:
     confidence: float
     reps: Sequence[RepIn]
     liveness_passed: bool | None
+    # reps와 같은 순서의 미인정 사유 (인정이면 None). 운동 중 카운트(운동 중 카운트 API)에서만 쓴다
+    reasons: Sequence[str | None] = ()
 
 
 def _epoch_ms(value: datetime) -> int:
@@ -176,5 +179,9 @@ def recount_workout(
     except OverflowError as exc:
         raise AppError(503, "AI_UNAVAILABLE", "운동 판정 서비스 응답이 올바르지 않습니다.") from exc
     return WorkoutRecount(
-        result.recognized_reps, result.ai_confidence, events, result.liveness.status == "PASSED"
+        result.recognized_reps,
+        result.ai_confidence,
+        events,
+        result.liveness.status == "PASSED",
+        [None if rep.accepted else rep.reason for rep in result.reps],
     )
