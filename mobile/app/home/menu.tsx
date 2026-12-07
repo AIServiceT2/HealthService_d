@@ -156,8 +156,9 @@ export default function HomeMenu() {
       {/* 메뉴 */}
       <Animated.View style={[abs({ left: 0, top: 0, width: 258, bottom: 0 }), panelStyle]}>
         <Pressable accessibilityRole="button" accessibilityLabel="메뉴 닫기" onPress={close}
-          style={({ pressed }) => [abs({ left: 14, top: 54, width: 44, height: 44, borderRadius: 999, backgroundColor: '#E5E5EA', alignItems: 'center', justifyContent: 'center' }), pressed && { opacity: 0.7 }]}>
-          <Icon d={CLOSE} size={18} color={colors.surface} />
+          // 2026-12-07 이시은 요청: 동그라미 없이 홈 햄버거와 같은 자리·색·크기 (left 12, top 50, 24, 흰색)
+          style={({ pressed }) => [abs({ left: 12, top: 50, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }), pressed && { opacity: 0.5 }]}>
+          <Icon d={CLOSE} size={24} color={colors.text} />
         </Pressable>
         <View accessibilityRole="menu" accessibilityLabel="메뉴" style={abs({ left: 22, top: 133, width: 230, gap: 22 })}>
           {items.map((it) => {

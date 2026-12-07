@@ -1,5 +1,6 @@
 // 프로필 사진 (가입 '프로필 설정'에서 고른 사진). 2026-12-06 이시은 요청: "프로필 설정한 걸로 넣어줘야지".
-// 2026-12-07: 서버 DB에 저장한다 ([추가] PUT·GET /me/profile-photo, 노션 명세에 없음 — 팀 확인 필요).
+// 2026-12-07: 서버 DB에 저장한다. main에 팀원이 만든 API를 쓴다 ([추가] PUT /me/photo, GET /users/{id}/photo, 노션 명세 밖 — backend app/modules/profile).
+// (처음엔 /me/profile-photo를 따로 만들었지만 서버에 배포된 것은 위 API라 그쪽으로 바꿈)
 // - 서버에는 base64로 올린다. 서버에 아직 배포되지 않았거나 실패하면 이 기기에 둔 사진을 대신 보여 준다.
 // - 폰: 고른 사진 파일을 앱 문서 폴더로 복사하고 경로만 기억한다 (SecureStore는 2KB 제한이라 사진을 못 담음).
 // - 웹 미리보기: data URL로 localStorage에 둔다 (blob 주소는 새로고침하면 사라짐).
@@ -15,7 +16,7 @@ const key = (userId: string) => `jeonunsi.profilePhoto.${userId}`;
 
 type Picked = { uri: string; base64?: string | null };
 type ContentType = 'image/jpeg' | 'image/png';
-type ServerPhoto = { contentType: ContentType; base64: string; updatedAt: string };
+type ServerPhoto = { contentType: ContentType; dataBase64: string; updatedAt: string };
 
 let pending: Picked | null = null;
 // 화면을 열 때마다 서버에서 큰 사진을 다시 받지 않도록 계정별로 기억한다.
@@ -48,7 +49,7 @@ export async function saveProfilePhoto(userId: string, photo: Picked): Promise<b
   const type = photo.base64 ? contentTypeOf(photo.base64) : null;
   if (!photo.base64 || !type) return false;
   try {
-    await http.request<ServerPhoto>('/me/profile-photo', { method: 'PUT', body: { contentType: type, base64: photo.base64 } });
+    await http.request<ServerPhoto>('/me/photo', { method: 'PUT', body: { contentType: type, dataBase64: photo.base64 } });
     cache.set(userId, `data:${type};base64,${photo.base64}`);
     return true;
   } catch {
@@ -80,12 +81,12 @@ export async function profilePhoto(userId: string): Promise<string | null> {
   if (known) return known;
   if (known === undefined) {
     try {
-      const p = await http.request<ServerPhoto>('/me/profile-photo');
-      const uri = `data:${p.contentType};base64,${p.base64}`;
+      const p = await http.request<ServerPhoto>(`/users/${encodeURIComponent(userId)}/photo`);
+      const uri = `data:${p.contentType};base64,${p.dataBase64}`;
       cache.set(userId, uri);
       return uri;
     } catch (e) {
-      // 404: 서버에 사진이 없음(또는 아직 배포 전). 네트워크 오류는 기억하지 않고 다음에 다시 묻는다
+      // 404: 서버에 아직 사진을 올리지 않음. 네트워크 오류는 기억하지 않고 다음에 다시 묻는다
       if (e instanceof HttpError && e.status === 404) cache.set(userId, null);
     }
   }

@@ -2,7 +2,7 @@
 // 길드 정보는 소속원만 볼 수 있다(API-010 GUILD_MEMBER, 아니면 403).
 // - 소속원: 실제 이름·길드장·인원·보스. 길드장에게는 친구 초대, 길드원에게는 운동 시작.
 // - 소속원이 아님: 시안처럼 '길드 가입하기' → 가입 확인 팝업 (추천 길드 가입 POST /guilds/{id}/members/me).
-// 길드 사진·소개·분야는 서버에 없어 시안 자리표시로 둔다.
+// 길드 사진·소개·분야는 서버에 없어 시안 자리표시로 둔다. 2026-12-07: 참고 이미지(골프 클럽 앱) 모양으로 바꾸고 소개·보스·길드원·채팅 탭을 둠 (src/guild/design.tsx).
 // 길드 저장(북마크)은 이 기기에만 저장한다 (src/guild/bookmarks.ts, 2026-12-06). 저장하면 스낵바로 알린다.
 // 길드원·보스 조회가 실패하면 나머지는 보여 주고 '일부만 불러옴' 띠를 띄운다.
 import { View } from 'react-native';
@@ -91,6 +91,8 @@ export default function GuildDetail() {
         onInvite={isLeader ? invite : undefined}
         bookmarked={saved}
         onBookmark={() => void toggleSave()}
+        members={members}
+        onChat={me.guildId === guild.id ? () => go('GuildChat') : undefined}
       />
       {data.partial && <PartialNotice message="길드원·보스 정보를 불러오지 못했어요" onRetry={reload} style={{ position: 'absolute', left: 20, right: 20, top: 112 }} />}
       <BottomArea style={{ bottom: TAB_SPACE }}>
