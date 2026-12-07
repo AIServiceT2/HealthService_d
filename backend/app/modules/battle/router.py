@@ -19,7 +19,10 @@ from app.modules.battle.schemas import (
     EnemyRead,
     ErrorResponse,
     GuildBossRead,
+    SubmissionTargetRead,
+    SubmissionTargetResponse,
 )
+from app.modules.submission import service as submission_service
 
 # 입력 오류는 전역 처리기가 400으로 돌려주므로 Swagger에 실제와 다른 422가 보이지 않게 4XX를 선언한다
 router = APIRouter(
@@ -93,4 +96,43 @@ def read_guild_boss(
         guild_total_damage=status.guild_total_damage,
         week_start=status.boss.week_start,
         week_end=status.week_end,
+        enemy_name=service.GUILD_BOSS_ENEMY_NAME,
+    )
+
+
+@router.get(
+    "/submissions/{id}/target",
+    summary="[추가] 제출건의 공략 대상·남은 체력",
+    description=(
+        "권한: OWNER. 그 제출건의 세션에서 고른 공략 대상(던전 적·길드 주간 보스)의 이름, 최대 체력, 지금 남은 체력, "
+        "이 건의 피해(스냅샷 전이면 null). 대상을 고르지 않았으면 target=null. 상태는 바꾸지 않는다. "
+        "던전은 개인 진행(API-045), 보스는 길드 합계(API-046)와 같은 계산. 보스 이름은 가안 (2026-12-07 추가)."
+    ),
+    response_model=SubmissionTargetResponse,
+    response_model_by_alias=True,
+    responses={
+        401: _UNAUTHENTICATED,
+        403: {"model": ErrorResponse, "description": "FORBIDDEN 본인만 볼 수 있습니다."},
+        404: {"model": ErrorResponse, "description": "NOT_FOUND 제출건을 찾을 수 없습니다."},
+    },
+)
+def read_submission_target(
+    id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        submission = submission_service.get_owned_submission(db, user.id, id)
+    except submission_service.SubmissionNotFound:
+        raise AppError(404, "NOT_FOUND", "제출건을 찾을 수 없습니다.")
+    except submission_service.NotOwner:
+        raise AppError(403, "FORBIDDEN", "본인만 볼 수 있습니다.")
+    target = service.get_submission_target(db, submission)
+    if target is None:
+        return SubmissionTargetResponse(target=None)
+    return SubmissionTargetResponse(
+        target=SubmissionTargetRead(
+            type=target.type, id=target.id, name=target.name, enemy_name=target.enemy_name,
+            hp_max=target.hp_max, hp=target.hp, damage=target.damage,
+        )
     )

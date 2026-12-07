@@ -14,7 +14,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.modules.auth.models import User
-from app.modules.battle.catalog import DUNGEONS, GUILD_BOSS_HP_MAX, Dungeon
+from app.modules.battle.catalog import DUNGEONS, GUILD_BOSS_ENEMY_NAME, GUILD_BOSS_HP_MAX, GUILD_BOSS_NAME, Dungeon
 from app.modules.battle.models import GuildBoss
 from app.modules.guild_chat import service as guild_chat_service
 from app.modules.guild_chat.models import MessageType
@@ -161,3 +161,56 @@ def get_guild_boss_status(
         raise NotGuildMember(str(user_id))
     boss = get_or_create_week_boss(db, guild_id, week_start_kst(today))
     return BossStatus(boss=boss, guild_total_damage=_guild_damage(db, boss))
+
+
+# ---- 제출건의 공략 대상 ([추가] 2026-12-07) ----
+# 리플레이·결과·미리보기 화면이 대상 이름과 남은 체력을 보여 주려고 쓴다. 전에는 응답에 없어 앱이 '—'·'골렘'을 그렸다.
+
+
+@dataclass(frozen=True)
+class SubmissionTarget:
+    type: str
+    id: uuid.UUID
+    name: str
+    enemy_name: str
+    hp_max: int
+    # 지금 남은 체력 (지급 완료 건이면 이 건의 피해가 이미 빠진 값)
+    hp: int
+    # 이 제출건이 주는(준) 피해. 스냅샷 전이면 None
+    damage: int | None
+
+
+def get_submission_target(db: Session, submission: WorkoutSubmission) -> SubmissionTarget | None:
+    """그 제출건의 세션에서 고른 공략 대상과 지금 체력. 대상을 고르지 않았거나 대상이 없으면 None.
+
+    던전은 개인 진행(API-045와 같은 계산), 보스는 길드 합계(API-046과 같은 계산)다.
+    """
+    session = db.get(WorkoutSession, submission.session_id)
+    if session is None or session.target_type is None or session.target_id is None:
+        return None
+    snapshot = db.get(SubmissionSnapshot, submission.id)
+    damage = snapshot.total_damage if snapshot is not None else None
+    if session.target_type == TARGET_DUNGEON:
+        dungeon = DUNGEONS.get(session.target_id)
+        if dungeon is None:
+            return None
+        mine = int(db.scalar(_damage_query(TARGET_DUNGEON, dungeon.id).where(WorkoutSubmission.user_id == submission.user_id)))
+        return SubmissionTarget(
+            TARGET_DUNGEON, dungeon.id, dungeon.name, dungeon.enemy_name,
+            dungeon.enemy_hp_max, max(dungeon.enemy_hp_max - mine, 0), damage,
+        )
+    if session.target_type == TARGET_BOSS:
+        boss = db.get(GuildBoss, session.target_id)
+        if boss is None:
+            return None
+        return SubmissionTarget(
+            TARGET_BOSS, boss.id, GUILD_BOSS_NAME, GUILD_BOSS_ENEMY_NAME,
+            boss.hp_max, max(boss.hp_max - _guild_damage(db, boss), 0), damage,
+        )
+    return None
+
+
+def target_enemy_name(db: Session, submission: WorkoutSubmission) -> str | None:
+    """L3 서사 입력의 적 이름 (03 3-4 L3: 적 이름 허용). 대상이 없으면 None."""
+    target = get_submission_target(db, submission)
+    return target.enemy_name if target is not None else None

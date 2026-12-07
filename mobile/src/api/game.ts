@@ -19,7 +19,9 @@ export type Exercise = {
 };
 export type DailyCap = { exerciseCode: string; cap: number; reserved: number; remaining: number };
 export type Dungeon = { id: string; name: string; enemy: { name: string; hpMax: number; hp: number }; myProgress: { totalDamage: number } };
-export type GuildBoss = { bossId: string; status: string; hpMax: number; hp: number; guildTotalDamage: number; weekStart: string; weekEnd: string };
+export type GuildBoss = { bossId: string; status: string; hpMax: number; hp: number; guildTotalDamage: number; weekStart: string; weekEnd: string; enemyName?: string | null };
+/** [추가] 제출건의 공략 대상과 지금 체력 (GET /submissions/{id}/target). damage는 이 건의 피해, 스냅샷 전이면 null */
+export type SubmissionTarget = { type: 'DUNGEON' | 'BOSS'; id: string; name: string; enemyName: string; hpMax: number; hp: number; damage: number | null };
 
 export type Target = { type: 'DUNGEON' | 'BOSS'; id: string };
 export type StartedSession = {
@@ -30,6 +32,8 @@ export type StartedSession = {
 export type Keypoint = [number, number, number] | null;
 export type Frame = { t: number; kp: Keypoint[] };
 export type Rep = { repNo: number; ts: string; counted: boolean };
+/** 운동 중 렙 수 응답. reason은 미인정 사유 (OUT_OF_FRAME·TOO_FAST·SHALLOW_DEPTH 등, 인정이면 null) */
+export type LiveCount = { countedReps: number; reps: { repNo: number; counted: boolean; reason: string | null }[] };
 /** 관절 좌표를 뽑은 영상·모델 정보 (API-026 제출 본문). */
 export type PoseCapture = {
   fps: number; imageWidth: number; imageHeight: number; mirrored: boolean;
@@ -109,6 +113,11 @@ export function createGameApi(http: Http) {
     }) => http.request<{ submissionId: string; status: string; countedReps: number; reservedReps: number; version: number }>(
       `/workout-sessions/${id(sessionId)}/submit`, { method: 'POST', body, headers: { 'Idempotency-Key': idempotencyKey } }),
 
+    // 운동 중 렙 수 (2026-12-07 추가, API 번호 미정 [제안]): 지금까지 올린 청크를 서버 AI가 센다. 저장하지 않는다.
+    // 앱 안에 판정 규칙이 없는 운동(스쿼트 외)의 운동 중 카운트·음성 안내에 쓴다 (backend submission/router.py live_count)
+    liveCount: (sessionId: string, poseCapture: PoseCapture) =>
+      http.request<LiveCount>(`/workout-sessions/${id(sessionId)}/live-count`, { method: 'POST', body: { poseCapture } }),
+
     // 제출건 (API-028~030·032)
     submission: (submissionId: string) => http.request<Submission>(`/submissions/${id(submissionId)}`),
     mySubmissions: (limit = 20) => http.request<Page<Submission>>(`/me/submissions?limit=${limit}`),
@@ -120,6 +129,8 @@ export function createGameApi(http: Http) {
     // 결과 (API-047·048)
     result: (submissionId: string) => http.request<Result>(`/submissions/${id(submissionId)}/result`),
     replay: (submissionId: string) => http.request<Replay>(`/submissions/${id(submissionId)}/replay`),
+    submissionTarget: async (submissionId: string) =>
+      (await http.request<{ target: SubmissionTarget | null }>(`/submissions/${id(submissionId)}/target`)).target,
 
     // 확인 요청 (API-017·034~040)
     acquaintances: async () => (await http.request<{ items: Acquaintance[] }>('/me/acquaintances')).items,

@@ -9,15 +9,20 @@ import { DEMO_DUNGEON_ID, exerciseName } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
 import { BackButton, ErrorState, ICON, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors, space } from '../../src/ui/kit';
 import type { WorkoutParams } from '../../src/workout/params';
+import { CATEGORY_LABEL, findExercise } from '../../src/workout/catalog';
+
+const GROUP_IMG = { LOWER: 'g_lower', UPPER: 'g_upper', CORE: 'g_core', CARDIO: 'g_cardio' } as const;
 
 type TargetChoice = 'DUNGEON' | 'BOSS' | 'NONE';
 
 export default function GoalSetupCard() {
   const params = useLocalSearchParams<{ exerciseCode?: string }>();
   const code = params.exerciseCode ?? 'SQUAT';
+  const ex = findExercise(code);
   const [reps, setReps] = useState(30);
   const [sets, setSets] = useState(1);
-  const [target, setTarget] = useState<TargetChoice>('DUNGEON');
+  // 고르지 않으면 길드 주간 보스가 기본, 길드가 없으면 던전 (2026-12-07: 기본이 던전이라 보스 체력이 안 깎인다는 문의)
+  const [target, setTarget] = useState<TargetChoice | null>(null);
 
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const [caps, me] = await Promise.all([game.dailyCaps(), api.me()]);
@@ -41,7 +46,8 @@ export default function GoalSetupCard() {
   }
 
   const cap = data.caps.find((c) => c.exerciseCode === code);
-  const effective: TargetChoice = target === 'DUNGEON' && !data.dungeon ? 'NONE' : target === 'BOSS' && !data.boss ? 'NONE' : target;
+  const chosen: TargetChoice = target ?? (data.boss ? 'BOSS' : data.dungeon ? 'DUNGEON' : 'NONE');
+  const effective: TargetChoice = chosen === 'DUNGEON' && !data.dungeon ? 'NONE' : chosen === 'BOSS' && !data.boss ? 'NONE' : chosen;
   const targetId = effective === 'DUNGEON' ? data.dungeon?.id : effective === 'BOSS' ? data.boss?.bossId : undefined;
   const targetName = effective === 'DUNGEON' ? data.dungeon?.enemy.name : effective === 'BOSS' ? '길드 주간 보스' : undefined;
   const next: WorkoutParams = {
@@ -60,7 +66,7 @@ export default function GoalSetupCard() {
       {/* 선택된 운동 카드 */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: 186, alignItems: 'center' }}>
         <View style={{ width: 230, height: 330, borderRadius: 22, borderWidth: 2, borderColor: colors.accent, overflow: 'hidden', backgroundColor: colors.surface }}>
-          <Img src="g_lower" fit="cover" style={{ width: '100%', height: 200, backgroundColor: '#000000' }} />
+          <Img src={GROUP_IMG[ex?.category ?? 'LOWER']} fit="cover" style={{ width: '100%', height: 200, backgroundColor: '#000000' }} />
           <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={ICON.check} size={16} color="#000000" />
           </View>
@@ -68,7 +74,7 @@ export default function GoalSetupCard() {
             <Txt face="display" size={17} align="center">{exerciseName(code)}</Txt>
             {/* 시안의 난이도 점 5개는 값이 정해지지 않아 지어낸 값이 보이지 않게 뺐다 (2026-12-02). 값이 정해지면 다시 넣는다 */}
             <Txt size={13} color={colors.textSecondary} align="center">{reps}회 / {sets}세트</Txt>
-            <Txt size={13} color={colors.textSecondary} align="center">하체 · 허벅지 앞</Txt>
+            {ex && <Txt size={13} color={colors.textSecondary} align="center">{CATEGORY_LABEL[ex.category]} · {ex.part}</Txt>}
           </View>
         </View>
       </View>

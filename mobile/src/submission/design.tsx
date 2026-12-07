@@ -47,8 +47,10 @@ export function StatGrid({ items, pv = 14, gap = 6 }: { items: { label: string; 
 }
 
 /** 보상 미리보기 큰 카드 (시안 Preview). count가 없으면 그 자리에 상태 글(계산 중·보상 없음)을 보여 준다. */
-export function RewardHero({ caption, skill, count, placeholder, label }: {
+export function RewardHero({ caption, skill, count, placeholder, label, target }: {
   caption: string; skill: string; count?: string; placeholder?: string; label?: string;
+  /** 공략 대상 글 (예: '주간 보스 · 리퍼'). 없으면 줄을 그리지 않는다 */
+  target?: string | null;
 }) {
   return (
     <View accessible accessibilityLabel={label} style={{ padding: 24, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', gap: 10 }}>
@@ -57,8 +59,8 @@ export function RewardHero({ caption, skill, count, placeholder, label }: {
       {count != null
         ? <Txt face="display" size={64} lh={1} color={colors.accent}>{count}</Txt>
         : <Txt w={600} size={17} color={colors.textSecondary}>{placeholder}</Txt>}
-      {/* TODO: 값 미정 — 공략 대상 이름은 API-028·032 응답에 없어 시안 글을 그대로 둔다 */}
-      <Txt size={14} color={colors.textSecondary}>공략 대상 · 주간 보스 골렘</Txt>
+      {/* 공략 대상 (GET /submissions/{id}/target, 2026-12-07) */}
+      {!!target && <Txt size={14} color={colors.textSecondary}>공략 대상 · {target}</Txt>}
     </View>
   );
 }

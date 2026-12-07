@@ -142,17 +142,7 @@ export function CloseButton({ onPress, label = '운동 그만두기' }: { onPres
   );
 }
 
-/** 개발용 입력 묶음 (카메라·자세 모델이 붙으면 지운다). 시안에 없는 블록이라 점선 테두리로 구분 */
-export function DevPanel({ children }: { children: ReactNode }) {
-  return (
-    <View style={{ gap: 8, padding: 10, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.textDisabled, backgroundColor: DIM }}>
-      <Txt size={12} color={colors.warning}>개발용 입력 (카메라 연결 전)</Txt>
-      {children}
-    </View>
-  );
-}
-
-/** 개발용 작은 버튼 */
+/** 작은 버튼 (동작 확인 화면의 건너뛰기·다시 보내기). 처음엔 개발용 입력에 쓰던 모양이라 이름이 DevButton이다 */
 export function DevButton({ label, onPress, on = true, disabled }: { label: string; onPress: () => void; on?: boolean; disabled?: boolean }) {
   return (
     <Tap

@@ -5,6 +5,7 @@
 // 아이템이 0개면 빈 칸 4개 대신 안내 카드 + 운동 시작 버튼을 보여 준다.
 // 2026-12-06 이시은 요청(참고 이미지 4: 캐릭터 소개 화면): 위쪽 라임 큰 카드에 캐릭터를 크게, 오른쪽에 세로로 큰 이름,
 // 아래 알약 탭(개요·아이템), 개요에는 '스킬'과 큰 스킬 이름, 운동 요약은 동그라미 3개로 보여 준다. 아래 내비게이션 바의 '내 정보' 탭.
+import { EXERCISE_CATALOG } from '../../src/workout/catalog';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -134,10 +135,19 @@ export default function CharacterStats() {
                   {/* 스킬 (참고 이미지의 Role · DAMAGE) */}
                   <View style={{ gap: 2 }}>
                     <Txt size={15} color={colors.textSecondary}>스킬</Txt>
-                    <Txt w={700} size={32} ls={-0.5} accessibilityRole="header">{skillName('SQUAT')}</Txt>
+                    <Txt w={700} size={32} ls={-0.5} accessibilityRole="header">운동 {EXERCISE_CATALOG.length}종 · 스킬 {EXERCISE_CATALOG.length}개</Txt>
                     <Txt size={14} lh={1.6} color={colors.textSecondary} style={{ marginTop: 8 }}>
-                      스쿼트 1회가 1번의 공격이 돼요. 카메라가 인정한 횟수만큼 캐릭터가 주간 보스를 공격합니다.
+                      운동 1회가 1번의 공격이 되고, 운동마다 스킬이 달라요. 카메라가 인정한 횟수만큼 캐릭터가 주간 보스를 공격합니다.
                     </Txt>
+                    {/* 운동별 스킬 (2026-12-07 15종으로 넓힘. 스킬 이름은 가안, src/game/rules.ts SKILL_NAMES) */}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
+                      {EXERCISE_CATALOG.map((e) => (
+                        <View key={e.code} accessible accessibilityLabel={`${e.name}: ${skillName(e.code)}`}
+                          style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface2 }}>
+                          <Txt size={13}><Txt size={13} color={colors.textSecondary}>{e.name} · </Txt>{skillName(e.code)}</Txt>
+                        </View>
+                      ))}
+                    </View>
                   </View>
 
                   {/* 경험치 */}

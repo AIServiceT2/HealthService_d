@@ -4,6 +4,8 @@
 // 2026-12-05: 처음 들어왔을 때(이 기기에서 출석 기록 없음)는 닫기·나중에 없이 '출석 체크하기'만 둔다.
 // 2026-12-07 이시은 요청: 참고 이미지('출석부' 팝업)처럼 리본 제목 + 이번 주 요일을 꾸불꾸불한 길로 이은 모양. 색은 우리 검정·라임.
 // 보상 아이템은 우리 서비스에 없어 넣지 않았다. 칸에는 캐릭터 얼굴 대신 불꽃 아이콘 (2026-12-07 이시은 요청: 출석한 날 = 채운 라임 불꽃, 나머지 = 선 불꽃).
+// 2026-12-07: 첫 진입에도 '나중에'·닫기를 둔다 (로그인하자마자 홈을 가려 첫 데모 흐름을 막았음).
+//   출석 체크 뒤에는 출석 현황으로 보내지 않고 홈 위에 '출석 완료' 시트만 띄운다 (확인하면 바로 홈).
 // 출석 정보를 받기 전에는 팝업 내용을 그리지 않는다 (글자·버튼이 바뀌며 깜박이지 않게).
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -30,14 +32,13 @@ export default function AttendancePopup() {
   const close = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
   const { data, busy, checkIn } = useAttendance();
   const done = !!data?.summary.attendedToday;
-  // 출석 체크 → 팝업을 출석 현황으로 바꾸고 그 위에 '출석 완료' 팝업을 띄운다 (출석 현황에서 뒤로 가면 홈)
+  // 출석 체크 → 팝업을 '출석 완료' 시트로 바꾼다. 뒤는 홈이라 확인하면 홈으로 돌아간다
   const onCheckIn = async () => {
     if (!(await checkIn())) return;
-    go('Attendance', undefined, { replace: true });
-    go('AttendanceDone');
+    go('AttendanceDone', undefined, { replace: true });
   };
   const streak = data ? (done ? data.summary.streak : data.summary.streak + 1) : null;
-  const mustCheckIn = !!data?.first && !done; // 처음: 출석만 할 수 있음
+  const mustCheckIn = false; // 2026-12-07: 처음에도 닫을 수 있게 함 (위 머리 주석)
   const btn = { flex: 1, height: size.button.height, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' } as const;
   // 길 모양: 줄 → 오른쪽 반원 → 줄
   const track = `M ${cx(0)} ${cy(0)} H ${cx(2)} C ${cx(3) + COL * 0.55} ${cy(0)}, ${cx(3) + COL * 0.55} ${cy(1)}, ${cx(3)} ${cy(1)} H ${cx(0)}`;

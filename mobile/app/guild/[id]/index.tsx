@@ -25,8 +25,8 @@ import { fieldsText, profileApi } from '../../../src/profile/api';
 import { shrinkImage } from '../../../src/media/shrinkImage';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
 
-/** 길드 프로필 + 대표 사진. 사진은 프로필에 '사진 있음'(hasImage)일 때만 받는다
- *  (전에는 사진이 없어도 매번 불러 콘솔에 404가 찍혔다, 2026-12-07 이시은 요청) */
+/** 길드 프로필과 대표 사진. 사진은 프로필이 '있다'(hasImage)고 할 때만 받는다 — 없는 사진을 요청하면 서버가 404를 줘서
+ *  브라우저 콘솔에 오류처럼 찍혔다 (2026-12-07). 프로필 조회가 실패하면 사진도 요청하지 않는다 */
 async function profileAndImage(id: string) {
   const profile = await profileApi.guildProfile(id).catch(() => null);
   const image = profile?.hasImage ? await profileApi.guildImage(id).catch(() => null) : null;

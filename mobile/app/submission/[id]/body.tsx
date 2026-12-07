@@ -1,6 +1,8 @@
 // 몸 지도 (시안 'BodyMap', 부위 상세는 같은 화면의 두 번째 단계 'BodyDetail'). 결과 카드의 '몸 지도로 보기'에서 들어온다. F-06 / US-05
-// 결과(API-047)의 인정 횟수와 일일 상한(API-019)만 숫자로 쓴다. 그림은 스쿼트가 쓰는 부위를 보여 주는 보조 그림이고,
+// 결과(API-047)의 인정 횟수와 일일 상한(API-019)만 숫자로 쓴다. 그림은 운동이 쓰는 부위를 보여 주는 보조 그림이고,
 // 회복률·피로도 %는 계산하지 않는다 (DESIGN.md 1절 '실루엣과 선택 UI').
+// 앞·뒤 몸 지도와 하체 확대 그림은 허벅지 앞·엉덩이용이라 스쿼트·런지만 쓴다. 나머지 운동은 부위 그룹 그림과
+// 카탈로그의 부위 이름만 보여 준다 (운동별 몸 그림이 없음, 2026-12-07).
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,6 +11,10 @@ import { BackTap } from '../../../src/submission/design';
 import { game } from '../../../src/auth/session';
 import { exerciseName } from '../../../src/game/rules';
 import { useLoad } from '../../../src/game/useLoad';
+import { CATEGORY_LABEL, findExercise } from '../../../src/workout/catalog';
+
+const MAP_EXERCISES = ['SQUAT', 'LUNGE'];
+const GROUP_IMG = { LOWER: 'g_lower', UPPER: 'g_upper', CORE: 'g_core', CARDIO: 'g_cardio' } as const;
 
 type Side = 'front' | 'back';
 type Part = 'QUAD' | 'GLUTE';
@@ -58,6 +64,44 @@ export default function BodyMap() {
     <BackTap onPress={back} />
   </Screen>;
   const { card, cap } = data;
+  const ex = findExercise(card.exerciseCode);
+
+  // ── 몸 지도 그림이 없는 운동: 부위 그룹 그림 + 부위 이름 ──
+  if (!MAP_EXERCISES.includes(card.exerciseCode)) {
+    const group = ex ? CATEGORY_LABEL[ex.category] : '운동';
+    return (
+      <Screen>
+        <BackTap onPress={back} label="결과 카드로 돌아가기" />
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 92, alignItems: 'center', gap: 8 }}>
+          <Txt face="display" size={24} align="center" accessibilityRole="header" style={{ lineHeight: 31.2 }}>이번 운동으로{'\n'}단련한 부위</Txt>
+          <Txt size={14} color={colors.textSecondary} align="center">{exerciseName(card.exerciseCode)} {card.countedReps}회</Txt>
+        </View>
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 200, alignItems: 'center', gap: 20 }}>
+          <View accessible accessibilityLabel={`${group} 운동 그림`} style={{ width: 260, height: 260, borderRadius: 22, overflow: 'hidden', backgroundColor: '#000000' }}>
+            <Img src={GROUP_IMG[ex?.category ?? 'LOWER']} fit="cover" style={{ width: 260, height: 260 }} />
+          </View>
+          <View accessible accessibilityLabel={`${group}, ${ex?.part ?? ''}`} style={{ paddingVertical: 14, paddingHorizontal: 24, borderRadius: 999, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.surface, alignItems: 'center', gap: 2 }}>
+            <Txt w={600} size={13} color={colors.textSecondary}>{group}</Txt>
+            <Txt face="display" size={20}>{ex?.part ?? exerciseName(card.exerciseCode)}</Txt>
+          </View>
+        </View>
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 40, gap: 16 }}>
+          {cap ? <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Txt w={600} size={13} color={colors.textSecondary}>오늘 {cap.reserved}회</Txt>
+              <Txt w={600} size={13} color={colors.textSecondary}>상한 {cap.cap}회</Txt>
+            </View>
+            <View accessible accessibilityLabel={`오늘 ${cap.reserved}회, 상한 ${cap.cap}회`} style={{ height: 8, borderRadius: 999, backgroundColor: colors.surface2 }}>
+              <View style={{ width: `${Math.round(Math.min(1, cap.cap > 0 ? cap.reserved / cap.cap : 0) * 100)}%`, height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />
+            </View>
+          </View> : null}
+          <Tap label="결과 카드로" onPress={back} style={{ height: 52, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt w={700} size={15} color={colors.onAccent}>결과 카드로</Txt>
+          </Tap>
+        </View>
+      </Screen>
+    );
+  }
 
   // ── 부위 상세 (시안 BodyDetail) ──
   if (detail) {
@@ -94,7 +138,7 @@ export default function BodyMap() {
 
         {/* 아래 시트: 오늘 하체 운동량 */}
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 156, paddingTop: 24, paddingHorizontal: 20, paddingBottom: 28, borderTopLeftRadius: 16, borderTopRightRadius: 28, backgroundColor: colors.surface2, gap: 16 }}>
-          <Txt w={600} size={16} align="center">오늘 하체 운동량</Txt>
+          <Txt w={600} size={16} align="center">오늘 {exerciseName(card.exerciseCode)} 운동량</Txt>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <View style={{ flex: 1, gap: 8 }}>
               {cap ? <>

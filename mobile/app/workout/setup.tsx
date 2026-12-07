@@ -1,52 +1,54 @@
 // 운동 선택 (시안 'WorkoutSelectCard'). F-02·F-10 / US-01
-// 운동 목록(API-018). MVP 운동은 스쿼트 1종이라 나머지 카드는 잠금으로 보여 주고 고를 수 없다 (mvp-scope.md 제외 표).
+// 운동 목록(API-018). 2026-12-07: 스쿼트 1종 → AI 엔진이 판정할 수 있는 15종 (src/workout/catalog.ts, 성민규 요청으로 범위 넓힘).
+// 분야 탭(하체·상체·코어·유산소)마다 카드를 넘기고, 가운데 카드가 고른 운동이다. 서버 목록에 없는 운동은 잠금으로 보여 준다.
 // 다음: 튜토리얼 → 목표 설정 → 카메라 동의 → 촬영 안내 → 카메라
 // 2026-12-06: 분야 탭을 참고 이미지 5처럼 라임 알약으로 바꿈.
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
+import { EXERCISE_CATALOG, type ExerciseCategory } from '../../src/workout/catalog';
 import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
 import { ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
 const LOCK = 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2';
 const BARS = 'M20 3.5A1.5 1.5 0 0 1 21.5 5v14a1.5 1.5 0 0 1-3 0V5A1.5 1.5 0 0 1 20 3.5m-4 3A1.5 1.5 0 0 1 17.5 8v11a1.5 1.5 0 0 1-3 0V8A1.5 1.5 0 0 1 16 6.5m-4 3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-3 0v-8A1.5 1.5 0 0 1 12 9.5m-4 3A1.5 1.5 0 0 1 9.5 14v5a1.5 1.5 0 0 1-3 0v-5A1.5 1.5 0 0 1 8 12.5m-4 3A1.5 1.5 0 0 1 5.5 17v2a1.5 1.5 0 0 1-3 0v-2A1.5 1.5 0 0 1 4 15.5';
 
-type Group = 'LOWER' | 'UPPER' | 'CORE';
+type Group = ExerciseCategory;
 type Card = { key: string; name: string; img: keyof typeof IMG; part: string; code: string | null };
 
 const TABS: { id: Group; label: string }[] = [
-  { id: 'LOWER', label: '하체 운동' }, { id: 'UPPER', label: '상체 운동' }, { id: 'CORE', label: '코어 운동' },
+  { id: 'LOWER', label: '하체' }, { id: 'UPPER', label: '상체' }, { id: 'CORE', label: '코어' }, { id: 'CARDIO', label: '유산소' },
 ];
 const CARD_W = 216;
 const GAP = 18;
-const START: Record<Group, number> = { LOWER: 1, UPPER: 0, CORE: 0 };
+// 카드 그림: 운동별 그림이 없어 있는 부위 그림을 나눠 쓴다 [제안]
+const CARD_IMG: Record<string, keyof typeof IMG> = {
+  SQUAT: 'legs_front_v2', LUNGE: 'legs_back_v2', SIDE_LUNGE: 'legs_front_v2', CALF_RAISE: 'calves_back',
+};
+const GROUP_IMG: Record<Group, keyof typeof IMG> = { LOWER: 'g_lower', UPPER: 'g_upper', CORE: 'g_core', CARDIO: 'g_cardio' };
 
 export default function WorkoutSelectCard() {
   const { width } = useWindowDimensions();
   const [group, setGroup] = useState<Group>('LOWER');
-  const [index, setIndex] = useState(START.LOWER);
+  const [index, setIndex] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
   const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), [], { key: 'exercises' });
 
-  const squat = data?.items.find((e) => e.code === 'SQUAT') ?? null;
-  // 잠금 카드는 이름·부위만 실제 값. 난이도·목표 값은 정해지지 않아 시안 자리 표시 그대로 둔다.
-  const cards = useMemo<Card[]>(() => ({
-    LOWER: [
-      { key: 'lunge', name: '런지', img: 'legs_back_v2', part: '단련 부위 · 허벅지', code: null },
-      { key: 'squat', name: '스쿼트', img: 'legs_front_v2', part: '단련 부위 · 허벅지 앞', code: squat ? squat.code : null },
-      { key: 'rope', name: '줄넘기', img: 'calves_back', part: '단련 부위 · 종아리', code: null },
-    ],
-    UPPER: [{ key: 'pushup', name: '푸시업', img: 'g_upper', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
-    CORE: [{ key: 'plank', name: '플랭크', img: 'g_core', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
-  } as Record<Group, Card[]>)[group], [group, squat]);
+  // 서버 운동 목록(API-018)에 있는 운동만 고를 수 있다
+  const open = useMemo(() => new Set(data?.items.map((e) => e.code) ?? []), [data]);
+  const cards = useMemo<Card[]>(() => EXERCISE_CATALOG.filter((e) => e.category === group).map((e) => ({
+    key: e.code, name: e.name, img: CARD_IMG[e.code] ?? GROUP_IMG[group], part: `단련 부위 · ${e.part}`,
+    code: open.has(e.code) ? e.code : null,
+  })), [group, open]);
+  const picked = cards[Math.min(index, cards.length - 1)] ?? null;
 
   // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75)
   const side = Math.max(16, (width - CARD_W) / 2 - 12);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / (CARD_W + GAP)))));
   };
-  const pickTab = (g: Group) => { setGroup(g); setIndex(START[g]); };
+  const pickTab = (g: Group) => { setGroup(g); setIndex(0); };
   const tabLabel = TABS.find((t) => t.id === group)?.label ?? '';
 
   if (!data) {
@@ -93,12 +95,14 @@ export default function WorkoutSelectCard() {
       <ScrollView
         ref={scroller} key={group} horizontal showsHorizontalScrollIndicator={false}
         snapToInterval={CARD_W + GAP} decelerationRate="fast"
-        onLayout={() => scroller.current?.scrollTo({ x: START[group] * (CARD_W + GAP), animated: false })}
+        onLayout={() => scroller.current?.scrollTo({ x: 0, animated: false })}
         onMomentumScrollEnd={onScroll}
         contentContainerStyle={{ paddingHorizontal: side, gap: GAP }}
         style={{ position: 'absolute', left: 0, right: 0, top: 268, height: 404 }}
       >
-        {cards.map((c) => <ExerciseCard key={c.key} card={c} />)}
+        {cards.map((c, i) => <ExerciseCard key={c.key} card={c} selected={i === index} onPress={() => {
+          setIndex(i); scroller.current?.scrollTo({ x: i * (CARD_W + GAP), animated: true });
+        }} />)}
       </ScrollView>
 
       {/* 페이지 점 */}
@@ -111,8 +115,9 @@ export default function WorkoutSelectCard() {
       {/* 아래 내비게이션 바 위로 올린다 (2026-12-06 이시은 요청: 운동 화면에도 하단 바) */}
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: TAB_SPACE }}>
         <PrimaryButton
-          label="튜토리얼로 넘어가기" to="Tutorial" params={squat ? { exerciseCode: squat.code } : undefined}
-          disabled={!squat} style={{ alignSelf: 'center' }}
+          label={picked?.code ? `${picked.name} 튜토리얼로` : '튜토리얼로 넘어가기'} to="Tutorial"
+          params={picked?.code ? { exerciseCode: picked.code } : undefined}
+          disabled={!picked?.code} style={{ alignSelf: 'center' }}
         />
       </View>
       <TabBar active="workout" />
@@ -120,30 +125,29 @@ export default function WorkoutSelectCard() {
   );
 }
 
-function ExerciseCard({ card }: { card: Card }) {
-  const on = card.code != null;
+function ExerciseCard({ card, selected, onPress }: { card: Card; selected: boolean; onPress: () => void }) {
+  const open = card.code != null;
+  const on = open && selected;
   return (
-    <View
-      accessible accessibilityLabel={on ? `${card.name}, 선택됨` : `${card.name}, 준비 중`} accessibilityState={{ selected: on, disabled: !on }}
-      style={{ width: CARD_W, height: 404, borderRadius: 26, borderWidth: 2, borderColor: on ? colors.accent : colors.borderStrong, overflow: 'hidden', backgroundColor: '#000000', opacity: on ? 1 : 0.6 }}
+    <Tap
+      label={!open ? `${card.name}, 준비 중` : on ? `${card.name}, 선택됨` : card.name} onPress={onPress}
+      style={{ width: CARD_W, height: 404, borderRadius: 26, borderWidth: 2, borderColor: on ? colors.accent : colors.borderStrong, overflow: 'hidden', backgroundColor: '#000000', opacity: open ? 1 : 0.6 }}
     >
       <View style={{ height: 248, alignItems: 'center', justifyContent: 'center', paddingBottom: 10 }}>
         <Img src={card.img} style={{ height: 220, width: 120 }} />
       </View>
       <View style={{ flexGrow: 1, marginTop: -14, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#000000', paddingTop: 16, paddingHorizontal: 12, paddingBottom: 14, alignItems: 'center', gap: 8 }}>
         <Txt face="display" size={17} align="center">{card.name}</Txt>
-        {/* 난이도 칩 TODO: 값 미정 */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface2 }}>
-          <Icon d={BARS} size={14} color={colors.accent} />
-          <Txt size={13}>난이도 [미정]</Txt>
-        </View>
+        {/* 난이도 칩: 값이 정해지지 않아 숨김 ('[미정]'이 사용자에게 보였음, 2026-12-07). 값이 정해지면 다시 둔다 */}
         {/* 스쿼트 기본 목표는 30회 × 1세트 (user-flows 1단계). 잠금 카드는 값 미정 TODO: 값 미정 */}
-        <Txt size={13} align="center">{on ? '30회 / 1세트' : '[횟수] / [세트]'}</Txt>
+        <Txt size={13} align="center">{open ? '30회 / 1세트' : '준비 중'}</Txt>
         <Txt size={13} align="center">{card.part}</Txt>
       </View>
-      <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, backgroundColor: on ? colors.accent : '#D1D1D6', alignItems: 'center', justifyContent: 'center' }}>
-        {on ? <Icon d={ICON.check} size={15} color="#000000" /> : <Icon d={LOCK} size={14} color="#3A3A3C" />}
-      </View>
-    </View>
+      {(on || !open) && (
+        <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, backgroundColor: on ? colors.accent : '#D1D1D6', alignItems: 'center', justifyContent: 'center' }}>
+          {on ? <Icon d={ICON.check} size={15} color="#000000" /> : <Icon d={LOCK} size={14} color="#3A3A3C" />}
+        </View>
+      )}
+    </Tap>
   );
 }

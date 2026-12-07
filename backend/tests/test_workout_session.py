@@ -13,24 +13,29 @@ from tests.character_helpers import new_player
 # ---- API-018 운동 목록·판정 기준·튜토리얼 ----
 
 
-def test_us01_api018_lists_squat_only(client):
+# 2026-12-07: 운동 범위를 스쿼트 1종 → AI 엔진 15종으로 넓혀 기대값을 바꿈 (전에는 test_us01_api018_lists_squat_only)
+ENGINE_EXERCISES = [
+    "SQUAT", "LUNGE", "SIDE_LUNGE", "GLUTE_BRIDGE", "SIDE_LEG_LIFT", "DONKEY_KICK", "CALF_RAISE", "PUSHUP",
+    "INVERTED_SHOULDER_PRESS", "SITUP", "REVERSE_CRUNCH", "BIRD_DOG", "SUPERMAN", "HIGH_KNEE", "MOUNTAIN_CLIMBER",
+]
+
+
+def test_us01_api018_lists_engine_exercises(client):
     _, headers = new_player(client)
 
     res = client.get("/exercises", headers=headers)
 
     assert res.status_code == 200
-    assert res.json() == {
-        "catalogVersion": "cat_2026-11-01",
-        "items": [
-            {
-                "code": "SQUAT",
-                "name": "스쿼트",
-                "dailyCap": 200,
-                "criteria": {"kneeAngleMax": None},
-                "recommendedCameraAngle": None,
-                "tutorialUrl": None,
-            }
-        ],
+    body = res.json()
+    assert body["catalogVersion"] == "cat_2026-12-07c"
+    assert [e["code"] for e in body["items"]] == ENGINE_EXERCISES
+    assert body["items"][0] == {
+        "code": "SQUAT",
+        "name": "스쿼트",
+        "dailyCap": 200,
+        "criteria": {"kneeAngleMax": None},
+        "recommendedCameraAngle": None,
+        "tutorialUrl": None,
     }
 
 
@@ -52,7 +57,10 @@ def test_us01_api019_returns_today_kst_caps(client):
     body = res.json()
     assert body["date"] == datetime.now(ZoneInfo("Asia/Seoul")).date().isoformat()
     # 제출(API-026)이 없어 예약 0 → 상한 200이 그대로 남음
-    assert body["items"] == [{"exerciseCode": "SQUAT", "cap": 200, "reserved": 0, "remaining": 200}]
+    # 2026-12-07: 운동 15종. 스쿼트 외 상한 200은 가정 (workout_session/catalog.py)
+    assert body["items"] == [
+        {"exerciseCode": code, "cap": 200, "reserved": 0, "remaining": 200} for code in ENGINE_EXERCISES
+    ]
 
 
 def test_us01_api019_requires_login(client):
@@ -81,7 +89,7 @@ def test_us01_api020_starts_active_session_with_liveness_challenge(client):
     body = start_session(client, headers)
 
     assert body["status"] == "ACTIVE"
-    assert body["catalogVersion"] == "cat_2026-11-01"
+    assert body["catalogVersion"] == "cat_2026-12-07c"
     assert body["remainingDailyCap"] == 200
     assert body["liveness"]["action"] in {"RAISE_LEFT_HAND", "RAISE_RIGHT_HAND", "RAISE_BOTH_HANDS"}
     assert body["liveness"]["timeoutSec"] == 10
@@ -98,7 +106,8 @@ def test_us01_api020_goal_target_device_are_optional(client):
 def test_us01_api020_rejects_unknown_exercise(client):
     _, headers = new_player(client)
 
-    res = client.post("/workout-sessions", json={**START_BODY, "exerciseCode": "PUSHUP"}, headers=headers)
+    # 2026-12-07: PUSHUP은 이제 열려 있어 엔진에 없는 운동(PLANK)으로 바꿈
+    res = client.post("/workout-sessions", json={**START_BODY, "exerciseCode": "PLANK"}, headers=headers)
 
     assert res.status_code == 400
     assert res.json()["code"] == "VALIDATION_FAILED"
