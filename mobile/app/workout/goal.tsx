@@ -17,7 +17,8 @@ export default function GoalSetupCard() {
   const code = params.exerciseCode ?? 'SQUAT';
   const [reps, setReps] = useState(30);
   const [sets, setSets] = useState(1);
-  const [target, setTarget] = useState<TargetChoice>('DUNGEON');
+  // 고르지 않으면 길드 주간 보스가 기본, 길드가 없으면 던전 (2026-12-07: 기본이 던전이라 보스 체력이 안 깎인다는 문의)
+  const [target, setTarget] = useState<TargetChoice | null>(null);
 
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const [caps, me] = await Promise.all([game.dailyCaps(), api.me()]);
@@ -41,7 +42,8 @@ export default function GoalSetupCard() {
   }
 
   const cap = data.caps.find((c) => c.exerciseCode === code);
-  const effective: TargetChoice = target === 'DUNGEON' && !data.dungeon ? 'NONE' : target === 'BOSS' && !data.boss ? 'NONE' : target;
+  const chosen: TargetChoice = target ?? (data.boss ? 'BOSS' : data.dungeon ? 'DUNGEON' : 'NONE');
+  const effective: TargetChoice = chosen === 'DUNGEON' && !data.dungeon ? 'NONE' : chosen === 'BOSS' && !data.boss ? 'NONE' : chosen;
   const targetId = effective === 'DUNGEON' ? data.dungeon?.id : effective === 'BOSS' ? data.boss?.bossId : undefined;
   const targetName = effective === 'DUNGEON' ? data.dungeon?.enemy.name : effective === 'BOSS' ? '길드 주간 보스' : undefined;
   const next: WorkoutParams = {

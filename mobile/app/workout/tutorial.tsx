@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 import { game } from '../../src/auth/session';
 import { exerciseName } from '../../src/game/rules';
+import { SQUAT_CFG } from '../../src/workout/squatCounter';
 import { useLoad } from '../../src/game/useLoad';
 import { BackButton, ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, Txt, colors } from '../../src/ui/kit';
 
@@ -15,16 +16,17 @@ export default function Tutorial() {
   const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), []);
 
   const exercise = data?.items.find((e) => e.code === code) ?? null;
-  const knee = exercise?.criteria.kneeAngleMax;
+  // 서버 값이 없으면 앱 판정기 기준값을 쓴다. 스쿼트 판정기는 서버 재계산(ai/ 카탈로그)과 같은 값이다 (squatCounter.ts)
+  const knee = exercise?.criteria.kneeAngleMax ?? (code === 'SQUAT' ? SQUAT_CFG.depthAcceptAngle : null);
   const angle = exercise?.recommendedCameraAngle;
   // 안내 카드 3개. 서버 값이 없으면 숫자 없는 일반 안내
   const steps: [string, string, string][] = [
     ['1', '인정 기준', knee != null
-      ? `무릎 각도 ${knee}° 이하까지 내려갔다 올라와야 1회로 셉니다.`
+      ? `무릎이 ${knee}° 이하로 굽을 때까지 앉았다가 끝까지 일어나야 1회로 셉니다. 덜 내려간 동작은 화면에 미인정으로 표시돼요.`
       : '충분히 앉았다가 끝까지 일어나야 1회로 셉니다. 덜 내려간 동작은 화면에 미인정으로 표시돼요.'],
     ['2', '폰 놓는 법', angle
       ? `전신이 화면에 다 들어오게 세워 두십시오. 권장 각도: ${angle}`
-      : '머리부터 발끝까지 화면에 다 들어오게 세워 두십시오. 무릎이 굽는 모습이 보이도록 옆으로 비스듬히 서면 잘 셉니다.'],
+      : '머리부터 발끝까지 화면에 다 들어오게 세워 두십시오. 시작할 때 손 들기는 정면으로, 스쿼트는 무릎이 굽는 모습이 보이도록 옆으로 비스듬히 서서 합니다.'],
     ['3', '영상은 저장하지 않습니다', '폰 안에서만 세고, 얼굴을 뺀 관절 정보만 보냅니다.'],
   ];
 

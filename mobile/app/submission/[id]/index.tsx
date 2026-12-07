@@ -19,10 +19,10 @@ const HAS_PREVIEW = ['PREPARED', 'PENDING_REVIEW', 'APPROVED', 'REWARDED'];
 // 시안 Preview 틀: padding 56 20 48, gap 18
 const BODY = { flexGrow: 1, paddingTop: 56, paddingBottom: 48, paddingHorizontal: 20, gap: 18 } as const;
 
-function Title({ right }: { right?: ReactNode }) {
+function Title({ right, title = '보상 미리보기' }: { right?: ReactNode; title?: string }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <H1>보상 미리보기</H1>
+      <H1>{title}</H1>
       {right}
     </View>
   );
@@ -159,7 +159,7 @@ export default function SubmissionDetail() {
       contentContainerStyle={BODY}
       refreshControl={<RefreshControl refreshing={loading && !waiting} onRefresh={reload} tintColor={colors.accent} />}
     >
-      <Title right={pill} />
+      <Title right={pill} title={sub.status === 'REWARDED' ? '전투 보상' : undefined} />
       <RewardHero
         caption={`${reps}가 이렇게 바뀝니다`}
         skill={skillName(sub.exerciseCode)}
@@ -176,12 +176,12 @@ export default function SubmissionDetail() {
       {slowCard}
 
       {narrative && <View style={{ padding: 16, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 8 }}>
-        <Txt w={600} size={13} color={colors.accent}>AI 전투 서사{narrative.isFallback ? ' · 기본 문구' : ''}</Txt>
+        <Txt w={600} size={13} color={colors.accent}>AI 전투 서사</Txt>
         <Txt size={14} style={{ lineHeight: 21.7 }}>{narrative.text}</Txt>
       </View>}
       {snap && <Txt size={13} color={colors.textTertiary} style={{ lineHeight: 19.5 }}>
         경험치·피해는 이 기록이 계산될 때 고정돼요. 나중에 보상 기준이 바뀌어도 그대로예요.{'\n'}
-        AI 판정 확신도 {pct(sub.confidence)}{aiPending ? ` (자동 승인 기준 ${pct(AUTO_APPROVAL_THRESHOLD)}, 미확정)` : ''} · {snap.catalogVersion}
+        AI 판정 확신도 {pct(sub.confidence)}{aiPending ? ` (자동 승인 기준 ${pct(AUTO_APPROVAL_THRESHOLD)})` : ''}
       </Txt>}
       {errorLine}
 
@@ -190,8 +190,8 @@ export default function SubmissionDetail() {
         {waiting && <SecondaryButton label="승인 확인 중…" disabled />}
         {ended && <PrimaryButton label="새 운동 시작" to="WorkoutSelectCard" replace />}
         {canCancel(sub.status) && <SecondaryButton label="제출 취소" loading={canceling} onPress={cancel} />}
-        {/* 처리를 기다리거나 자동 승인이 안 된 건: 안내 문구('홈으로 갔다가…')대로 홈으로 갈 수 있게 한다 (2026-12-07) */}
-        {(waiting || aiPending) && <SecondaryButton label="홈으로" to="Home" replace />}
+        {/* 어느 상태에서든 홈으로 갈 수 있게 한다 (2026-12-07: 처리 대기·지급 완료 화면에 홈으로 가는 길이 없었음) */}
+        <SecondaryButton label="홈으로" to="Home" replace />
       </BottomStack>
     </ScrollView>
     {cancelDialog}

@@ -2,11 +2,12 @@
 // API-047. 수치는 결과 카드에만 두고, AI 글(L3 전투 이야기·L4 다음에 고칠 점)은 아래 카드로 영역을 나눈다.
 // 몸 그림은 이번 운동 부위를 보여 주는 보조 그림이다. 회복률·피로도 %는 계산하지 않는다 (DESIGN.md 1절).
 // 사용자 요청(2026-11-24): 아래 '홈으로' 버튼 대신 왼쪽 위 뒤로가기. 제목은 다른 화면(레이드 결과 등)처럼 가운데 위 막대에 둔다.
+// 2026-12-07: 뒤로가기는 보상 미리보기로 돌아가 홈으로 갈 길이 없다는 문의가 있어 아래 '홈으로'를 다시 둔다 (뒤로가기는 유지).
 import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Circle, Rect } from 'react-native-svg';
 import { game } from '../../../src/auth/session';
-import { BackButton, ErrorState, Loading, Screen, Tap, Txt, colors } from '../../../src/ui/kit';
+import { BackButton, ErrorState, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../../src/ui/kit';
 import { DailyCapBody, StatGrid } from '../../../src/submission/design';
 import { exerciseName, shortTime, skillName } from '../../../src/game/rules';
 import { useLoad } from '../../../src/game/useLoad';
@@ -129,10 +130,10 @@ export default function ResultScreen() {
 
         {/* 전투 이야기(L3) · 다음에 고칠 점(L4) */}
         <View style={{ paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, gap: 10 }}>
-          <Txt w={600} size={13} color={colors.accent}>전투 이야기{narrative.isFallback ? ' · 기본 문구' : ''}</Txt>
+          <Txt w={600} size={13} color={colors.accent}>전투 이야기</Txt>
           <Txt size={14} style={{ lineHeight: 21.7 }}>{narrative.text}</Txt>
           <View style={{ height: 1, backgroundColor: colors.surface2 }} />
-          <Txt w={600} size={13} color={colors.accent}>다음에 고칠 점{formComment.isFallback ? ' · 기본 문구' : ''}</Txt>
+          <Txt w={600} size={13} color={colors.accent}>다음에 고칠 점</Txt>
           <Txt size={14} style={{ lineHeight: 21.7 }}>{formComment.text}</Txt>
         </View>
 
@@ -140,7 +141,8 @@ export default function ResultScreen() {
           얻은 아이템과 하체 경험치는 24시간 뒤 확정됩니다 ({shortTime(releaseAt)})
         </Txt>}
 
-        <Tap label="리플레이 다시 보기" to="Replay" params={{ id }} replace style={{ marginTop: 'auto', alignSelf: 'center', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+        <PrimaryButton label="홈으로" to="Home" replace style={{ marginTop: 'auto' }} />
+        <Tap label="리플레이 다시 보기" to="Replay" params={{ id }} replace style={{ alignSelf: 'center', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
           <Txt w={600} size={14} color={colors.textSecondary}>리플레이 다시 보기</Txt>
         </Tap>
       </ScrollView>

@@ -202,7 +202,8 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, goalAn
               <Txt w={700} size={34} ls={-0.5} color={colors.accent}>{n(summary?.weekCount)}</Txt>
               <Txt w={600} size={17} color={colors.textTertiary}>/7일</Txt>
             </View>
-            <Txt size={13} color={colors.textTertiary}>목표 달성률 {pct == null ? '—' : pct}%</Txt>
+            {/* 주간 목표가 없으면 '—%' 대신 안내 문구, 불러오는 중이면 그렇게 쓴다 (2026-12-07) */}
+            <Txt size={13} color={colors.textTertiary}>{!summary ? '불러오는 중' : pct == null ? '목표를 정하면 달성률이 보여요' : `목표 달성률 ${pct}%`}</Txt>
           </View>
         </View>
         <WeekRow box={34} states={summary?.week} />
