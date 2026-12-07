@@ -143,7 +143,7 @@ export default function ResultScreen() {
           얻은 아이템과 하체 경험치는 24시간 뒤 확정됩니다 ({shortTime(releaseAt)})
         </Txt>}
 
-        <PrimaryButton label="홈으로" to="Home" replace style={{ marginTop: 'auto' }} />
+        <PrimaryButton label="홈으로" to="Home" replace style={{ marginTop: 'auto', alignSelf: 'center' }} />
         <Tap label="리플레이 다시 보기" to="Replay" params={{ id }} replace style={{ alignSelf: 'center', minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
           <Txt w={600} size={14} color={colors.textSecondary}>리플레이 다시 보기</Txt>
         </Tap>

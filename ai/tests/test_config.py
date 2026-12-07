@@ -103,3 +103,20 @@ def test_non_mapping_and_version_mismatch(tmp_path: Path) -> None:
     (tmp_path / "cat_other.yaml").write_text(yaml.safe_dump(d), encoding="utf-8")
     with pytest.raises(ConfigError, match="다름"):
         load_catalog("cat_other", tmp_path)
+
+
+def test_movenet_confidence_calibration_cat_2026_12_07d() -> None:
+    """cat_2026-12-07d: MoveNet 좌표만 확신도를 보정한다 (원시 0.75 → 0.90).
+
+    MediaPipe 보정과 자동 승인 기준 0.90은 그대로.
+    """
+    from rep_engine.confidence import apply_calibration
+
+    cat = load_catalog("cat_2026-12-07d")
+    movenet = cat.for_model("movenet").confidence
+    mediapipe = cat.for_model("mediapipe").confidence
+    assert apply_calibration(0.75, movenet.calibration) == pytest.approx(0.9)
+    # 무작위 동작 확인 실패(×0.5) 수준은 그대로 낮다
+    assert apply_calibration(0.4, movenet.calibration) == pytest.approx(0.4)
+    assert apply_calibration(0.75, mediapipe.calibration) == pytest.approx(0.75)
+    assert cat.base.recount.auto_approve_threshold == 0.9

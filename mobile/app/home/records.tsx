@@ -26,7 +26,7 @@ const DAY_NAMES = ['월요일', '화요일', '수요일', '목요일', '금요�
 const PENDING = ['SUBMITTED', 'PREPARED', 'PENDING_REVIEW', 'APPROVED'];
 const CHART_H = 180; // 막대 최대 높이 (시안 점선 0·90·180)
 const CHART_W = 350 - 36; // 축 숫자 자리 36을 뺀 막대 영역
-const BUBBLE_W = 84;
+const BUBBLE_W = 140; // 한 줄 말풍선. 세 줄(84×80)일 때 '하루 평균' 숫자를 가려서 한 줄로 바꿈 (2026-12-07)
 
 /** 점선 가로줄 (시안 border-top: 1px dashed #3A3A3C) */
 function Dashed({ top }: { top: number }) {
@@ -171,17 +171,14 @@ export default function WorkoutRecord() {
                 );
               })}
             </View>
-            <View pointerEvents="none" style={abs({ left: lineX, top: -40, width: 1, height: 109, backgroundColor: colors.textDisabled })} />
+            <View pointerEvents="none" style={abs({ left: lineX, top: -6, width: 1, height: 75, backgroundColor: colors.textDisabled })} />
           </View>
 
           {/* 선택한 날 합계 말풍선 */}
-          <View accessibilityLiveRegion="polite" style={abs({ left: bubbleLeft, top: 258, width: BUBBLE_W, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surface2, gap: 1 })}>
-            <Txt w={600} size={13} color={colors.textTertiary}>합계</Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 3 }}>
-              <Txt w={700} size={20}>{totals[sel]}</Txt>
-              <Txt size={13} color={colors.textTertiary}>회</Txt>
-            </View>
-            <Txt size={13} color={colors.textTertiary}>{sm}월 {sd}일</Txt>
+          <View accessibilityLiveRegion="polite" style={abs({ left: bubbleLeft, top: 280, width: BUBBLE_W, height: 30, paddingHorizontal: 10, borderRadius: 10, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 })}>
+            <Txt w={600} size={12} color={colors.textTertiary}>합계</Txt>
+            <Txt w={700} size={15}>{totals[sel]}</Txt>
+            <Txt size={12} color={colors.textTertiary}>회 · {sm}월 {sd}일</Txt>
           </View>
 
           {/* 범례 */}

@@ -17,18 +17,31 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "android": {
       "package": "com.jeonunsi.mobile",
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "ios": {
       "infoPlist": {
         "NSCameraUsageDescription": "운동 횟수를 세려고 카메라를 씁니다. 영상은 저장하거나 보내지 않습니다."
       }
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "afbb609c-11b0-4d60-bed1-4ebe79648344"
+      }
+    },
+    "owner": "hyphenrouter"
   }
 }

@@ -9,7 +9,7 @@ import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { EXERCISE_CATALOG, type ExerciseCategory } from '../../src/workout/catalog';
 import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
-import { ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { ErrorState, FRAME, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
 const LOCK = 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2';
 const BARS = 'M20 3.5A1.5 1.5 0 0 1 21.5 5v14a1.5 1.5 0 0 1-3 0V5A1.5 1.5 0 0 1 20 3.5m-4 3A1.5 1.5 0 0 1 17.5 8v11a1.5 1.5 0 0 1-3 0V8A1.5 1.5 0 0 1 16 6.5m-4 3a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-3 0v-8A1.5 1.5 0 0 1 12 9.5m-4 3A1.5 1.5 0 0 1 9.5 14v5a1.5 1.5 0 0 1-3 0v-5A1.5 1.5 0 0 1 8 12.5m-4 3A1.5 1.5 0 0 1 5.5 17v2a1.5 1.5 0 0 1-3 0v-2A1.5 1.5 0 0 1 4 15.5';
@@ -43,8 +43,11 @@ export default function WorkoutSelectCard() {
   })), [group, open]);
   const picked = cards[Math.min(index, cards.length - 1)] ?? null;
 
-  // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75)
-  const side = Math.max(16, (width - CARD_W) / 2 - 12);
+  // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75).
+  // 화면 폭은 앱 틀(390) 기준. 넓은 노트북 웹에서 창 폭으로 계산하면 여백이 틀보다 커져 카드가 오른쪽 밖으로 밀리고
+  // 처음에 빈 화면이 보였다 (2026-12-07, onboarding/avatar.tsx와 같은 방식)
+  const frameW = Math.min(width, FRAME.width);
+  const side = Math.max(16, (frameW - CARD_W) / 2 - 12);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / (CARD_W + GAP)))));
   };

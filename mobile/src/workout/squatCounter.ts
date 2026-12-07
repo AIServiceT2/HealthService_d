@@ -1,5 +1,5 @@
 // 스쿼트 렙 판정 (앱 화면 표시용). 서버 재계산(ai/rep_engine)과 같은 규칙·기준값을 옮긴 것이다.
-// - 기준값: ai/config/catalog/cat_2026-12-07c.yaml (서버 CATALOG_VERSION과 같은 버전) squat 절
+// - 기준값: ai/config/catalog/cat_2026-12-07d.yaml (서버 CATALOG_VERSION과 같은 버전) squat 절
 //   (2026-12-07: 인정 깊이 100° → 110° → 120°. 가시도는 앱이 MoveNet이라 서버의 movenet 덮어쓰기 값 0.2를 씀
 //    — model_overrides.movenet.features.min_visibility. 전에는 0.5라 서버보다 다리를 자주 놓쳤다)
 // - 특징: ai/rep_engine/features/extractor.py (엉덩이–무릎–발목 내각, 보이는 다리 평균, One Euro 필터)
@@ -10,7 +10,7 @@
 // 화면 없이 테스트할 수 있게 순수 함수·클래스로만 둔다.
 import type { Frame } from '../api/game';
 
-export const SQUAT_CATALOG_VERSION = 'cat_2026-12-07c';
+export const SQUAT_CATALOG_VERSION = 'cat_2026-12-07d';
 
 export const SQUAT_CFG = {
   minVisibility: 0.2,

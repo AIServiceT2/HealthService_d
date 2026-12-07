@@ -7,7 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { api, game } from '../../src/auth/session';
 import { DEMO_DUNGEON_ID, exerciseName } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
-import { BackButton, ErrorState, ICON, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors, space } from '../../src/ui/kit';
+import { BackButton, ErrorState, ICON, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 import type { WorkoutParams } from '../../src/workout/params';
 import { CATEGORY_LABEL, findExercise } from '../../src/workout/catalog';
 
@@ -86,7 +86,7 @@ export default function GoalSetupCard() {
       </View>
 
       {/* 오늘 상한 · 공략 대상 (시안 밖 추가 블록) */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 690, gap: 6 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 698, gap: 6 }}>
         {cap && (
           <Txt size={13} color={cap.remaining === 0 ? colors.warning : colors.textSecondary}>
             오늘 {exerciseName(cap.exerciseCode)} 상한 {cap.reserved} / {cap.cap}회{cap.remaining === 0 ? ' · 오늘은 보상이 더 쌓이지 않아요' : ''}
@@ -100,7 +100,8 @@ export default function GoalSetupCard() {
         </View>
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton }}>
+      {/* 위 '공략 대상' 알약(698~754)과 겹치지 않게 다른 화면(64)보다 버튼을 낮게 둔다 (main 09d20dc) */}
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 24 }}>
         <PrimaryButton label="운동 시작" to="CameraConsent" params={next} style={{ alignSelf: 'center' }} />
       </View>
     </Screen>
