@@ -11,6 +11,9 @@ from app.modules.auth import service
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
 from app.modules.auth.schemas import (
+    DeleteAccountRequest,
+    EmailCheckRequest,
+    EmailCheckResponse,
     LoginRequest,
     LoginResponse,
     LoginUser,
@@ -22,6 +25,7 @@ from app.modules.auth.schemas import (
 )
 from app.modules.character import service as character_service
 from app.modules.guild import service as guild_service
+from app.modules.guild_chat import service as guild_chat_service
 
 router = APIRouter(tags=["auth"])
 
@@ -39,6 +43,20 @@ router = APIRouter(tags=["auth"])
 def api_001(req: SignupRequest, db: Session = Depends(get_db)) -> SignupResponse:
     user = service.signup(db, req)
     return SignupResponse(user_id=user.id)
+
+
+@router.post(
+    "/auth/email-check",
+    summary="[추가] 이메일 중복 확인",
+    description=(
+        "권한: NONE. 노션 명세에 없는 추가 API (2026-12-06, 팀 확인 필요). "
+        "회원가입 첫 화면에서 이미 가입된 이메일을 바로 알려 준다. 형식 오류는 400 VALIDATION_FAILED. "
+        "가입 여부를 알려 주므로 이메일 존재 여부가 드러난다 (요청 제한은 아직 없음)"
+    ),
+    response_model=EmailCheckResponse,
+)
+def email_check(req: EmailCheckRequest, db: Session = Depends(get_db)) -> EmailCheckResponse:
+    return EmailCheckResponse(available=service.email_available(db, req.email))
 
 
 @router.post(
@@ -108,3 +126,25 @@ def api_005(
         is_guild_leader=guild_service.is_guild_leader(db, user),
         has_character=character_service.has_character(db, user.id),
     )
+
+
+@router.delete(
+    "/me",
+    summary="[추가] 회원탈퇴",
+    description=(
+        "권한: PLAYER. 노션 명세에 없는 [추가] API (2026-12-05 이시은 요청, 팀 확인 필요). "
+        "본문 { password }. 비밀번호가 틀리면 400 VALIDATION_FAILED(details.reason PASSWORD_MISMATCH), "
+        "다른 길드원이 있는 길드장이면 409 INVALID_STATE(details.reason LEADER_MUST_DELEGATE). "
+        "성공하면 204이고 계정과 기록이 지워져 같은 토큰·계정으로 다시 쓸 수 없다"
+    ),
+    status_code=204,
+)
+def delete_me(
+    req: DeleteAccountRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    guild_id = service.delete_account(db, user.id, req.password)
+    if guild_id is not None:
+        guild_chat_service.disconnect_member(guild_id, user.id)
+    return Response(status_code=204)

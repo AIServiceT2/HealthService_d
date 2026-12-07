@@ -18,7 +18,7 @@ def test_us02_api031_fixes_snapshot_and_moves_to_prepared(client, db):
     assert res.status_code == 200
     assert res.json() == {
         "submissionId": submission_id,
-        "catalogVersion": "cat_2026-11-01",
+        "catalogVersion": "cat_2026-12-07c",
         "hitCount": 30,
         "exp": 150,
         "totalDamage": 900,

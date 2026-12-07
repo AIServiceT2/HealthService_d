@@ -13,8 +13,8 @@ export default function AttendanceDone() {
   const router = useRouter();
   const go = useGo();
   const { data } = useAttendance();
-  // 출석 현황으로 돌아간다 (이전 화면이 없으면 출석 현황을 연다)
-  const close = () => (router.canGoBack() ? router.back() : go('Attendance', undefined, { replace: true }));
+  // 이전 화면(홈)으로 돌아간다. 이전 화면이 없으면 홈을 연다 (2026-12-07: 출석 뒤 홈으로)
+  const close = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
   return (
     <View style={{ flex: 1 }}>
       {/* _layout의 기본 contentStyle(검정 바탕)을 지워 이전 화면이 비치게 한다 */}

@@ -4,17 +4,18 @@
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { BackButton, Icon, Screen, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
-import { DICON, avatarFill } from '../../src/guild/design';
+import { DICON } from '../../src/guild/design';
+import { UserAvatar } from '../../src/guild/UserAvatar';
 import { useMyGuild } from '../../src/guild/useMyGuild';
 
 
 const circleBtn = (s: number, bg: string) => ({ width: s, height: s, borderRadius: 999, backgroundColor: bg, alignItems: 'center' as const, justifyContent: 'center' as const });
 
 /** 사람 한 줄: 동그라미 + 닉네임 + 설명 + 오른쪽 버튼 */
-function PersonRow({ avatar, name, sub, children }: { avatar: string; name: string; sub: string; children: React.ReactNode }) {
+function PersonRow({ userId, name, sub, children }: { userId: string; name: string; sub: string; children: React.ReactNode }) {
   return (
     <View style={{ height: 60, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-      <View style={{ width: 40, height: 40, borderRadius: 999, backgroundColor: avatar }} />
+      <UserAvatar userId={userId} name={name} size={40} />
       <View style={{ flexGrow: 1, flexShrink: 1, gap: 2 }}>
         <Txt w={700} size={14} numberOfLines={1}>{name}</Txt>
         <Txt size={13} color={colors.textSecondary}>{sub}</Txt>
@@ -83,8 +84,8 @@ export default function FriendAdd() {
       <Txt size={13} color={colors.textSecondary} style={{ position: 'absolute', left: 20, top: 390 }}>같은 길드에 있었던 사람을 추천합니다</Txt>
       <View style={{ position: 'absolute', left: 20, right: 20, top: 416 }}>
         {others.length > 0
-          ? others.map((m, i) => (
-            <PersonRow key={m.userId} avatar={avatarFill(i + 1)} name={m.nickname} sub={`${guildName ?? '같은'} 길드원${m.role === 'LEADER' ? ' · 길드장' : ''}`}>
+          ? others.map((m) => (
+            <PersonRow key={m.userId} userId={m.userId} name={m.nickname} sub={`${guildName ?? '같은'} 길드원${m.role === 'LEADER' ? ' · 길드장' : ''}`}>
               <AddButton onPress={soon} />
             </PersonRow>
           ))

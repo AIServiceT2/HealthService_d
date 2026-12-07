@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.modules.battle import service as battle_service
 from app.modules.llm import rules
 from app.modules.llm.client import LLMClient, LLMError, LLMRateLimited
 from app.modules.snapshot.rules import FALLBACK_NARRATIVE
@@ -112,16 +113,16 @@ def _save(
 # ---- L3 전투 서사 (API-049) ----
 
 
-def _l3_input(submission: WorkoutSubmission) -> dict[str, Any]:
+def _l3_input(db: Session, submission: WorkoutSubmission) -> dict[str, Any]:
     """L3에 보내는 것: 스킬명·운동 종류·적 이름·약점 적중 여부만 (03 3-4, backlog US-02 (LLM)).
 
-    - 적 이름: 공략 대상(던전 적 / 주간 보스) 모델이 아직 없어 None (PRD 미정 표)
+    - 적 이름: 세션에서 고른 공략 대상의 적 이름(던전 적·주간 보스). 대상을 고르지 않았으면 None (2026-12-07)
     - 약점: 약점 배율은 MVP 제외라 항상 false (mvp-scope.md 제외 표)
     """
     return {
         "skillName": rules.SKILL_BY_EXERCISE[submission.exercise_code],
         "exerciseName": EXERCISES[submission.exercise_code].name,
-        "enemyName": None,
+        "enemyName": battle_service.target_enemy_name(db, submission),
         "weaknessHit": False,
     }
 
@@ -143,7 +144,7 @@ def generate_narrative(db: Session, client: LLMClient, submission_id: uuid.UUID)
     submission = _read(db, submission_id)
     if submission.ai_story and submission.ai_story != FALLBACK_NARRATIVE:
         return Generated("L3", submission.ai_story, False)
-    payload = _l3_input(submission)
+    payload = _l3_input(db, submission)
     db.rollback()  # 읽기 트랜잭션을 닫고 LLM을 기다린다
 
     try:

@@ -26,3 +26,6 @@ DUNGEONS: dict[uuid.UUID, Dungeon] = {
 
 # 길드 주간 보스 최대 체력 (노션 API-046 예시 값) [가안·팀 확인 필요]
 GUILD_BOSS_HP_MAX = 50000
+# 길드 주간 보스 이름. 앱 그림(boss_reaper.png)에 맞춘 가안 [가안·팀 확인 필요] (2026-12-07 추가)
+GUILD_BOSS_NAME = "주간 보스"
+GUILD_BOSS_ENEMY_NAME = "리퍼"

@@ -245,6 +245,35 @@ def submit_session(
     return SubmitResult(submission, reserved)
 
 
+@dataclass(frozen=True)
+class LiveCount:
+    counted_reps: int
+    reps: list[tuple[int, bool, str | None]]  # (렙 번호, 인정, 미인정 사유)
+
+
+def live_count(
+    db: Session, user_id: uuid.UUID, session_id: uuid.UUID, pose_capture: PoseCaptureIn
+) -> LiveCount:
+    """운동 중 렙 수 (API 번호 미정, 2026-12-07 추가 [제안]).
+
+    앱 안에 판정 규칙이 스쿼트만 있어, 다른 운동은 운동 중 화면·음성 카운트를 서버 AI로 센다.
+    지금까지 올린 청크(API-022)를 제출(API-026)과 같은 방식으로 AI에 보내 세고, 아무것도 저장하지 않는다.
+    최종 인정량은 여전히 제출 때 서버가 다시 센 값이다. ACTIVE 세션만, 청크가 없으면 0.
+    """
+    session = session_service.get_owned_session(db, user_id, session_id)
+    if session.status != SessionStatus.ACTIVE:
+        raise AppError(409, "INVALID_STATE", "진행 중인 세션만 셀 수 있습니다.")
+    chunks = [c for c in session_service.get_pose_chunks(db, session_id) if c.frames]
+    if not chunks:
+        return LiveCount(0, [])
+    recount = recount_workout(session, chunks, pose_capture, client_rep_count=0, reps=[], ai_confidence=0.0)
+    reasons = list(recount.reasons) or [None] * len(recount.reps)
+    return LiveCount(
+        recount.counted_reps,
+        [(r.rep_no, r.counted, reason) for r, reason in zip(recount.reps, reasons, strict=True)],
+    )
+
+
 def submission_for_session(db: Session, session_id: uuid.UUID) -> uuid.UUID | None:
     return db.scalar(select(WorkoutSubmission.id).where(WorkoutSubmission.session_id == session_id))
 

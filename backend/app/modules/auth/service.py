@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import jwt
-from sqlalchemy import select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -55,6 +55,11 @@ def _validation_failed(reason: str) -> AppError:
 
 def _email_taken(db: Session, email: str) -> bool:
     return db.scalar(select(User.id).where(User.email == email)) is not None
+
+
+def email_available(db: Session, email: str) -> bool:
+    """[추가] 가입에 쓸 수 있는 이메일인지 (대소문자·앞뒤 공백 무시, 가입 때와 같은 기준)."""
+    return not _email_taken(db, email.strip().lower())
 
 
 def signup(db: Session, req: SignupRequest, today: date | None = None) -> User:
@@ -196,3 +201,53 @@ def refresh(db: Session, refresh_token: str) -> IssuedTokens:
     tokens = _issue_tokens(db, user_id)
     db.commit()
     return tokens
+
+
+def delete_account(db: Session, user_id: uuid.UUID, password: str) -> uuid.UUID | None:
+    """회원탈퇴 [추가] (노션 명세에 없음, 2026-12-05 이시은 요청). 탈퇴 전 소속 길드 id를 돌려준다.
+
+    - 비밀번호가 틀리면 400 VALIDATION_FAILED(reason PASSWORD_MISMATCH). 401은 앱이 '토큰 만료'로 보고
+      재발급을 시도하므로 쓰지 않는다.
+    - 길드장: 길드에 혼자면 길드도 함께 지운다. 다른 길드원이 있으면 409 INVALID_STATE
+      (reason LEADER_MUST_DELEGATE) — 길드 탈퇴(API-014)와 같이 위임을 먼저 하게 한다.
+    - 나머지 기록(토큰·캐릭터·세션·제출·지급·아이템)은 DB의 ON DELETE CASCADE로 함께 지워지고,
+      길드 채팅 메시지는 보낸 사람만 비운다(ON DELETE SET NULL).
+    """
+    from app.modules.guild.models import Guild, GuildInvitation  # auth ↔ guild 순환 import를 피한다
+
+    try:
+        # 잠그는 순서는 길드 → 사용자 (guild/service.py와 같게 해 교착을 피한다)
+        guild_id = db.scalar(select(User.guild_id).where(User.id == user_id))
+        guild = None
+        if guild_id is not None:
+            guild = db.scalars(
+                select(Guild).where(Guild.id == guild_id).with_for_update().execution_options(populate_existing=True)
+            ).one_or_none()
+        user = db.scalars(
+            select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
+        ).one()
+        if not verify_password(password, user.password_hash):
+            raise _validation_failed("PASSWORD_MISMATCH")
+
+        if guild is not None and guild.leader_user_id == user.id:
+            others = db.scalar(
+                select(func.count()).select_from(User).where(User.guild_id == guild.id, User.id != user.id)
+            )
+            if others:
+                raise AppError(
+                    409, "INVALID_STATE", "길드장은 길드장을 위임한 뒤 탈퇴할 수 있습니다.",
+                    {"reason": "LEADER_MUST_DELEGATE"},
+                )
+            # 혼자인 길드: 소속을 먼저 비우고 길드를 지운다 (초대 코드·주간 보스·채팅은 길드를 따라 지워짐)
+            user.guild_id = None
+            db.flush()
+            db.execute(delete(Guild).where(Guild.id == guild.id))
+
+        # 예전에 길드장일 때 만든 초대 코드는 created_by가 이 사용자를 가리킨다 (ON DELETE 없음)
+        db.execute(delete(GuildInvitation).where(GuildInvitation.created_by == user.id))
+        db.execute(delete(User).where(User.id == user.id))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    return guild_id

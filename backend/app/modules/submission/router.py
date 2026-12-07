@@ -9,19 +9,22 @@ import uuid
 from datetime import date
 
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Header, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import AppError
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
-from app.modules.submission import service
+from app.modules.submission import progress, service
 from app.modules.submission.constants import SubmissionStatus
 from app.modules.submission.schemas import (
     CancelRequest,
     CancelResponse,
     ErrorResponse,
+    LiveCountRequest,
+    LiveCountResponse,
+    LiveRep,
     SubmissionDetailRead,
     SubmissionList,
     SubmitRequest,
@@ -80,11 +83,15 @@ def owner_errors(fn):
 def read_submission(
     submission_id: uuid.UUID,
     response: Response,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     detail = owner_errors(lambda: service.get_submission_detail(db, user.id, submission_id))
     response.headers["ETag"] = f'"{detail.submission.version}"'
+    # 자동 진행이 중간에 멈춘 건(서버 재시작 등)은 조회 때 다시 진행한다 (submission/progress.py)
+    if progress.enabled() and detail.submission.status in progress.IN_PROGRESS:
+        background.add_task(progress.advance, submission_id)
     return to_read(detail)
 
 
@@ -124,6 +131,7 @@ stub_router = APIRouter(tags=["submission"], responses=_ERRORS_4XX)
 def submit_session(
     id: uuid.UUID,
     body: SubmitRequest,
+    background: BackgroundTasks,
     idempotency_key: uuid.UUID = Header(alias="Idempotency-Key"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -141,6 +149,9 @@ def submit_session(
         pose_capture=body.pose_capture,
     )
     submission = result.submission
+    # 응답을 보낸 뒤 보상 계산 → 자동 승인 → 지급을 이어서 진행한다 (submission/progress.py, SUBMISSION_AUTO_PROGRESS=1일 때)
+    if progress.enabled():
+        background.add_task(progress.advance, submission.id)
     # 다시 보낸 요청에도 '첫 결과'를 돌려준다: 접수 직후 상태(SUBMITTED, version 0)
     return SubmitResponse(
         submission_id=submission.id,
@@ -148,6 +159,38 @@ def submit_session(
         counted_reps=submission.counted_reps,
         reserved_reps=result.reserved_reps,
         version=0,
+    )
+
+
+@stub_router.post(
+    "/workout-sessions/{id}/live-count",
+    summary="운동 중 렙 수 (제안, API 번호 미정)",
+    description=(
+        "권한: OWNER. 2026-12-07 추가, 노션 명세에 없음 [제안·팀 확인 필요]. "
+        "지금까지 올린 관절 좌표 청크(API-022)를 AI가 세어 인정 렙 수와 렙 목록을 돌려준다. 저장하지 않는다. "
+        "앱 안에 판정 규칙이 없는 운동(스쿼트 외)의 운동 중 카운트·음성 안내용. 최종 인정량은 제출(API-026) 때 다시 센 값이다. "
+        "ACTIVE 세션만 (아니면 409). 청크가 없으면 0."
+    ),
+    response_model=LiveCountResponse,
+    response_model_by_alias=True,
+    responses={
+        401: _UNAUTHENTICATED,
+        403: {"model": ErrorResponse, "description": "FORBIDDEN 본인 세션만 셀 수 있습니다."},
+        404: {"model": ErrorResponse, "description": "NOT_FOUND 세션을 찾을 수 없습니다."},
+        409: {"model": ErrorResponse, "description": "INVALID_STATE 진행 중인 세션이 아닙니다."},
+        503: {"model": ErrorResponse, "description": "AI_UNAVAILABLE 운동 판정 서비스에 연결할 수 없습니다."},
+    },
+)
+def live_count(
+    id: uuid.UUID,
+    body: LiveCountRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LiveCountResponse:
+    result = service.live_count(db, user.id, id, body.pose_capture)
+    return LiveCountResponse(
+        counted_reps=result.counted_reps,
+        reps=[LiveRep(rep_no=n, counted=c, reason=r) for n, c, r in result.reps],
     )
 
 
