@@ -63,7 +63,7 @@ async def _body_bytes(request: Request) -> int:
 @router.get(
     "/exercises",
     summary="[API-018] 운동 목록·판정 기준·튜토리얼",
-    description="권한: PLAYER. MVP 운동은 스쿼트 1종. 가동범위 수치·권장 촬영 각도·튜토리얼은 미정이라 null",
+    description="권한: PLAYER. AI 엔진이 판정할 수 있는 15종 (2026-12-07, 스쿼트 외 일일 상한은 가정). 가동범위 수치·권장 촬영 각도·튜토리얼은 미정이라 null",
     response_model=ExercisesResponse,
 )
 def api_018(_: User = Depends(get_current_user)) -> ExercisesResponse:

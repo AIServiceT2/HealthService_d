@@ -22,6 +22,9 @@ from app.modules.submission.schemas import (
     CancelRequest,
     CancelResponse,
     ErrorResponse,
+    LiveCountRequest,
+    LiveCountResponse,
+    LiveRep,
     SubmissionDetailRead,
     SubmissionList,
     SubmitRequest,
@@ -156,6 +159,38 @@ def submit_session(
         counted_reps=submission.counted_reps,
         reserved_reps=result.reserved_reps,
         version=0,
+    )
+
+
+@stub_router.post(
+    "/workout-sessions/{id}/live-count",
+    summary="운동 중 렙 수 (제안, API 번호 미정)",
+    description=(
+        "권한: OWNER. 2026-12-07 추가, 노션 명세에 없음 [제안·팀 확인 필요]. "
+        "지금까지 올린 관절 좌표 청크(API-022)를 AI가 세어 인정 렙 수와 렙 목록을 돌려준다. 저장하지 않는다. "
+        "앱 안에 판정 규칙이 없는 운동(스쿼트 외)의 운동 중 카운트·음성 안내용. 최종 인정량은 제출(API-026) 때 다시 센 값이다. "
+        "ACTIVE 세션만 (아니면 409). 청크가 없으면 0."
+    ),
+    response_model=LiveCountResponse,
+    response_model_by_alias=True,
+    responses={
+        401: _UNAUTHENTICATED,
+        403: {"model": ErrorResponse, "description": "FORBIDDEN 본인 세션만 셀 수 있습니다."},
+        404: {"model": ErrorResponse, "description": "NOT_FOUND 세션을 찾을 수 없습니다."},
+        409: {"model": ErrorResponse, "description": "INVALID_STATE 진행 중인 세션이 아닙니다."},
+        503: {"model": ErrorResponse, "description": "AI_UNAVAILABLE 운동 판정 서비스에 연결할 수 없습니다."},
+    },
+)
+def live_count(
+    id: uuid.UUID,
+    body: LiveCountRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> LiveCountResponse:
+    result = service.live_count(db, user.id, id, body.pose_capture)
+    return LiveCountResponse(
+        counted_reps=result.counted_reps,
+        reps=[LiveRep(rep_no=n, counted=c, reason=r) for n, c, r in result.reps],
     )
 
 

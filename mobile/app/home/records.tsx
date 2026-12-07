@@ -1,5 +1,7 @@
 // 운동 기록 (시안 design 2/screens/WorkoutRecord.html · 02 홈 · 운동 기록). API-029 (from·to KST 기간 조회)
-// 주 단위로 스쿼트 기록을 모아 요일별 막대·하루 평균·오늘 기록을 보여 준다. 달 이동은 4주씩 옮긴다.
+// 주 단위로 운동 기록을 모아 요일별 막대·하루 평균·오늘 기록을 보여 준다. 달 이동은 4주씩 옮긴다.
+// 2026-12-07: 스쿼트만 → 15종. 분야 탭(전체·하체·상체·코어·유산소)으로 거른다 (분야는 src/workout/catalog.ts).
+// 막대·평균은 운동이 달라도 횟수를 그냥 더한다 (운동마다 1회의 무게가 달라 단순 합은 참고값) [제안].
 // 막대: 확정 = 지급 완료(REWARDED), 확정 대기 = 승인·지급 전 처리 중(SUBMITTED·PREPARED·PENDING_REVIEW·APPROVED) [제안]
 // 취소·반려·종료 건은 막대와 평균에서 뺀다.
 import { useMemo, useState } from 'react';
@@ -9,10 +11,14 @@ import type { Submission } from '../../src/api/game';
 import { exerciseName, skillName, statusCopy } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
+import { findExercise, type ExerciseCategory } from '../../src/workout/catalog';
 import { NEXT, RecordRow, TONE_COLOR, abs, kstDateKey, kstTime, kstWeek, weekOfMonth, ymd } from '../../src/home/design';
 import { BackButton, ErrorState, FRAME, ICON, Icon, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
-const TABS = ['전체', '하체', '상체', '코어'];
+const TABS: { label: string; category: ExerciseCategory | null }[] = [
+  { label: '전체', category: null }, { label: '하체', category: 'LOWER' }, { label: '상체', category: 'UPPER' },
+  { label: '코어', category: 'CORE' }, { label: '유산소', category: 'CARDIO' },
+];
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
 const DAY_NAMES = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
 const PENDING = ['SUBMITTED', 'PREPARED', 'PENDING_REVIEW', 'APPROVED'];
@@ -41,6 +47,7 @@ export default function WorkoutRecord() {
     return { ...list, week };
   }, [week]);
   const [picked, setPicked] = useState<number | null>(null);
+  const [tab, setTab] = useState(0);
 
   const move = (weeks: number) => { setPicked(null); setOffset((o) => Math.min(0, o + weeks)); };
   const [y, m] = ymd(week[0]);
@@ -49,9 +56,11 @@ export default function WorkoutRecord() {
   const range = m2 === m ? `${m}월 ${d1}–${d2}일` : `${m}월 ${d1}일–${m2}월 ${d2}일`;
 
   // ── 집계 ──
-  const squats = data?.items.filter((x) => x.exerciseCode === 'SQUAT') ?? [];
+  const category = TABS[tab].category;
+  const label = category ? `${TABS[tab].label} 운동` : '운동';
+  const records = data?.items.filter((x) => category == null || findExercise(x.exerciseCode)?.category === category) ?? [];
   const byDay = (data?.week ?? week).map((day) => {
-    const ofDay = squats.filter((x) => kstDateKey(new Date(x.startedAt)) === day);
+    const ofDay = records.filter((x) => kstDateKey(new Date(x.startedAt)) === day);
     const sum = (list: Submission[]) => list.reduce((n, x) => n + x.countedReps, 0);
     return { day, confirmed: sum(ofDay.filter((x) => x.status === 'REWARDED')), pending: sum(ofDay.filter((x) => PENDING.includes(x.status))) };
   });
@@ -62,9 +71,9 @@ export default function WorkoutRecord() {
   const scale = max > 0 ? Math.ceil(max / 2 / 5) * 5 * 2 : 0; // 눈금 2칸이 5의 배수가 되게
   const todayIndex = week.indexOf(today);
   const sel = picked ?? (todayIndex >= 0 ? todayIndex : 6);
-  const todays = squats.filter((x) => kstDateKey(new Date(x.startedAt)) === today);
+  const todays = records.filter((x) => kstDateKey(new Date(x.startedAt)) === today);
   // '이번 주 운동 부위 보기'는 이번 주 가장 최근 지급 완료 건의 부위 화면으로 간다
-  const bodyTarget = squats.find((x) => x.status === 'REWARDED');
+  const bodyTarget = records.find((x) => x.status === 'REWARDED');
 
   const colW = CHART_W / 7;
   const lineX = colW * sel + colW / 2; // 차트 안 x
@@ -81,13 +90,16 @@ export default function WorkoutRecord() {
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={reload} tintColor={colors.accent} />}>
       <BackButton style={{ top: 50 }} />
 
-      {/* 운동 분야 — MVP 운동은 스쿼트(하체) 하나라 하체만 선택된 상태로 둔다. TODO: 분야별 기록 API 없음 */}
-      <View style={abs({ left: 72, right: 16, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
+      {/* 운동 분야 탭: 받은 이번 주 기록을 앱에서 분야별로 거른다 */}
+      <View accessibilityRole="tablist" style={abs({ left: 64, right: 8, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
         {TABS.map((t, i) => (
-          <View key={t} accessibilityState={{ selected: i === 1 }} style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-            <Txt w={i === 1 ? 700 : 500} size={14} color={i === 1 ? colors.text : colors.textTertiary}>{t}</Txt>
-            <View style={{ width: 28, height: 3, borderRadius: 999, backgroundColor: i === 1 ? colors.accent : 'transparent' }} />
-          </View>
+          <Tap key={t.label} label={t.label} onPress={() => { setTab(i); setPicked(null); }}
+            style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            <View accessibilityRole="tab" accessibilityState={{ selected: i === tab }} style={{ alignItems: 'center', gap: 6 }}>
+              <Txt w={i === tab ? 700 : 500} size={14} color={i === tab ? colors.text : colors.textTertiary}>{t.label}</Txt>
+              <View style={{ width: 28, height: 3, borderRadius: 999, backgroundColor: i === tab ? colors.accent : 'transparent' }} />
+            </View>
+          </Tap>
         ))}
       </View>
       <View style={abs({ left: 0, right: 0, top: 100, height: 1, backgroundColor: colors.border })} />
@@ -127,7 +139,7 @@ export default function WorkoutRecord() {
           </View>
 
           {/* 요일별 막대 그래프 */}
-          <View accessibilityLabel={`요일별 스쿼트 횟수. ${byDay.map((_, i) => `${DAY_NAMES[i]} ${totals[i]}회`).join(', ')}`}
+          <View accessibilityLabel={`요일별 ${label} 횟수. ${byDay.map((_, i) => `${DAY_NAMES[i]} ${totals[i]}회`).join(', ')}`}
             style={abs({ left: 20, right: 20, top: 316, height: 210 })}>
             <Dashed top={0} />
             <Txt size={13} color={colors.textTertiary} style={abs({ right: 0, top: -9 })}>{scale}</Txt>
@@ -140,7 +152,7 @@ export default function WorkoutRecord() {
                 const on = sel === i;
                 const empty = totals[i] === 0;
                 return (
-                  <Tap key={d.day} label={`${DAY_NAMES[i]} 스쿼트 ${totals[i]}회${d.pending > 0 ? `, 그중 확정 대기 ${d.pending}회` : ''}`}
+                  <Tap key={d.day} label={`${DAY_NAMES[i]} ${label} ${totals[i]}회${d.pending > 0 ? `, 그중 확정 대기 ${d.pending}회` : ''}`}
                     onPress={() => setPicked(i)} style={{ flex: 1, alignItems: 'center', gap: 8 }}>
                     <View style={{ width: 22, height: CHART_H, justifyContent: 'flex-end' }}>
                       {empty ? (
@@ -187,7 +199,7 @@ export default function WorkoutRecord() {
           <View style={abs({ left: 20, right: 20, top: listTop, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' })}>
             {todays.length === 0 ? (
               <View style={{ height: 60, paddingHorizontal: 16, justifyContent: 'center' }}>
-                <Txt size={14} color={colors.textSecondary}>오늘은 아직 스쿼트 기록이 없어요.</Txt>
+                <Txt size={14} color={colors.textSecondary}>오늘은 아직 {category ? `${TABS[tab].label} ` : ''}운동 기록이 없어요.</Txt>
               </View>
             ) : todays.map((x, i) => {
               const copy = x.status === 'REWARDED' && x.approvalPath === 'AI_AUTO' ? { chip: '자동 승인', tone: 'lime' as const } : statusCopy(x.status);
