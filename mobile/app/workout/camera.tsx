@@ -32,7 +32,7 @@ import {
 } from '../../src/workout/design';
 import { workoutParams } from '../../src/workout/params';
 import { appendRep, canOfferRetry, mergeRetry, retryFinished, retryTarget, tally } from '../../src/workout/retry';
-import { SQUAT_REASON_TEXT, SquatCounter, type SquatReason } from '../../src/workout/squatCounter';
+import { SQUAT_REASON_TEXT, SquatCounter, rawKneeAngle, squatHint, type SquatReason } from '../../src/workout/squatCounter';
 import { WEB_CAMERA_SUPPORTED, WebCamera } from '../../src/workout/WebCamera';
 import { WEB_POSE_MODEL_VERSION, type WebCameraInfo, type WebCameraStatus } from '../../src/workout/webCameraTypes';
 
@@ -107,6 +107,9 @@ export default function CameraSession() {
   const frames = useRef<Frame[]>([]);
   const [camStatus, setCamStatus] = useState<WebCameraStatus | null>(null);
   const [lastMiss, setLastMiss] = useState<SquatReason | null>(null);
+  // 실시간 안내 (다리가 보이는지·무릎 각도). 매 프레임 그리지 않고 0.2초마다 바꾼다
+  const [hint, setHint] = useState<{ text: string; ok: boolean } | null>(null);
+  const hintAt = useRef(0);
   const counter = useRef<SquatCounter | null>(null);
   const camInfo = useRef<WebCameraInfo | null>(null);
   const realFrames = useRef(false); // 실제 카메라 프레임을 보냈는지 (가짜 좌표와 섞지 않는다)
@@ -224,7 +227,12 @@ export default function CameraSession() {
     camInfo.current = info;
     realFrames.current = true;
     frames.current.push(f);
-    for (const ev of counter.current.update(f)) {
+    const events = counter.current.update(f);
+    if (f.t - hintAt.current >= 200) {
+      hintAt.current = f.t;
+      setHint(squatHint(rawKneeAngle(f, info.width, info.height) != null, counter.current.angle));
+    }
+    for (const ev of events) {
       setLastMiss(ev.accepted ? null : ev.reason);
       setReps((prev) => appendRep(prev, ev.accepted, new Date(ev.endT)));
     }
@@ -607,8 +615,8 @@ export default function CameraSession() {
           // 웹 미리보기: 실제 카메라 + 관절선. 영상은 저장·전송하지 않는다
           <View style={{ alignSelf: 'center', alignItems: 'center', gap: 6 }}>
             <WebCamera running={!paused && (phase === 'counting' || retrying)} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
-            <Txt size={13} color={camStatus === 'ready' ? colors.textSecondary : colors.warning} align="center" accessibilityLiveRegion="polite">
-              {camStatus === 'ready' ? '몸 전체가 보이게 옆으로 서 주세요'
+            <Txt size={13} color={camStatus === 'ready' && (hint?.ok ?? true) ? colors.textSecondary : colors.warning} align="center">
+              {camStatus === 'ready' ? (hint?.text ?? '몸 전체가 보이게 옆으로 서 주세요')
                 : camStatus === 'modelFailed' ? '자세 모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요'
                   : camStatus === 'unavailable' ? '이 기기에서 카메라를 찾지 못했어요'
                     : '카메라와 자세 모델을 준비하는 중'}

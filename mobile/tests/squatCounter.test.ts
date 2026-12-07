@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Frame, Keypoint } from '../src/api/game';
-import { SquatCounter, angleDeg, rawKneeAngle, type SquatRep } from '../src/workout/squatCounter';
+import { SquatCounter, angleDeg, rawKneeAngle, squatHint, type SquatRep } from '../src/workout/squatCounter';
 
 const SIZE = 1000;
 
@@ -91,4 +91,12 @@ test('US-01 앉은 채 1초 넘게 화면에서 사라지면 그 렙은 미인�
   const reps = run(gone);
   assert.equal(reps[0].accepted, false);
   assert.equal(reps[0].reason, 'OUT_OF_FRAME');
+});
+
+test('US-01 웹 카메라 안내: 다리가 안 보이면 물러나라고, 보이면 무릎 각도와 기준을 알려 준다', () => {
+  assert.equal(squatHint(false, 120).ok, false);
+  assert.match(squatHint(false, null).text, /발목까지/);
+  assert.match(squatHint(true, 175).text, /무릎 175° · 서 있음/);
+  assert.match(squatHint(true, 130.4).text, /무릎 130° · 더 앉아/);
+  assert.match(squatHint(true, 95).text, /충분히 앉았어요/);
 });

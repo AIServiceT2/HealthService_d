@@ -23,6 +23,14 @@ import { guildIntro } from '../../../src/guild/intro';
 import { fieldsText, profileApi } from '../../../src/profile/api';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
 
+/** 길드 프로필과 대표 사진. 사진은 프로필이 '있다'(hasImage)고 할 때만 받는다 — 없는 사진을 요청하면 서버가 404를 줘서
+ *  브라우저 콘솔에 오류처럼 찍혔다 (2026-12-07). 프로필 조회가 실패하면 사진도 요청하지 않는다 */
+async function profileAndImage(id: string) {
+  const profile = await profileApi.guildProfile(id).catch(() => null);
+  const image = profile?.hasImage ? await profileApi.guildImage(id).catch(() => null) : null;
+  return { profile, image };
+}
+
 export default function GuildDetail() {
   const go = useGo();
   const params = useLocalSearchParams<{ id: string; name?: string; count?: string }>();
@@ -31,18 +39,17 @@ export default function GuildDetail() {
     const me = await api.me();
     const t = partialTracker();
     try {
-      const [guild, members, boss, localIntro, profile, image] = await Promise.all([
-        home.guild(id), t.soft(home.members(id)), t.soft(game.guildBoss(id)), guildIntro(id),
-        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
+      const [guild, members, boss, localIntro, { profile, image }] = await Promise.all([
+        home.guild(id), t.soft(home.members(id)), t.soft(game.guildBoss(id)), guildIntro(id), profileAndImage(id),
       ]);
       const intro = profile?.intro ?? localIntro;
       return { me, member: true as const, guild, members: members?.items ?? null, boss, intro, profile, image, partial: t.partial };
     } catch (e) {
       // 소속원이 아니면 403 (API-010) → 가입 전 화면. 이름·인원은 추천 길드 목록에 있으면 쓴다.
       if (!(e instanceof HttpError && e.status === 403)) throw e;
-      const [rec, profile, image] = await Promise.all([
+      const [rec, { profile, image }] = await Promise.all([
         api.recommendedGuilds().then((list) => list.find((g) => g.guildId === id) ?? null).catch(() => null),
-        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
+        profileAndImage(id),
       ]);
       return { me, member: false as const, rec, profile, image };
     }

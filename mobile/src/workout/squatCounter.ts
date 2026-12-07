@@ -176,3 +176,14 @@ export const SQUAT_REASON_TEXT: Record<SquatReason, string> = {
   TOO_FAST: '조금 더 천천히',
   SHALLOW_DEPTH: '더 깊이 앉기',
 };
+
+/** 웹 카메라 아래 실시간 안내 (2026-12-07). 왜 안 세지는지 바로 보이게: 다리가 안 보임 / 무릎 각도와 인정 기준.
+ *  visible=false면 엉덩이·무릎·발목이 가시도 기준(0.5) 이상으로 안 보이는 프레임 */
+export function squatHint(visible: boolean, angle: number | null): { text: string; ok: boolean } {
+  const c = SQUAT_CFG;
+  if (!visible || angle == null) return { text: '다리가 다 안 보여요 · 뒤로 물러나 발목까지 보이게 옆으로 서 주세요', ok: false };
+  const a = Math.round(angle);
+  if (angle <= c.depthAcceptAngle) return { text: `무릎 ${a}° · 충분히 앉았어요, 이제 일어나세요`, ok: true };
+  if (angle < c.standAngle) return { text: `무릎 ${a}° · 더 앉아 주세요 (${c.depthAcceptAngle}° 이하면 인정)`, ok: true };
+  return { text: `무릎 ${a}° · 서 있음 · ${c.depthAcceptAngle}° 이하까지 앉았다 일어나면 1회`, ok: true };
+}
