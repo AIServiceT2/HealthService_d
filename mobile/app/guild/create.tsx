@@ -15,8 +15,9 @@ import { exerciseName } from '../../src/game/rules';
 import { guildChat } from '../../src/guild/api';
 import { GUILD_FIELDS, fieldsText, profileApi, type GuildFieldCode } from '../../src/profile/api';
 import { snack } from '../../src/ui/snack';
+import { UserAvatar } from '../../src/guild/UserAvatar';
 import { BackButton, BottomArea, Gradient, Icon, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../../src/ui/kit';
-import { AVATAR_FILLS, BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
+import { BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
 
 const NAME_MIN = 2;
 const NAME_MAX = 20; // API-009: 앞뒤 공백을 뺀 2~20자
@@ -300,14 +301,16 @@ function Step3({ name, fields, open, intro, guildId, guild, boss }: Created & { 
               {activity.loading ? '길드 활동 불러오는 중' : activity.error ? '길드 활동을 불러오지 못했어요' : '아직 길드 활동이 없어요'}
             </Txt>
           </View>
-        ) : feed.map((m, i) => {
+        ) : feed.map((m) => {
           const p = m.payload ?? {};
           const hits = typeof p.hitCount === 'number' ? p.hitCount : null;
           return (
             <View key={m.messageId} style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.surface2, gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: i === 0 ? colors.accent : AVATAR_FILLS[i], borderWidth: 2, borderColor: '#000000' }} />
+                  {m.sender
+                    ? <UserAvatar userId={m.sender.userId} name={m.sender.nickname} size={28} border="#000000" />
+                    : <View style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 2, borderColor: '#000000' }} />}
                   <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                     <Txt size={13} style={{ lineHeight: 24 }}>{typeof p.exerciseCode === 'string' ? exerciseName(p.exerciseCode) : '운동'}</Txt>
                   </View>
