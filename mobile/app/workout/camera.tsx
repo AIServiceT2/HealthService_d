@@ -30,6 +30,8 @@ import { workoutParams } from '../../src/workout/params';
 import { appendRep, canOfferRetry, mergeRetry, retryFinished, retryTarget, tally } from '../../src/workout/retry';
 import { SQUAT_REASON_TEXT, SquatCounter, rawKneeAngle, squatHint, type SquatReason } from '../../src/workout/squatCounter';
 import { LivenessWatcher, livenessHint, type LivenessState } from '../../src/workout/liveness';
+import { cueForMiss, cuesForCountedRep } from '../../src/workout/voice';
+import { useVoiceCues } from '../../src/workout/voicePlayer';
 import { WEB_CAMERA_SUPPORTED, WebCamera } from '../../src/workout/WebCamera';
 import { NATIVE_POSE_MODEL_VERSION, WEB_POSE_MODEL_VERSION, type WebCameraInfo, type WebCameraStatus } from '../../src/workout/webCameraTypes';
 
@@ -116,6 +118,9 @@ export default function CameraSession() {
   const [livenessSeen, setLivenessSeen] = useState(false);
   const [camOk, setCamOk] = useState(false); // 웹 카메라가 한 번이라도 준비됐고 그 뒤 실패하지 않음
   const idempotencyKey = useRef(uuidV4()); // 제출을 다시 보낼 때도 같은 키 (API-026)
+  // 음성 안내 (API-071): 인정 렙마다 카운트, 세트·운동 완료, 미인정이면 자세 교정 멘트. 설정에서 끄거나 목소리를 고른다
+  const say = useVoiceCues(exerciseCode);
+  const voiceCount = useRef(0); // 이번 단계(첫 세션 / 다시 하기)에서 인정된 렙 수
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
@@ -193,6 +198,7 @@ export default function CameraSession() {
     counter.current = null; camInfo.current = null; setLastMiss(null);
     idempotencyKey.current = uuidV4();
     setReps([]); setFirstRoundLength(null); setLivenessPassed(null); setPaused(false); setSession(null);
+    voiceCount.current = 0;
     setBusy(false);
     void start();
   };
@@ -258,8 +264,15 @@ export default function CameraSession() {
     for (const ev of events) {
       setLastMiss(ev.accepted ? null : ev.reason);
       setReps((prev) => appendRep(prev, ev.accepted, new Date(ev.endT)));
+      if (ev.accepted) {
+        voiceCount.current += 1;
+        // 다시 하기는 보류 횟수만큼만 하므로 카운트만 읽는다
+        say(phaseRef.current === 'retry' ? [`COUNT_${voiceCount.current}`] : cuesForCountedRep(voiceCount.current, goalReps, goalSets));
+      } else if (ev.reason) {
+        say([cueForMiss(exerciseCode, ev.reason)]);
+      }
     }
-  }, []);
+  }, [say, goalReps, goalSets, exerciseCode]);
   const onCamStatus = useCallback((status: WebCameraStatus) => {
     setCamStatus(status);
     // 화면이 바뀌어 카메라가 다시 켜질 때 잠깐 'loading'이 와도 카메라 화면을 유지한다
@@ -310,7 +323,7 @@ export default function CameraSession() {
     }
     void submit();
   };
-  const startRetry = () => { setActionError(null); setPhase('retry'); };
+  const startRetry = () => { setActionError(null); voiceCount.current = 0; setPhase('retry'); };
 
   // 응답을 잃었을 수 있으니 이 세션으로 접수된 기록이 있는지 먼저 확인한다 (DESIGN.md 5절)
   const checkSubmitted = async () => {
