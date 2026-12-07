@@ -1,5 +1,5 @@
 // 친구 초대 (시안 'GuildInvite'). 투명 팝업이라 뒤 화면이 그대로 보이고, 여기서는 어둡게 + 팝업만 그린다.
-// API-012 초대 코드 발급 (길드장만, 아니면 403), React Native Share로 보낸다.
+// 지금 쓸 수 있는 초대 코드 조회([추가] GET .../invitations/current) → 없으면 API-012 발급 (길드장만, 아니면 403). React Native Share로 보낸다.
 // 초대 링크 API가 없어 링크 칸에는 초대 코드를 보여 주고, 복사 버튼은 공유로 대신한다.
 // 친구에게 보내기 목록은 친구 목록·초대 보내기 API가 없어 같은 자리에 빈 상태 안내만 둔다.
 // 2026-12-06: 버퍼링처럼 보이던 문제 → 화면 전환(fade)과 팝업 애니메이션이 겹치고, 코드를 받기 전 작은 로딩 칸이었다가
@@ -17,12 +17,13 @@ export default function GuildInvite() {
   const router = useRouter();
   const go = useGo();
   const params = useLocalSearchParams<{ id?: string; name?: string }>();
-  // 화면을 열 때 한 번 발급한다 (코드마다 만료 시각이 있음). id가 없으면 내 길드로 정한다.
+  // 쓰던 코드가 아직 유효하면 그대로 보여 주고, 없을 때만 새로 발급한다 (전에는 열 때마다 발급해 코드가 바뀌었음, 2026-12-07).
+  // id가 없으면 내 길드로 정한다.
   const { data, error, loading, reload } = useLoad(async () => {
     const guildId = params.id ?? (await api.me()).guildId;
     if (!guildId) throw new Error('가입한 길드가 없어요.');
     try {
-      return { guildId, invitation: await home.invite(guildId) };
+      return { guildId, invitation: await home.inviteOrReuse(guildId) };
     } catch (e) {
       if (e instanceof HttpError && e.status === 403) throw new Error('길드장만 초대 코드를 만들 수 있어요.');
       throw e;

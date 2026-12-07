@@ -1,6 +1,6 @@
 // 길드 상세 (시안 'GuildDetail'). API-005·010·011·046, 소속원이 아니면 추천 길드 목록에서 이름·인원을 찾는다.
 // 길드 정보는 소속원만 볼 수 있다(API-010 GUILD_MEMBER, 아니면 403).
-// - 소속원: 실제 이름·길드장·인원·보스. 길드장에게는 친구 초대, 길드원에게는 운동 시작.
+// - 소속원: 실제 이름·길드장·인원·보스. 모두에게 운동 시작, 길드장에게는 위쪽 친구 초대 버튼도.
 // - 소속원이 아님: 시안처럼 '길드 가입하기' → 가입 확인 팝업 (추천 길드 가입 POST /guilds/{id}/members/me).
 // 길드 사진·소개·분야는 서버에 없어 시안 자리표시로 둔다.
 // 길드 저장(북마크)은 이 기기에만 저장한다 (src/guild/bookmarks.ts, 2026-12-06). 저장하면 스낵바로 알린다.
@@ -91,10 +91,10 @@ export default function GuildDetail() {
         onBookmark={() => void toggleSave()}
       />
       {data.partial && <PartialNotice message="길드원·보스 정보를 불러오지 못했어요" onRetry={reload} style={{ position: 'absolute', left: 20, right: 20, top: 112 }} />}
+      {/* 길드장도 '운동 시작'으로 보스를 공략한다. 전에는 길드장에게 '친구 초대하기'만 있어 길드원이 없으면
+          길드 화면에서 보스를 공략하러 갈 수 없었다 (2026-12-07). 친구 초대는 위쪽 초대 버튼(onInvite)에 그대로 있다. */}
       <BottomArea style={{ bottom: TAB_SPACE }}>
-        {isLeader
-          ? <PrimaryButton label="친구 초대하기" onPress={invite} />
-          : <PrimaryButton label="운동 시작" to="WorkoutSelectCard" />}
+        <PrimaryButton label="운동 시작" to="WorkoutSelectCard" />
       </BottomArea>
       {/* 내 길드일 때만 아래 내비게이션 바 */}
       {me.guildId === guild.id && <TabBar active="guild" guildId={me.guildId} />}

@@ -249,6 +249,25 @@ def issue_invitation(
     raise RuntimeError("초대 코드를 만들지 못했습니다 (겹침 반복).")
 
 
+def current_invitation(db: Session, user_id: uuid.UUID, guild_id: uuid.UUID) -> GuildInvitation | None:
+    """그 길드에서 아직 만료되지 않은 초대 코드 중 가장 늦게 만료되는 것 (없으면 None).
+
+    초대 화면을 열 때마다 API-012로 새 코드를 만들어 코드가 계속 바뀌던 문제(2026-12-07)를 막으려고,
+    앱이 먼저 이것으로 쓰던 코드를 찾고 없을 때만 API-012를 부른다. API-012 동작은 바꾸지 않는다.
+    길드장만 볼 수 있다 (발급과 같은 권한). 아니면 NotGuildLeader.
+    """
+    guild = db.get(Guild, guild_id)
+    if guild is None or guild.leader_user_id != user_id:
+        raise NotGuildLeader(str(user_id))
+    now = datetime.now(UTC)
+    return db.scalars(
+        select(GuildInvitation)
+        .where(GuildInvitation.guild_id == guild_id, GuildInvitation.expires_at > now)
+        .order_by(GuildInvitation.expires_at.desc())
+        .limit(1)
+    ).first()
+
+
 # 추천 길드 개수 (시안 'F-01 길드 가입'에 3개) [제안·팀 확인 필요]
 RECOMMENDED_LIMIT = 3
 
