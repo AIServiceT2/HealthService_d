@@ -17,7 +17,8 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "android": {
       "package": "com.jeonunsi.mobile",
