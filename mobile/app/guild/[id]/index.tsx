@@ -2,10 +2,13 @@
 // 길드 정보는 소속원만 볼 수 있다(API-010 GUILD_MEMBER, 아니면 403).
 // - 소속원: 실제 이름·길드장·인원·보스. 길드장에게는 친구 초대, 길드원에게는 운동 시작.
 // - 소속원이 아님: 시안처럼 '길드 가입하기' → 가입 확인 팝업 (추천 길드 가입 POST /guilds/{id}/members/me).
-// 길드 사진·소개·분야는 서버에 없어 시안 자리표시로 둔다.
+// 길드 대표 사진·소개·분야(여러 개)는 길드 프로필 API([추가] /guilds/{id}/profile·image, 2026-12-07). 길드장은 대표 사진을 바꿀 수 있다.
+// 예전에 만든 사람 기기에만 저장한 소개는 서버 소개가 없을 때만 보여 준다.
 // 길드 저장(북마크)은 이 기기에만 저장한다 (src/guild/bookmarks.ts, 2026-12-06). 저장하면 스낵바로 알린다.
 // 길드원·보스 조회가 실패하면 나머지는 보여 주고 '일부만 불러옴' 띠를 띄운다.
+import { useState } from 'react';
 import { View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams } from 'expo-router';
 import { HttpError } from '../../../src/api/http';
 import { api, game } from '../../../src/auth/session';
@@ -17,6 +20,7 @@ import { partialTracker } from '../../../src/game/partial';
 import { snack } from '../../../src/ui/snack';
 import { GuildDetailBody, avatarFill } from '../../../src/guild/design';
 import { guildIntro } from '../../../src/guild/intro';
+import { fieldsText, profileApi } from '../../../src/profile/api';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
 
 export default function GuildDetail() {
@@ -27,18 +31,42 @@ export default function GuildDetail() {
     const me = await api.me();
     const t = partialTracker();
     try {
-      const [guild, members, boss, intro] = await Promise.all([
+      const [guild, members, boss, localIntro, profile, image] = await Promise.all([
         home.guild(id), t.soft(home.members(id)), t.soft(game.guildBoss(id)), guildIntro(id),
+        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
       ]);
-      return { me, member: true as const, guild, members: members?.items ?? null, boss, intro, partial: t.partial };
+      const intro = profile?.intro ?? localIntro;
+      return { me, member: true as const, guild, members: members?.items ?? null, boss, intro, profile, image, partial: t.partial };
     } catch (e) {
       // 소속원이 아니면 403 (API-010) → 가입 전 화면. 이름·인원은 추천 길드 목록에 있으면 쓴다.
       if (!(e instanceof HttpError && e.status === 403)) throw e;
-      const rec = await api.recommendedGuilds().then((list) => list.find((g) => g.guildId === id) ?? null).catch(() => null);
-      return { me, member: false as const, rec };
+      const [rec, profile, image] = await Promise.all([
+        api.recommendedGuilds().then((list) => list.find((g) => g.guildId === id) ?? null).catch(() => null),
+        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
+      ]);
+      return { me, member: false as const, rec, profile, image };
     }
   }, [id]);
   const bookmarks = useGuildBookmarks();
+  // 대표 사진 바꾸기 (길드장만). 올린 사진을 바로 보여 주고, 실패하면 스낵바로 알린다
+  const [newImage, setNewImage] = useState<string | null>(null);
+  const [imageBusy, setImageBusy] = useState(false);
+  const changeImage = async () => {
+    if (imageBusy) return;
+    try {
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [390, 470], quality: 0.6, base64: true });
+      const a = res.canceled ? null : res.assets[0];
+      if (!a?.base64) return;
+      setImageBusy(true);
+      await profileApi.setGuildImage(id, a.base64);
+      setNewImage(await profileApi.guildImage(id));
+      snack('대표 사진을 바꿨어요', 'success');
+    } catch {
+      snack('사진을 올리지 못했어요. 2MB 이하 사진으로 다시 시도해 주세요.', 'error');
+    } finally {
+      setImageBusy(false);
+    }
+  };
   const saved = bookmarks.has(id);
   const toggleSave = async () => {
     const on = await bookmarks.toggle(id);
@@ -61,7 +89,8 @@ export default function GuildDetail() {
     const count = data.rec?.memberCount ?? (params.count ? Number(params.count) : undefined);
     return (
       <Screen>
-        <GuildDetailBody name={name} memberCount={count} bookmarked={saved} onBookmark={() => void toggleSave()} />
+        <GuildDetailBody name={name} sub={fieldsText(data.profile?.fields) ?? undefined} imageUri={data.image} intro={data.profile?.intro}
+          memberCount={count} bookmarked={saved} onBookmark={() => void toggleSave()} />
         <BottomArea>
           <PrimaryButton
             label="길드 가입하기"
@@ -81,7 +110,10 @@ export default function GuildDetail() {
     <Screen>
       <GuildDetailBody
         name={guild.name}
-        sub={`길드장 ${guild.leader.nickname}`}
+        sub={fieldsText(data.profile?.fields) ?? `길드장 ${guild.leader.nickname}`}
+        imageUri={newImage ?? data.image}
+        onChangeImage={isLeader ? () => void changeImage() : undefined}
+        imageBusy={imageBusy}
         memberCount={guild.memberCount}
         avatarFills={members?.map((_, i) => avatarFill(i))}
         boss={boss}

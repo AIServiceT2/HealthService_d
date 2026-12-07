@@ -16,6 +16,7 @@ from app.modules.guild.router import router as guild_router
 from app.modules.guild_chat.router import router as guild_chat_router
 from app.modules.health.router import router as health_router
 from app.modules.llm.router import router as llm_router
+from app.modules.profile.router import router as profile_router
 from app.modules.result.router import router as result_router
 from app.modules.review.router import router as review_router
 from app.modules.reward.router import router as reward_router
@@ -55,6 +56,7 @@ app.include_router(reward_router)
 app.include_router(battle_router)
 app.include_router(result_router)
 app.include_router(llm_router)
+app.include_router(profile_router)  # [추가] 길드 프로필·프로필 사진 (2026-12-07)
 
 # 음성 안내 녹음 파일 (API-071). backend/static/voice/<멘트 코드>.m4a → /static/voice/<멘트 코드>.m4a
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
