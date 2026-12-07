@@ -27,10 +27,10 @@ export const exerciseName = (code: string) => EXERCISE_NAMES[code] ?? code;
 // 운동별 스킬 이름. 스쿼트는 PRD 2절 '충격파 스톰프 ×30', 나머지는 2026-12-07 가안 [가정·팀 확인 필요].
 // 서버 backend/app/modules/llm/rules.py SKILL_BY_EXERCISE와 같아야 한다 (L3 서사 검사가 다른 스킬명을 거른다)
 export const SKILL_NAMES: Record<string, string> = {
-  SQUAT: '충격파 스톰프', LUNGE: '돌진 베기', SIDE_LUNGE: '측면 회전 베기', GLUTE_BRIDGE: '대지 올려치기',
-  SIDE_LEG_LIFT: '회오리 발차기', DONKEY_KICK: '뒷발 강타', CALF_RAISE: '도약 찍기', PUSHUP: '철권 연타',
-  INVERTED_SHOULDER_PRESS: '역풍 장벽', SITUP: '복근 포격', REVERSE_CRUNCH: '낙하 회전', BIRD_DOG: '쌍익 일섬',
-  SUPERMAN: '비상 돌격', HIGH_KNEE: '질풍 무릎차기', MOUNTAIN_CLIMBER: '산악 연격',
+  SQUAT: '충격파 스톰프', LUNGE: '전진 관통격', SIDE_LUNGE: '횡단 참격', GLUTE_BRIDGE: '대지 융기',
+  SIDE_LEG_LIFT: '선풍각', DONKEY_KICK: '야생마 뒷차기', CALF_RAISE: '도약 낙뢰', PUSHUP: '철권 난타',
+  INVERTED_SHOULDER_PRESS: '역천 강타', SITUP: '기상 일격', REVERSE_CRUNCH: '역회전 말아차기', BIRD_DOG: '쌍익 균형참',
+  SUPERMAN: '창공 비상', HIGH_KNEE: '질풍 무릎 연타', MOUNTAIN_CLIMBER: '산맥 등반 연격',
 };
 export const skillName = (code: string) => SKILL_NAMES[code] ?? exerciseName(code);
 
