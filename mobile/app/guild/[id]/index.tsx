@@ -21,7 +21,7 @@ import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
 
 export default function GuildDetail() {
   const go = useGo();
-  const params = useLocalSearchParams<{ id: string; name?: string; count?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; count?: string; tab?: string }>();
   const id = params.id;
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const me = await api.me();
@@ -37,7 +37,7 @@ export default function GuildDetail() {
       const rec = await api.recommendedGuilds().then((list) => list.find((g) => g.guildId === id) ?? null).catch(() => null);
       return { me, member: false as const, rec };
     }
-  }, [id]);
+  }, [id], { key: `guild:${id}` });
   const bookmarks = useGuildBookmarks();
   const saved = bookmarks.has(id);
   const toggleSave = async () => {
@@ -52,6 +52,8 @@ export default function GuildDetail() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
           {loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
+        {/* 하단 바 '길드' 탭으로 왔으면 불러오는 동안에도 하단 바는 그대로 둔다 (2026-12-07) */}
+        {params.tab === '1' && <TabBar active="guild" />}
       </Screen>
     );
   }

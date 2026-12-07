@@ -12,8 +12,22 @@ export function errorMessage(error: unknown, fallback = '요청을 처리하지 
 
 export const isStatus = (error: unknown, status: number) => error instanceof HttpError && error.status === status;
 
-export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
-  const [data, setData] = useState<T | null>(null);
+// 2026-12-07: 한 번 받은 결과를 key로 기억해 두었다가, 같은 화면을 다시 열면 기억한 결과를 먼저 그리고 뒤에서 새로 받는다.
+// (탭을 오갈 때마다 로딩 화면이 뜨던 것을 줄임) 로그아웃·탈퇴하면 clearLoadCache()로 지운다.
+const cache = new Map<string, unknown>();
+export const clearLoadCache = () => cache.clear();
+/** useLoad를 쓰지 않는 훅(출석 등)도 같은 저장소에 기억한다 */
+export const peekCache = <T,>(key: string) => cache.get(key) as T | undefined;
+export const putCache = (key: string, value: unknown) => { cache.set(key, value); };
+
+export function useLoad<T>(load: () => Promise<T>, deps: unknown[], opts: { key?: string } = {}) {
+  const key = opts.key;
+  const [data, setDataState] = useState<T | null>(() => (key && cache.has(key) ? (cache.get(key) as T) : null));
+  const setData: typeof setDataState = (v) => setDataState((prev) => {
+    const next = typeof v === 'function' ? (v as (p: T | null) => T | null)(prev) : v;
+    if (key) { if (next == null) cache.delete(key); else cache.set(key, next); }
+    return next;
+  });
   const [error, setError] = useState<string | null>(null);
   const [errorKind, setErrorKind] = useState<ErrorKind | null>(null);
   const [loading, setLoading] = useState(true);

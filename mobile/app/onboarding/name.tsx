@@ -9,13 +9,12 @@ import { Image, KeyboardAvoidingView, Platform, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { api } from '../../src/auth/session';
-import { avatarImg } from '../../src/home/design';
 import { completeSignup } from '../../src/onboarding/complete';
 import { commitProfilePhoto, holdProfilePhoto } from '../../src/settings/profilePhoto';
 import { useDraft } from '../../src/onboarding/draft';
 import { NAME_MAX, NAME_MIN, isName } from '../../src/onboarding/rules';
 import { BoxInput, DANGER, ErrorLine, ICON_B, SignupTopBar } from '../../src/onboarding/design';
-import { BottomArea, Icon, Img, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { BottomArea, Icon, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 import { ROUTES } from '../../src/ui/routes';
 import { snack } from '../../src/ui/snack';
 
@@ -90,11 +89,11 @@ export default function Name() {
           {/* 프로필 사진 */}
           <View style={{ alignItems: 'center', gap: 10, paddingVertical: 12 }}>
             <View style={{ width: 112, height: 112 }}>
-              <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 1.5, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
                 {photo
                   ? <Image source={{ uri: photo }} style={{ width: '100%', height: '100%' }} accessibilityLabel="고른 프로필 사진" />
-                  // 사진을 고르기 전에는 앞 단계에서 고른 캐릭터가 기본 프로필. 원 가운데에 전신이 오게 둔다 (2026-12-06)
-                  : <Img src={avatarImg(draft.avatarId)} fit="contain" style={{ width: 92, height: 92 }} />}
+                  // 사진을 고르기 전 기본 프로필은 단색 원 (2026-12-07 이시은 요청)
+                  : null}
               </View>
               <Tap
                 label="프로필 사진 고르기" onPress={() => void pickPhoto()}
@@ -103,7 +102,7 @@ export default function Name() {
                 <Icon d={ICON_B.pencil} size={18} color="#000000" />
               </Tap>
             </View>
-            <Txt size={13} color={colors.textSecondary} align="center">{notice ?? (photo ? '사진은 나중에 바꿀 수 있습니다' : '고른 캐릭터가 기본 프로필이에요. 연필을 눌러 사진으로 바꿀 수 있어요')}</Txt>
+            <Txt size={13} color={colors.textSecondary} align="center">{notice ?? (photo ? '사진은 나중에 바꿀 수 있습니다' : '연필을 눌러 프로필 사진을 고를 수 있어요')}</Txt>
           </View>
 
           {/* 이름 */}

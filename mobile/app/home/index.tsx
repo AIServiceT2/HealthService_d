@@ -48,7 +48,7 @@ export default function Home() {
       recommended = await t.soft(api.recommendedGuilds());
     }
     return { me, character, submissions: list.items, guild, boss, recommended, partial: t.partial };
-  }, []);
+  }, [], { key: 'home' });
 
   // 다른 화면에서 돌아오면 최신 상태로 (제출·취소·지급 결과 반영). 처음 포커스는 useLoad가 이미 불러오므로 건너뛴다
   const firstFocus = useRef(true);

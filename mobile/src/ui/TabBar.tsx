@@ -35,16 +35,18 @@ export function TabBar({ active, guildId }: { active: TabId; guildId?: string | 
 
   const open = async (id: TabId) => {
     if (id === active || busy) return;
-    const simple: Partial<Record<TabId, ScreenName>> = { home: 'Home', workout: 'WorkoutSelectCard', me: 'CharacterStats' };
+    const simple: Partial<Record<TabId, ScreenName>> = { home: 'Home', workout: 'WorkoutSelectCard', me: 'MyPage' } // 2026-12-07: '내 정보' 탭 → 마이페이지;
     const to = simple[id];
-    if (to) { go(to); return; }
+    // 탭은 쌓지 않고 바꾼다 (replace). 전에는 누를 때마다 화면이 위에 쌓여(홈↔내 정보 6번 → 화면 7개)
+    // 안 보이는 화면들이 계속 살아 있어 점점 느려졌다 (2026-12-07 확인)
+    if (to) { go(to, undefined, { replace: true }); return; }
     // 길드: 소속 길드를 모르면 내 계정을 물어본다
     setBusy(true);
     try {
       const gid = guildId !== undefined ? guildId : (await api.me()).guildId;
-      if (gid) go('GuildDetail', { id: gid }); else go('GuildHome');
+      if (gid) go('GuildDetail', { id: gid, tab: '1' }, { replace: true }); else go('GuildHome', undefined, { replace: true });
     } catch {
-      go('GuildHome');
+      go('GuildHome', undefined, { replace: true });
     } finally {
       setBusy(false);
     }

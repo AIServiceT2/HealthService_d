@@ -3,6 +3,7 @@
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { http } from '../auth/session';
+import { clearLoadCache } from '../game/useLoad';
 
 const NOTIFY_KEY = 'jeonunsi.notify';
 
@@ -27,8 +28,10 @@ export const leaveGuild = (guildId: string) =>
   http.request<void>(`/guilds/${encodeURIComponent(guildId)}/members/me`, { method: 'DELETE' });
 
 /** [추가] 회원탈퇴 DELETE /me (노션 명세에 없음, 2026-12-05). 비밀번호로 본인을 다시 확인한다. */
-export const deleteAccount = (password: string) =>
-  http.request<void>('/me', { method: 'DELETE', body: { password } });
+export const deleteAccount = async (password: string) => {
+  await http.request<void>('/me', { method: 'DELETE', body: { password } });
+  clearLoadCache(); // 지운 계정의 화면 데이터를 남기지 않는다
+};
 
 /**
  * 로그아웃 뒤 시작 화면으로: 쌓인 화면을 모두 닫은 다음(다음 프레임) 시작 화면으로 바꾼다.

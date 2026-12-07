@@ -27,7 +27,7 @@ export default function WorkoutSelectCard() {
   const [group, setGroup] = useState<Group>('LOWER');
   const [index, setIndex] = useState(START.LOWER);
   const scroller = useRef<ScrollViewInstance>(null);
-  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), []);
+  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), [], { key: 'exercises' });
 
   const squat = data?.items.find((e) => e.code === 'SQUAT') ?? null;
   // 잠금 카드는 이름·부위만 실제 값. 난이도·목표 값은 정해지지 않아 시안 자리 표시 그대로 둔다.

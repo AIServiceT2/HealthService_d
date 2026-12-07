@@ -27,9 +27,9 @@ const CARDS = [
   { left: 274, top: 77, width: 220, height: 690, color: '#000000' },
 ] as const;
 
-type Item = { id: MenuPlace | 'records' | 'attendance' | 'settings' | 'logout'; label: string; to?: ScreenName; params?: Params; onPress?: () => void; disabled?: boolean };
+type Item = { id: MenuPlace | 'records' | 'attendance' | 'logout'; label: string; to?: ScreenName; params?: Params; onPress?: () => void; disabled?: boolean };
 /** 메뉴를 연 화면. 그 항목을 '지금 보는 곳'으로 표시한다 (2026-12-06 이시은 요청). 열 때 ?from=으로 넘긴다. 기본은 홈 */
-type MenuPlace = 'home' | 'character' | 'guild';
+type MenuPlace = 'home' | 'character' | 'guild' | 'mypage';
 
 export default function HomeMenu() {
   const router = useRouter();
@@ -81,7 +81,7 @@ export default function HomeMenu() {
   };
 
   const { from } = useLocalSearchParams<{ from?: string }>();
-  const current: MenuPlace = from === 'guild' || from === 'character' ? from : 'home';
+  const current: MenuPlace = from === 'guild' || from === 'character' || from === 'mypage' ? from : 'home';
   // 홈: 메뉴를 닫고 홈으로 (메뉴는 홈 위에 열려 있다)
   const items: Item[] = [{ id: 'home', label: '홈', onPress: close }, { id: 'character', label: '내 캐릭터', to: 'CharacterStats' }];
   // 2026-12-05: 메뉴에는 '내 길드'만 둔다 (글자가 '길드 만들기'로 바뀌며 깜박이지 않게). 길드가 없으면 길드 홈(찾기·만들기)으로.
@@ -93,11 +93,11 @@ export default function HomeMenu() {
     { id: 'records', label: '운동 기록', to: 'WorkoutRecord' },
     // 출석 API가 없어 길드 소속 여부로만 화면을 고른다
     { id: 'attendance', label: '출석 체크', to: me && !me.guildId ? 'AttendanceNoGuild' : 'Attendance' },
-    // 설정 화면 (시안 없음, 2026-12-02 추가): 알림·계정·길드 탈퇴·로그아웃.
+    // 마이페이지 (2026-12-07: '설정' 항목을 바꿈). 설정은 마이페이지의 톱니바퀴로 들어간다.
     // 메뉴를 먼저 닫고(애니메이션) 연다. 메뉴 위에 쌓으면 설정에서 로그아웃할 때 메뉴가 화면 닫기를 가로채 홈에 남는다.
     {
-      id: 'settings', label: '설정', onPress: () => playClose(() => release(() => {
-        if (router.canGoBack()) { router.back(); go('Settings'); } else go('Settings', undefined, { replace: true });
+      id: 'mypage', label: '마이페이지', onPress: () => playClose(() => release(() => {
+        if (router.canGoBack()) { router.back(); go('MyPage'); } else go('MyPage', undefined, { replace: true });
       })),
     },
     { id: 'logout', label: '로그아웃', onPress: () => setAskLogout(true) },

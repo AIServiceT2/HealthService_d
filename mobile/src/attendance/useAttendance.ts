@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { api } from '../auth/session';
 import type { Me } from '../api/account';
-import { errorMessage } from '../game/useLoad';
+import { errorMessage, peekCache, putCache } from '../game/useLoad';
 import { goalFromAnswer, summarize, type AttendanceSummary } from './rules';
 import { attendanceStore } from './store';
 
@@ -12,7 +12,13 @@ import { attendanceStore } from './store';
 export type AttendanceState = { me: Me; summary: AttendanceSummary; goal: number | null; goalAnswer: string | null; first: boolean };
 
 export function useAttendance() {
-  const [data, setData] = useState<AttendanceState | null>(null);
+  // 마지막으로 받은 출석 상태를 먼저 그리고, 화면에 들어올 때마다 새로 읽는다 (2026-12-07)
+  const [data, setDataState] = useState<AttendanceState | null>(() => peekCache<AttendanceState>('attendance') ?? null);
+  const setData = useCallback((v: AttendanceState | null | ((d: AttendanceState | null) => AttendanceState | null)) => setDataState((prev) => {
+    const next = typeof v === 'function' ? v(prev) : v;
+    if (next) putCache('attendance', next);
+    return next;
+  }), []);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const alive = useRef(true);
@@ -25,7 +31,7 @@ export function useAttendance() {
     } catch (e) {
       if (alive.current) setError(errorMessage(e, '출석 정보를 불러오지 못했어요.'));
     }
-  }, []);
+  }, [setData]);
 
   useFocusEffect(useCallback(() => {
     alive.current = true;
@@ -44,13 +50,13 @@ export function useAttendance() {
     } finally {
       setBusy(false);
     }
-  }, [data, busy]);
+  }, [data, busy, setData]);
 
   /** 주간 목표 정하기·바꾸기 (온보딩 질문 3과 같은 저장소, 2026-12-06) */
   const setGoal = useCallback(async (answer: string) => {
     await attendanceStore.setGoalAnswer(answer);
     setData((d) => (d ? { ...d, goal: goalFromAnswer(answer), goalAnswer: answer } : d));
-  }, []);
+  }, [setData]);
 
   return { data, error, busy, reload: load, checkIn, setGoal };
 }
