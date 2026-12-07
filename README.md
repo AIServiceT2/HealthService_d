@@ -137,8 +137,33 @@ curl http://localhost:8000/health    # {"status":"ok"}
 - API 문서(Swagger): 서버를 띄운 뒤 `http://localhost:8000/docs` [추정: FastAPI 기본 경로, 팀이 따로 확인한 기록은 없음]
 - 확인된 흐름 (2026-11-23 손범수): 시드 → `GET /health` → `POST /internal/submissions/{id}/snapshot` 200 `hitCount` 30 → 같은 `Idempotency-Key`로 다시 보내면 같은 결과 → 로그인 후 `GET /submissions/{id}/reward-preview` (출처: `logs/daily/2026-11-23-손범수.md`)
 - 운동 제출(API-026)까지 하려면 AI 내부 API도 띄워야 합니다 → 아래 5번
+- 2026-12-07 성민규 확인: 아래처럼 환경 변수를 한 줄에 주고 띄워 앱(웹)에서 로그인·화면 조회까지 됨. 포트 5432를 다른 프로젝트가 쓰고 있으면 `DATABASE_URL`의 포트만 바꿔 다른 PostgreSQL을 가리키면 됨 (그날은 임시 컨테이너 55433, 서버 8010으로 실행)
+
+```bash
+cd backend
+DATABASE_URL=postgresql+psycopg://postgres@localhost:5432/jeonunsi \
+JWT_SECRET=<로컬용 아무 값> INTERNAL_API_TOKEN=<로컬용 아무 값> LLM_PROVIDER=mock \
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
+- 시드 사용자로 로그인: `scripts.seed`가 출력한 이메일 + 시드 비밀번호. 로그인 요청 본문에 `"provider":"EMAIL"`이 있어야 함 (아래 [자주 막히는 곳](#자주-막히는-곳))
 
 ### 4. 앱 (mobile)
+
+**웹 브라우저로 화면 확인 (2026-12-07 성민규 확인)** — 서버(3번)를 먼저 띄운 뒤:
+
+```bash
+cd mobile
+npm ci
+EXPO_PUBLIC_API_URL=http://localhost:8000 EXPO_PUBLIC_USE_MOCK=false npx expo start --web --port 8091
+# 브라우저에서 http://localhost:8091
+```
+
+- 웹은 **화면 확인용**입니다. 서비스는 Android 앱이고 웹은 만들지 않습니다 (STACK.md 최종 선택. `react-native-web`이 들어 있는 이유는 STACK.md '결정과 다르게 된 것' 표). 카메라·자세 인식은 웹에서 실제 폰과 다르게 동작할 수 있습니다.
+- 서버 없이 화면만 볼 때는 `EXPO_PUBLIC_USE_MOCK=true`.
+- 같은 날 `npm test` 56 pass, `npm run typecheck` 오류 없음 (브랜치 `fix/layout-alignment`, PR #229).
+
+**Android 폰 (개발 빌드)**
 
 ```bash
 cd mobile
@@ -146,8 +171,7 @@ npm start             # 확인 필요
 npm run android       # 확인 필요 — 개발 빌드(expo run:android), Android Studio 필요
 ```
 
-- 앱 실행과 실제 폰 확인은 **아직 아무도 기록하지 않았습니다** (`확인 필요`). 카메라·자세 인식 라이브러리를 쓰므로 Expo Go가 아니라 개발 빌드가 필요합니다 (STACK.md '개발 빌드와 시연 APK').
-- 서버 없이 화면만 볼 때는 `EXPO_PUBLIC_USE_MOCK=true`.
+- 폰에서 실행한 기록은 **아직 아무도 남기지 않았습니다** (`확인 필요`). 카메라·자세 인식 라이브러리를 쓰므로 Expo Go가 아니라 개발 빌드가 필요합니다 (STACK.md '개발 빌드와 시연 APK').
 - 폰에서 PC 서버에 붙을 때 Android는 HTTP를 기본으로 막습니다. HTTPS 터널 등이 필요합니다 (STACK.md '예상 어려움과 대응').
 
 ### 5. AI 내부 API (ai)
