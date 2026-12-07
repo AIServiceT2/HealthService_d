@@ -9,11 +9,21 @@
       "expo-secure-store",
       "expo-font",
       "expo-dev-client",
-      "react-native-fast-tflite"
+      "react-native-fast-tflite",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "android": {
       "package": "com.jeonunsi.mobile",
-      "permissions": ["android.permission.CAMERA"]
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "ios": {
       "infoPlist": {
