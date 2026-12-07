@@ -7,7 +7,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { api, game } from '../../src/auth/session';
 import { DEMO_DUNGEON_ID, exerciseName } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
-import { BackButton, ErrorState, ICON, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { BackButton, ErrorState, ICON, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors, space } from '../../src/ui/kit';
 import type { WorkoutParams } from '../../src/workout/params';
 
 type TargetChoice = 'DUNGEON' | 'BOSS' | 'NONE';
@@ -94,7 +94,7 @@ export default function GoalSetupCard() {
         </View>
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton }}>
         <PrimaryButton label="운동 시작" to="CameraConsent" params={next} style={{ alignSelf: 'center' }} />
       </View>
     </Screen>

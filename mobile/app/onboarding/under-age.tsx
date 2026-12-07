@@ -1,10 +1,10 @@
 // 만 14세 미만 (시안 'UnderAge'). 서버에 아무것도 보내지 않는다.
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { BackButton, ICON, Icon, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../src/ui/kit';
+import { BackButton, ICON, Icon, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo, space } from '../../src/ui/kit';
 
 // MingCute 방패
-const SHIELD = 'M11.298 2.195a2 2 0 0 1 1.232-.055l.172.055 7 2.625a2 2 0 0 1 1.291 1.708l.007.165v5.363a9 9 0 0 1-4.709 7.911l-.266.139-3.354 1.677a1.5 1.5 0 0 1-1.198.062l-.144-.062-3.354-1.677a9 9 0 0 1-4.97-7.75l-.005-.3V6.693a2 2 0 0 1 1.145-1.808l.153-.065zM12 4.068 5 6.693v5.363a7 7 0 0 0 3.635 6.138l.235.123L12 19.882l3.13-1.565a7 7 0 0 0 3.865-5.997l.005-.264V6.693zm-.492 3.448a1.4 1.4 0 0 1 .846-.043l.138.043 2.8 1.05a1.4 1.4 0 0 1 .902 1.178l.006.133v2.145a4.2 4.2 0 0 1-2.131 3.655l-.19.102-1.342.67a1.2 1.2 0 0 1-.944.056l-.13-.055-1.341-.671a4.2 4.2 0 0 1-2.316-3.54l-.006-.217V9.877a1.4 1.4 0 0 1 .786-1.258l.122-.053zM12 9.468l-2.2.825v1.73a2.2 2.2 0 0 0 1.07 1.887l.146.08.984.492.984-.492a2.2 2.2 0 0 0 1.21-1.802l.006-.166v-1.729z';
+const SHIELD = 'm9 9.693 3-1.125 3 1.125v2.335a3 3 0 0 1-1.658 2.683L12 15.382l-1.342-.67A3 3 0 0 1 9 12.027z M12.702 2.195a2 2 0 0 0-1.404 0l-7 2.625A2 2 0 0 0 3 6.693v5.363a9 9 0 0 0 4.975 8.05l3.354 1.676a1.5 1.5 0 0 0 1.342 0l3.354-1.677A9 9 0 0 0 21 12.055V6.694a2 2 0 0 0-1.298-1.873zm-.175 4.435a1.5 1.5 0 0 0-1.054 0l-3.5 1.312A1.5 1.5 0 0 0 7 9.347v2.68A5 5 0 0 0 9.764 16.5l1.677.838a1.25 1.25 0 0 0 1.118 0l1.677-.838A5 5 0 0 0 17 12.028V9.347a1.5 1.5 0 0 0-.973-1.405z';
 
 const NOTES = ['입력한 생년월일은 저장하지 않았습니다', '만 14세가 되면 다시 가입할 수 있습니다'];
 
@@ -41,7 +41,7 @@ export default function UnderAge() {
         </View>
       </View>
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48, gap: 10, alignItems: 'center' }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton, gap: 10, alignItems: 'center' }}>
         <PrimaryButton label="생년월일 다시 입력" onPress={retry} />
         <SecondaryButton label="처음으로" onPress={restart} />
       </View>

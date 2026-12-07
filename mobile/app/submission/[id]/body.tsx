@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ErrorState, Icon, Img, Loading, Screen, Tap, Txt, colors, useGo } from '../../../src/ui/kit';
+import { ErrorState, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../../src/ui/kit';
 import { BackTap } from '../../../src/submission/design';
 import { game } from '../../../src/auth/session';
 import { exerciseName } from '../../../src/game/rules';
@@ -13,7 +13,7 @@ import { useLoad } from '../../../src/game/useLoad';
 type Side = 'front' | 'back';
 type Part = 'QUAD' | 'GLUTE';
 
-const ROTATE = 'M2 12.08c-.006-.862.91-1.356 1.618-.975l.095.058 2.678 1.804c.972.655.377 2.143-.734 2.007l-.117-.02-1.063-.234a8.002 8.002 0 0 0 14.804.605 1 1 0 0 1 1.82.828c-1.987 4.37-6.896 6.793-11.687 5.509A10.003 10.003 0 0 1 2 12.08m.903-4.228C4.89 3.482 9.799 1.06 14.59 2.343a10.002 10.002 0 0 1 7.414 9.581c.007.863-.91 1.358-1.617.976l-.096-.058-2.678-1.804c-.972-.655-.377-2.143.734-2.007l.117.02 1.063.234A8.002 8.002 0 0 0 4.723 8.68a1 1 0 1 1-1.82-.828';
+const ROTATE = 'M1.498 12.082c-.01-1.267 1.347-1.987 2.379-1.406l.113.07 2.678 1.804c1.424.96.538 3.146-1.1 2.915l-.137-.025-.109-.024a7.504 7.504 0 0 0 13.175.335 1.5 1.5 0 1 1 2.6 1.498c-2.317 4.02-7.119 6.152-11.815 4.893a10.503 10.503 0 0 1-7.784-10.06m1.406-5.33C5.22 2.731 10.022.6 14.718 1.857a10.503 10.503 0 0 1 7.784 10.06c.01 1.267-1.347 1.987-2.379 1.407l-.113-.07-2.678-1.805c-1.424-.959-.538-3.145 1.099-2.914l.138.025.108.023A7.504 7.504 0 0 0 5.502 8.25a1.5 1.5 0 1 1-2.598-1.498';
 
 // 그림(left 45, top 196, 300×500) 위 빛나는 점의 왼쪽 위 좌표. 앞은 시안 값, 뒤는 예전 화면의 그림 기준 좌표를 옮김
 const SPOTS: Record<Side, { part: Part; label: string; points: [number, number][] }> = {
@@ -108,10 +108,8 @@ export default function BodyMap() {
                 </View>
               </> : <Txt w={600} size={13} color={colors.textSecondary}>이번 운동 {card.countedReps}회</Txt>}
             </View>
-            {/* 시안: justify-content가 없어 글자가 왼쪽에 붙음 */}
-            <Tap label="결과 카드로" onPress={back} style={{ width: 220, height: 48, paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center' }}>
-              <Txt w={700} size={15} color={colors.onAccent}>결과 카드로</Txt>
-            </Tap>
+            {/* 2026-12-07 이시은 요청: 버튼 통일 */}
+            <PrimaryButton label="결과 카드로" onPress={back} />
           </View>
         </View>
       </Screen>

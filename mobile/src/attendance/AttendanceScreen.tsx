@@ -7,7 +7,8 @@ import { View } from 'react-native';
 import { game } from '../auth/session';
 import { useLoad } from '../game/useLoad';
 import { AttendanceBody, CloseX, Sheet, abs, avatarImg } from '../home/design';
-import { Scrim, Screen, Tap, Txt, colors } from '../ui/kit';
+import { Scrim, Tap, Txt, colors } from '../ui/kit';
+import { TabBar } from '../ui/TabBar';
 import { GOAL_ANSWERS } from './rules';
 import { useAttendance } from './useAttendance';
 
@@ -21,8 +22,9 @@ export function AttendanceScreen({ forceNoGuild = false }: { forceNoGuild?: bool
   const { data, setGoal } = useAttendance();
   const { data: character } = useLoad(() => game.myCharacter(), []);
   const [picking, setPicking] = useState(false);
+  // 2026-12-07: Screen(바깥 스크롤) 대신 화면 높이 View → 버튼은 고정, 안쪽 내용만 스크롤
   return (
-    <Screen>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <AttendanceBody
         noGuild={forceNoGuild || (!!data && !data.me.guildId)}
         guildId={data?.me.guildId}
@@ -32,6 +34,7 @@ export function AttendanceScreen({ forceNoGuild = false }: { forceNoGuild?: bool
         onEditGoal={() => setPicking(true)}
         avatar={character ? avatarImg(character.avatarId) : undefined}
       />
+      <TabBar active="attendance" />
 
       {picking && (
         <View style={abs({ left: 0, right: 0, top: 0, bottom: 0 })}>
@@ -55,6 +58,6 @@ export function AttendanceScreen({ forceNoGuild = false }: { forceNoGuild?: bool
           </Sheet>
         </View>
       )}
-    </Screen>
+    </View>
   );
 }

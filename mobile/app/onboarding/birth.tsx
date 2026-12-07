@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
 import { MIN_SIGNUP_AGE, ageOn, daysInMonth, kstToday, toIsoDate } from '../../src/onboarding/rules';
-import { DateWheel, SignupTitle } from '../../src/onboarding/design';
-import { BackButton, PrimaryButton, Screen, colors, useGo } from '../../src/ui/kit';
+import { DateWheel, SignupTitle, SignupTopBar } from '../../src/onboarding/design';
+import { PrimaryButton, Screen, colors, useGo, space } from '../../src/ui/kit';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DEFAULT = { year: 2007, month: 4, day: 15 }; // 시안 예시 값
@@ -39,13 +39,13 @@ export default function Birth() {
 
   return (
     <Screen>
-      <BackButton fallback="Login" />
+      <SignupTopBar step={1} fallback="Login" />
       <SignupTitle title="생년월일을 입력하세요" accent="만 14세" rest="부터 가입할 수 있습니다." />
 
       {/* 선택 줄 배경 */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 54, right: 54, top: 537, height: 40, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
 
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: space.bottomButton }}>
         <PrimaryButton label="계속하기" onPress={next} style={{ alignSelf: 'center' }} />
       </View>
 

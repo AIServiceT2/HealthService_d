@@ -28,14 +28,14 @@ const TIMEOUT_MESSAGE = '응답을 기다리는 시간이 길어졌어요. 잠�
 
 const SIGNED_OUT_MESSAGE = '다시 로그인해 주세요.';
 
-/** JWT의 exp가 지났거나 30초 안에 끝나면 true. JWT가 아니면(테스트 토큰 등) 판단하지 않고 false */
+/** JWT의 exp가 지났거나 60초 안에 끝나면 true (2026-12-07: 30초 → 60초. 만료된 토큰으로 보내 콘솔에 401이 찍히지 않게 미리 재발급한다, 이시은 요청). JWT가 아니면(테스트 토큰 등) 판단하지 않고 false */
 export function accessExpired(token: string, now = Date.now()): boolean {
   const part = token.split('.')[1];
   if (!part) return false;
   try {
     const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
     const exp = (JSON.parse(globalThis.atob(b64)) as { exp?: unknown }).exp;
-    return typeof exp === 'number' && exp * 1000 <= now + 30_000;
+    return typeof exp === 'number' && exp * 1000 <= now + 60_000;
   } catch {
     return false;
   }

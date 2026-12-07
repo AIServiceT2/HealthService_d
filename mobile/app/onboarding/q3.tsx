@@ -7,14 +7,14 @@ const OPTIONS = [
   { title: '1~2회', desc: '가볍게 시작하고 싶습니다' },
   { title: '3~4회', desc: '꾸준히 습관을 만들고 싶습니다' },
   { title: '5회 이상', desc: '매일 가까이 하고 싶습니다' },
-  { title: '아직 정하지 않았습니다', desc: '해 보면서 정하겠습니다' },
+  // '아직 정하지 않았습니다' 선택지는 뺐다 (2026-12-07 이시은 요청)
 ];
 
 export default function OnboardQ3() {
   const { selected, toggle } = useChoices([], false);
   return (
     <OnboardFrame
-      step={3} backTo="OnboardQ2"
+      step={5} backTo="OnboardQ2"
       title={'일주일에 몇 번\n운동하고 싶으십니까?'}
       desc="목표에 맞춰 길드와 주간 보스를 추천해 드립니다."
       next="CharacterCreate"

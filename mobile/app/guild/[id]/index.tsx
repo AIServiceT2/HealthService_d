@@ -22,28 +22,36 @@ import { snack } from '../../../src/ui/snack';
 import { GuildDetailBody } from '../../../src/guild/design';
 import { guildIntro } from '../../../src/guild/intro';
 import { fieldsText, profileApi } from '../../../src/profile/api';
+import { shrinkImage } from '../../../src/media/shrinkImage';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
+
+/** 길드 프로필 + 대표 사진. 사진은 프로필에 '사진 있음'(hasImage)일 때만 받는다
+ *  (전에는 사진이 없어도 매번 불러 콘솔에 404가 찍혔다, 2026-12-07 이시은 요청) */
+async function profileAndImage(id: string) {
+  const profile = await profileApi.guildProfile(id).catch(() => null);
+  const image = profile?.hasImage ? await profileApi.guildImage(id).catch(() => null) : null;
+  return { profile, image };
+}
 
 export default function GuildDetail() {
   const go = useGo();
-  const params = useLocalSearchParams<{ id: string; name?: string; count?: string; tab?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; count?: string }>();
   const id = params.id;
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const me = await api.me();
     const t = partialTracker();
     try {
-      const [guild, members, boss, localIntro, profile, image] = await Promise.all([
-        home.guild(id), t.soft(home.members(id)), t.soft(game.guildBoss(id)), guildIntro(id),
-        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
+      const [guild, members, boss, localIntro, { profile, image }] = await Promise.all([
+        home.guild(id), t.soft(home.members(id)), t.soft(game.guildBoss(id)), guildIntro(id), profileAndImage(id),
       ]);
       const intro = profile?.intro ?? localIntro;
       return { me, member: true as const, guild, members: members?.items ?? null, boss, intro, profile, image, partial: t.partial };
     } catch (e) {
       // 소속원이 아니면 403 (API-010) → 가입 전 화면. 이름·인원은 추천 길드 목록에 있으면 쓴다.
       if (!(e instanceof HttpError && e.status === 403)) throw e;
-      const [rec, profile, image] = await Promise.all([
+      const [rec, { profile, image }] = await Promise.all([
         api.recommendedGuilds().then((list) => list.find((g) => g.guildId === id) ?? null).catch(() => null),
-        profileApi.guildProfile(id).catch(() => null), profileApi.guildImage(id).catch(() => null),
+        profileAndImage(id),
       ]);
       return { me, member: false as const, rec, profile, image };
     }
@@ -59,7 +67,7 @@ export default function GuildDetail() {
       const a = res.canceled ? null : res.assets[0];
       if (!a?.base64) return;
       setImageBusy(true);
-      await profileApi.setGuildImage(id, a.base64);
+      await profileApi.setGuildImage(id, await shrinkImage(a.base64)); // 웹은 원본이 커서 줄여 올림 (2026-12-07)
       setNewImage(await profileApi.guildImage(id));
       snack('대표 사진을 바꿨어요', 'success');
     } catch {
@@ -81,8 +89,6 @@ export default function GuildDetail() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
           {loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
-        {/* 하단 바 '길드' 탭으로 왔으면 불러오는 동안에도 하단 바는 그대로 둔다 (2026-12-07) */}
-        {params.tab === '1' && <TabBar active="guild" />}
       </Screen>
     );
   }
@@ -133,7 +139,7 @@ export default function GuildDetail() {
         <PrimaryButton label="운동 시작" to="WorkoutSelectCard" />
       </BottomArea>
       {/* 내 길드일 때만 아래 내비게이션 바 */}
-      {me.guildId === guild.id && <TabBar active="guild" guildId={me.guildId} />}
+      {me.guildId === guild.id && <TabBar active="guild" />}
     </Screen>
   );
 }

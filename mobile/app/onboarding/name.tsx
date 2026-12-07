@@ -57,15 +57,12 @@ export default function Name() {
     if (result.ok) {
       await api.me().then((me) => commitProfilePhoto(me.id)).catch(() => undefined);
       update({ nickname: name.trim(), password: '' }); // 비밀번호는 더 들고 있지 않는다
-      go('GuildJoin', { welcome: '1' }, { replace: true }); // 처음 가입: 다음 화면에서 컨페티
+      go('GuildJoin', undefined, { replace: true }); // 2026-12-07: 가입 축하 문구는 빼고, 길드 가입 뒤 웰컴 화면에서 환영한다
     } else {
       update({ nickname: name.trim() });
-      // 이미 가입된 이메일이면 그 이메일을 채운 로그인 화면으로 보낸다 (2026-12-06 이시은 요청)
-      if (result.backTo === 'signup') {
-        snack('이미 가입된 이메일이에요. 로그인해 주세요', 'info');
-        go('SignIn', { email: draft.email }, { replace: true });
-        return;
-      }
+      // 이미 가입된 이메일: 스낵바로 경고만 하고 이 화면에 둔다 (2026-12-07 이시은 요청. 전에는 로그인 화면으로 옮겼음).
+      // 아래 '이메일 다시 입력' 버튼으로 회원가입 화면에 돌아갈 수 있다
+      if (result.backTo === 'signup') snack('이미 가입된 이메일이에요', 'error');
       setError(result);
     }
   };
@@ -77,7 +74,7 @@ export default function Name() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
         {/* 온보딩 진행 막대 (4/4단계) */}
-        <SignupTopBar step={4} fallback="CharacterCreate" />
+        <SignupTopBar step={6} fallback="CharacterCreate" />
         {/* 시안 프레임: 세로 flex gap 28. 진행 막대 아래(140)부터 */}
         <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 28 }}>
           <View style={{ gap: 8 }}>

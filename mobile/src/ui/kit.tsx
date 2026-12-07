@@ -152,6 +152,8 @@ export function Tap({ to, params, replace, onPress, style, children, label, disa
 }
 
 // ── 아이콘 (MingCute) ──────────────────────────────────────────────────
+// 2026-12-07 이시은 요청: 선(_line) 아이콘을 안까지 채운(_fill) 아이콘으로 바꿈 (MingCute 2.9.72 공식 경로, Apache-2.0).
+// 상태를 나타내는 곳(하단 탭 안 고름, 길드 저장 안 함, 출석 안 한 날)은 선 아이콘을 그대로 둔다.
 /** 시안 인라인 <svg viewBox="0 0 24 24"><path d=… fill-rule="evenodd"></svg>의 path를 그대로 넣는다. */
 export function Icon({ d, size: s = 22, color = colors.text, viewBox = '0 0 24 24', evenOdd = true }: {
   d: string | string[]; size?: number; color?: string; viewBox?: string; evenOdd?: boolean;
@@ -166,16 +168,16 @@ export function Icon({ d, size: s = 22, color = colors.text, viewBox = '0 0 24 2
 
 /** 자주 쓰는 MingCute 경로 (시안에서 복사). */
 export const ICON = {
-  back: 'M8.293 12.707a1 1 0 0 1 0-1.414l5.657-5.657a1 1 0 1 1 1.414 1.414L10.414 12l4.95 4.95a1 1 0 0 1-1.414 1.414l-5.657-5.657Z',
-  arrowRight: 'm14.707 5.636 5.657 5.657a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 0 1-1.414-1.414l3.95-3.95H4a1 1 0 1 1 0-2h13.243l-3.95-3.95a1 1 0 1 1 1.414-1.414Z',
-  check: 'M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z',
+  back: 'M7.94 13.06a1.5 1.5 0 0 1 0-2.12l5.656-5.658a1.5 1.5 0 1 1 2.121 2.122L11.122 12l4.596 4.596a1.5 1.5 0 1 1-2.12 2.122L7.938 13.06Z',
+  arrowRight: 'm15.06 5.283 5.657 5.657a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 0 1-2.122-2.122l3.096-3.096H4.5a1.5 1.5 0 0 1 0-3h11.535L12.94 7.404a1.5 1.5 0 0 1 2.122-2.121Z',
+  check: 'M21.546 5.111a1.5 1.5 0 0 1 0 2.121L10.303 18.475a1.6 1.6 0 0 1-2.263 0L2.454 12.89a1.5 1.5 0 1 1 2.121-2.121l4.596 4.596L19.424 5.111a1.5 1.5 0 0 1 2.122 0',
   // 2026-12-06: 글자(›·−·+)로 쓰던 아이콘을 MingCute로 바꾸며 추가
-  next: 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z', // right_line
-  minus: 'M15.943 8A1 1 0 0 0 14 8.333V14H8.333A1 1 0 0 0 8 15.943V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM10 16v3h9v-9h-3v4a2 2 0 0 1-2 2zM3 5a2 2 0 0 1 2-2h.75a1 1 0 0 1 0 2H5v.75a1 1 0 0 1-2 0zm4.75-1a1 1 0 0 1 1-1h1.5a1 1 0 1 1 0 2h-1.5a1 1 0 0 1-1-1m4.5 0a1 1 0 0 1 1-1H14a2 2 0 0 1 2 2v.667a1 1 0 1 1-2 0V5h-.75a1 1 0 0 1-1-1M4 7.75a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1m0 4.5a1 1 0 0 1 1 1V14h.667a1 1 0 1 1 0 2H5a2 2 0 0 1-2-2v-.75a1 1 0 0 1 1-1', // subtract_line
-  plus: 'M11 20a1 1 0 1 0 2 0v-7h7a1 1 0 1 0 0-2h-7V4a1 1 0 1 0-2 0v7H4a1 1 0 1 0 0 2h7z', // add_line
-  mail: 'M20 4a2 2 0 0 1 1.995 1.85L22 6v12a2 2 0 0 1-1.85 1.995L20 20H4a2 2 0 0 1-1.995-1.85L2 18V6a2 2 0 0 1 1.85-1.995L4 4zm0 3.414-6.94 6.94a1.5 1.5 0 0 1-2.12 0L4 7.414V18h16zM18.586 6H5.414L12 12.586z', // mail_line
-  lock: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4', // lock_line
-  eyeOff: 'M3.05 9.31a1 1 0 1 1 1.914-.577c2.086 6.986 11.982 6.987 14.07.004a1 1 0 1 1 1.918.57 9.509 9.509 0 0 1-1.813 3.417L20.414 14A1 1 0 0 1 19 15.414l-1.311-1.311a9.116 9.116 0 0 1-2.32 1.269l.357 1.335a1 1 0 1 1-1.931.518l-.364-1.357c-.947.14-1.915.14-2.862 0l-.364 1.357a1 1 0 1 1-1.931-.518l.357-1.335a9.118 9.118 0 0 1-2.32-1.27l-1.31 1.312A1 1 0 0 1 3.585 14l1.275-1.275c-.784-.936-1.41-2.074-1.812-3.414Z',
+  next: 'M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12 8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z', // right_line
+  minus: 'M5 3a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3v3a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-3V5a2 2 0 0 0-2-2zm0 2h9v9H5z', // subtract_line
+  plus: 'M10.5 20a1.5 1.5 0 0 0 3 0v-6.5H20a1.5 1.5 0 0 0 0-3h-6.5V4a1.5 1.5 0 0 0-3 0v6.5H4a1.5 1.5 0 0 0 0 3h6.5z', // add_line
+  mail: 'm2.068 5.482 8.875 8.876a1.5 1.5 0 0 0 2.008.103l.114-.103 8.869-8.87c.029.11.048.222.058.337L22 6v12a2 2 0 0 1-1.85 1.995L20 20H4a2 2 0 0 1-1.995-1.85L2 18V6c0-.12.01-.236.03-.35zM20 4c.121 0 .24.01.355.031l.17.039-8.52 8.52-8.523-8.522c.11-.03.224-.05.34-.06L4 4z', // mail_line
+  lock: 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2', // lock_line
+  eyeOff: 'M2.5 9a1.5 1.5 0 0 1 2.945-.404c1.947 6.502 11.158 6.503 13.109.005a1.5 1.5 0 1 1 2.877.85 10.104 10.104 0 0 1-1.623 3.236l.96.96a1.5 1.5 0 1 1-2.122 2.12l-1.01-1.01a9.616 9.616 0 0 1-1.67.915l.243.906a1.5 1.5 0 0 1-2.897.776l-.251-.935c-.705.073-1.417.073-2.122 0l-.25.935a1.5 1.5 0 0 1-2.898-.776l.242-.907a9.61 9.61 0 0 1-1.669-.914l-1.01 1.01a1.5 1.5 0 1 1-2.122-2.12l.96-.96a10.102 10.102 0 0 1-1.62-3.23A1.5 1.5 0 0 1 2.5 9',
 } as const;
 
 // ── 그라데이션 ─────────────────────────────────────────────────────────
@@ -256,11 +258,11 @@ export function Spinner({ size: s = 22, color = colors.accent, track = 'rgba(255
 
 // ── 버튼 ──────────────────────────────────────────────────────────────
 const btnBase: ViewStyle = {
-  width: size.button.width, height: size.button.height, borderRadius: radius.pill,
+  width: size.button.width, height: size.button.height, borderRadius: radius.button,
   flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
 };
 
-/** 주요 버튼: 220×48 라임 pill, 글자 15 Bold 검정. arrow면 시작 화면처럼 오른쪽에 검은 원 + 화살표. */
+/** 주요 버튼: 폭을 꽉 채운 56 라임 알약, 글자 17 Bold 검정 (2026-12-07 통일, 옛 220×48·15). arrow면 시작 화면처럼 오른쪽에 검은 원 + 화살표. */
 export function PrimaryButton({ label, to, params, replace, onPress, arrow, style, disabled, loading }: {
   label: string; to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void; arrow?: boolean;
   style?: StyleProp<ViewStyle>; disabled?: boolean; loading?: boolean;
@@ -269,14 +271,14 @@ export function PrimaryButton({ label, to, params, replace, onPress, arrow, styl
     <Tap
       to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading} pressScale={0.96}
       // 비활성은 흐린 라임(올리브색)이 아니라 회색으로 보여 라임을 '누를 수 있음'에만 쓴다 (2026-12-02)
-      style={[btnBase, { backgroundColor: disabled && !loading ? colors.surface2 : colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 }, style]}
+      style={[btnBase, { backgroundColor: disabled && !loading ? colors.surface2 : colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 24, paddingRight: 8 }, style]}
     >
       {/* 버튼 로딩: 글자 대신 스피너 + '처리 중' (버튼 크기는 그대로) */}
       {loading
-        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /><Txt w={700} size={15} color={colors.onAccent}>처리 중</Txt></View>
-        : <Txt w={700} size={15} color={disabled ? colors.textDisabled : colors.onAccent}>{label}</Txt>}
+        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /><Txt w={700} size={17} color={colors.onAccent}>처리 중</Txt></View>
+        : <Txt w={700} size={17} color={disabled ? colors.textDisabled : colors.onAccent}>{label}</Txt>}
       {arrow && (
-        <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={ICON.arrowRight} size={18} color={colors.accent} />
         </View>
       )}
@@ -284,7 +286,7 @@ export function PrimaryButton({ label, to, params, replace, onPress, arrow, styl
   );
 }
 
-/** 보조 버튼: 220×48 pill, surface2 배경, 흰 글자. */
+/** 보조 버튼: 주요 버튼과 같은 크기, surface2 배경, 흰 글자. */
 export function SecondaryButton({ label, to, params, replace, onPress, style, color = colors.text, bg = colors.surface2, disabled, loading }: {
   label: string; to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void; style?: StyleProp<ViewStyle>;
   color?: string; bg?: string; disabled?: boolean; loading?: boolean;
@@ -292,7 +294,21 @@ export function SecondaryButton({ label, to, params, replace, onPress, style, co
   return (
     <Tap to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading} pressScale={0.96}
       style={[btnBase, { backgroundColor: bg }, (disabled || loading) && { opacity: 0.5 }, style]}>
-      {loading ? <Spinner size={18} color={color} /> : <Txt w={700} size={15} color={color}>{label}</Txt>}
+      {loading ? <Spinner size={18} color={color} /> : <Txt w={700} size={17} color={color}>{label}</Txt>}
+    </Tap>
+  );
+}
+
+/** 카드 안 작은 알약 버튼 (참고: 출석체크 앱의 '지금 받기'). tone: 'accent'(라임 채움) | 'soft'(연한 라임 바탕 + 라임 글자) */
+export function PillButton({ label, to, params, onPress, tone = 'accent', disabled, style }: {
+  label: string; to?: ScreenName; params?: Params; onPress?: () => void; tone?: 'accent' | 'soft'; disabled?: boolean; style?: StyleProp<ViewStyle>;
+}) {
+  const on = tone === 'accent';
+  return (
+    <Tap to={to} params={params} onPress={onPress} label={label} disabled={disabled} pressScale={0.94}
+      style={[{ minWidth: 88, height: size.pillButton.height, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: disabled ? colors.surface2 : on ? colors.accent : colors.accentSoft }, style]}>
+      <Txt w={700} size={15} color={disabled ? colors.textDisabled : on ? colors.onAccent : colors.accent}>{label}</Txt>
     </Tap>
   );
 }
@@ -347,10 +363,10 @@ export function Loading({ label = '불러오는 중' }: { label?: string }) {
 
 // 실패 종류별 그림·제목·안내 (src/ui/status.ts). 'error'는 화면이 넘긴 message를 그대로 제목으로 쓴다.
 const STATE_ICON = {
-  offline: 'M4.222 3.222a1 1 0 0 1 1.32-.083l.094.083 2.395 2.395A12.99 12.99 0 0 1 12 5c3.59 0 6.84 1.456 9.192 3.808a1 1 0 0 1-1.414 1.414A10.962 10.962 0 0 0 12 7c-.642 0-1.27.055-1.882.16l-.455.089 1.769 1.769a8.975 8.975 0 0 1 6.932 2.618 1 1 0 0 1-1.414 1.414 6.991 6.991 0 0 0-3.057-1.791l-.296-.076 6.181 6.181a1 1 0 0 1-1.32 1.497l-.094-.083L4.222 4.636a1 1 0 0 1 0-1.414M12 17l.117.007a1 1 0 1 1-.234 0zm-1.247-3.843 1.918 1.918a2.987 2.987 0 0 0-2.792.803 1 1 0 0 1-1.415-1.414 5.002 5.002 0 0 1 2.028-1.232l.26-.075Zm-3.06-3.06 1.492 1.492A7.01 7.01 0 0 0 7.05 13.05a1 1 0 0 1-1.414-1.414 9.028 9.028 0 0 1 2.056-1.54Zm-2.91-2.91 1.446 1.446a11.06 11.06 0 0 0-2.007 1.589 1 1 0 0 1-1.414-1.414 13.059 13.059 0 0 1 1.974-1.622Z', // wifi_off_line
-  update: 'M20 15a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a1 1 0 1 1 2 0v4h14v-4a1 1 0 0 1 1-1M12 2a1 1 0 0 1 1 1v10.243l2.536-2.536a1 1 0 1 1 1.414 1.414l-4.066 4.066a1.25 1.25 0 0 1-1.768 0L7.05 12.121a1 1 0 1 1 1.414-1.414L11 13.243V3a1 1 0 0 1 1-1', // download_2_line
-  forbidden: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4', // lock_line
-  error: 'm13.299 3.148 8.634 14.954a1.5 1.5 0 0 1-1.299 2.25H3.366a1.5 1.5 0 0 1-1.299-2.25l8.634-14.954c.577-1 2.02-1 2.598 0M12 4.898 4.232 18.352h15.536zM12 15a1 1 0 1 1 0 2 1 1 0 0 1 0-2m0-7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1', // alert_line
+  offline: 'M3.868 2.868a1.5 1.5 0 0 1 2.008-.103l.114.103 2.182 2.183A13.5 13.5 0 0 1 12 4.5c3.727 0 7.105 1.513 9.546 3.954a1.5 1.5 0 1 1-2.122 2.121 10.462 10.462 0 0 0-8.295-3.04l-.428.044.928.928a9.475 9.475 0 0 1 7.089 2.775 1.5 1.5 0 1 1-2.122 2.122 6.553 6.553 0 0 0-.398-.367l-.21-.17 4.144 4.143a1.5 1.5 0 0 1-2.008 2.225l-.114-.103L3.868 4.99a1.5 1.5 0 0 1 0-2.122M12 16.5l.144.007a1.5 1.5 0 1 1-.288 0zm-1.966-3.638 2.769 2.77A2.499 2.499 0 0 0 12 15.5c-.622 0-1.189.225-1.627.601l-.14.131a1.5 1.5 0 0 1-2.122-2.121 5.512 5.512 0 0 1 1.653-1.137zM7.057 9.886l2.213 2.213a6.514 6.514 0 0 0-1.866 1.305 1.5 1.5 0 1 1-2.122-2.121 9.533 9.533 0 0 1 1.775-1.397M4.172 7l2.16 2.16c-.636.408-1.225.883-1.757 1.415a1.5 1.5 0 1 1-2.121-2.12A13.338 13.338 0 0 1 4.172 7', // wifi_off_line
+  update: 'M20 14.5a1.5 1.5 0 0 1 1.5 1.5v4a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 20v-4a1.5 1.5 0 0 1 3 0v3.5h13V16a1.5 1.5 0 0 1 1.5-1.5m-8-13A1.5 1.5 0 0 1 13.5 3v9.036l1.682-1.682a1.5 1.5 0 0 1 2.121 2.12l-4.066 4.067a1.75 1.75 0 0 1-2.474 0l-4.066-4.066a1.5 1.5 0 0 1 2.121-2.121l1.682 1.682V3A1.5 1.5 0 0 1 12 1.5', // download_2_line
+  forbidden: 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2', // lock_line
+  error: 'm13.299 3.148 8.634 14.954a1.5 1.5 0 0 1-1.299 2.25H3.366a1.5 1.5 0 0 1-1.299-2.25l8.634-14.954c.577-1 2.02-1 2.598 0M12 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-7a1 1 0 0 0-.993.883L11 9v4a1 1 0 0 0 1.993.117L13 13V9a1 1 0 0 0-1-1', // alert_line
   success: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m3.535 6.381-4.95 4.95-2.12-2.121a1 1 0 0 0-1.415 1.414l2.758 2.758a1.1 1.1 0 0 0 1.556 0l5.586-5.586a1 1 0 0 0-1.415-1.415', // check_circle_fill
 } as const;
 const STATE_COPY = {
@@ -424,34 +440,87 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
   );
 }
 
-// ── 확인 팝업 (CONVERT.md 'Dialog': 가운데 카드 radius 24, 뒤 colors.scrim) ─────────
+// ── 팝업 (2026-12-07 이시은 요청으로 통일, 참고: 게임 라운지 '티켓 획득' 팝업) ─────────────
+// 위에 그림(있으면 카드 위로 반쯤 걸침) → 작은 설명 → 라임 큰 제목 → 정보 알약 → 아래 버튼 2개(연한 라임 '닫기' + 라임 확인).
+// 판은 불투명(colors.popup), 모서리 28. 모든 가운데 팝업은 PopupCard를 쓴다.
+
+/** 팝업 카드 본문 (Modal 없이). 화면에서 직접 띄우는 팝업(출석 팝업 등)도 이걸 쓴다 */
+/** 웹에서 낱말 단위로만 줄바꿈 (네이티브는 무시됨) */
+const KEEP_WORDS = { wordBreak: 'keep-all' } as never;
+
+export function PopupCard({ art, eyebrow, title, message, info, error, children, cancelLabel, onCancel, confirmLabel, onConfirm, busy, confirmDisabled, style }: {
+  /** 카드 위쪽 그림. 카드 위로 반쯤 걸친다 */
+  art?: ReactNode;
+  /** 제목 위 작은 글 (예: '웰컴 티켓 받기') */
+  eyebrow?: string;
+  title: string; message?: string;
+  /** 정보 알약 (예: '내 라운지 티켓 1') */
+  info?: ReactNode;
+  error?: string | null;
+  children?: ReactNode;
+  cancelLabel?: string; onCancel?: () => void;
+  confirmLabel?: string; onConfirm?: () => void;
+  busy?: boolean; confirmDisabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const btn: ViewStyle = { flex: 1, height: size.button.height, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center' };
+  return (
+    <PopIn accessibilityViewIsModal style={[{ width: '100%', maxWidth: 340, marginTop: art ? 70 : 0, borderRadius: radius.dialog, backgroundColor: colors.popup, borderWidth: 1, borderColor: colors.border, paddingHorizontal: 22, paddingBottom: 22, paddingTop: art ? 0 : 28, alignItems: 'center' }, style]}>
+      {art ? <View style={{ marginTop: -70, height: 150, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' }}>{art}</View> : null}
+      {eyebrow ? <Txt w={600} size={15} align="center" style={{ marginTop: art ? 10 : 0 }}>{eyebrow}</Txt> : null}
+      <Txt accessibilityRole="header" face="display" size={24} lh={1.3} color={eyebrow ? colors.accent : colors.text} align="center" style={{ marginTop: eyebrow ? 4 : art ? 12 : 0 }}>{title}</Txt>
+      {/* 웹에서 한국어가 낱말 중간에서 끊기지 않게 keep-all (2026-12-07 이시은 요청) */}
+      {message ? <Txt size={14} color={colors.textSecondary} align="center" lh={1.5} style={[{ marginTop: 8 }, KEEP_WORDS]}>{message}</Txt> : null}
+      {info ? (
+        <View style={{ marginTop: 16, minHeight: 48, paddingHorizontal: 22, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+          {typeof info === 'string' ? <Txt w={700} size={16}>{info}</Txt> : info}
+        </View>
+      ) : null}
+      {children}
+      {error ? <Txt size={13} color={colors.danger} align="center" accessibilityLiveRegion="polite" style={[{ marginTop: 12 }, KEEP_WORDS]}>{error}</Txt> : null}
+      {(onCancel || onConfirm) && (
+        <View style={{ alignSelf: 'stretch', flexDirection: 'row', gap: 10, marginTop: 24 }}>
+          {onCancel && cancelLabel ? (
+            <Tap label={cancelLabel} onPress={onCancel} disabled={busy} pressScale={0.96} style={[btn, { backgroundColor: colors.accentSoft }]}>
+              <Txt w={700} size={16} color={colors.accent}>{cancelLabel}</Txt>
+            </Tap>
+          ) : null}
+          {onConfirm && confirmLabel ? (
+            <Tap label={confirmLabel} onPress={onConfirm} disabled={busy || confirmDisabled} pressScale={0.96} style={[btn, { backgroundColor: confirmDisabled ? colors.surface2 : colors.accent }]}>
+              {busy ? <Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /> : <Txt w={700} size={16} color={confirmDisabled ? colors.textDisabled : colors.onAccent}>{confirmLabel}</Txt>}
+            </Tap>
+          ) : null}
+        </View>
+      )}
+    </PopIn>
+  );
+}
+
+/** 화면 위에 띄우는 팝업 자리 (어둡게 + 가운데). Modal을 쓰지 않는 화면용 */
+export function PopupLayer({ children, onDismiss }: { children: ReactNode; onDismiss?: () => void }) {
+  return (
+    <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+      <Pressable accessibilityLabel="닫기" onPress={onDismiss} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
+      {children}
+    </View>
+  );
+}
+
 /**
- * 되돌리기 어려운 동작(로그아웃·길드 탈퇴 등) 전에 한 번 더 묻는다.
- * 버튼: 왼쪽 취소(surface2), 오른쪽 확인(라임). 확인 중이면 두 버튼 모두 잠근다.
+ * 되돌리기 어려운 동작(로그아웃·길드 탈퇴 등) 전에 한 번 더 묻는다. 모양은 PopupCard.
+ * 확인 중이면 두 버튼 모두 잠근다.
  */
-export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel = '취소', onConfirm, onCancel, busy, error }: {
+export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLabel = '취소', onConfirm, onCancel, busy, error, art, eyebrow, info }: {
   visible: boolean; title: string; message?: string; confirmLabel: string; cancelLabel?: string;
   onConfirm: () => void; onCancel: () => void; busy?: boolean; error?: string | null;
+  art?: ReactNode; eyebrow?: string; info?: ReactNode;
 }) {
-  const btn: ViewStyle = { flex: 1, height: size.button.height, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' };
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={busy ? undefined : onCancel} statusBarTranslucent>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-        <Pressable accessibilityLabel="닫기" onPress={busy ? undefined : onCancel} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
-        <PopIn accessibilityViewIsModal style={{ width: '100%', maxWidth: 326, borderRadius: radius.dialog, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, padding: 24, gap: 8 }}>
-          <Txt accessibilityRole="header" w={700} size={20} align="center">{title}</Txt>
-          {message ? <Txt size={14} color={colors.textSecondary} align="center" lh={1.5}>{message}</Txt> : null}
-          {error ? <Txt size={13} color={colors.danger} align="center" accessibilityLiveRegion="polite">{error}</Txt> : null}
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-            <Tap label={cancelLabel} onPress={onCancel} disabled={busy} style={[btn, { backgroundColor: colors.surface2 }]}>
-              <Txt w={700} size={15}>{cancelLabel}</Txt>
-            </Tap>
-            <Tap label={confirmLabel} onPress={onConfirm} disabled={busy} style={[btn, { backgroundColor: colors.accent }]}>
-              {busy ? <Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /> : <Txt w={700} size={15} color={colors.onAccent}>{confirmLabel}</Txt>}
-            </Tap>
-          </View>
-        </PopIn>
-      </View>
+      <PopupLayer onDismiss={busy ? undefined : onCancel}>
+        <PopupCard art={art} eyebrow={eyebrow} title={title} message={message} info={info} error={error}
+          cancelLabel={cancelLabel} onCancel={onCancel} confirmLabel={confirmLabel} onConfirm={onConfirm} busy={busy} />
+      </PopupLayer>
     </Modal>
   );
 }

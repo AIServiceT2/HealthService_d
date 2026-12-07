@@ -55,7 +55,7 @@ export default function Layout() {
         ))}
         {/* 아래 내비게이션 바가 있는 화면(홈·운동·길드·내 정보): 탭을 바꿀 때 화면 전환 효과 없이 바로 바꾼다.
             전에는 겹쳐 바꾸기(fade)라 하단 바까지 깜박였다 → 하단 바는 그대로, 내용만 바뀐다 (2026-12-07) */}
-        {['home/index', 'home/character', 'home/mypage', 'workout/setup', 'guild/home', 'guild/[id]/index'].map((name) => (
+        {['home/index', 'home/character', 'home/mypage', 'home/records', 'workout/setup', 'guild/home', 'guild/[id]/index', 'home/attendance', 'home/attendance-no-guild'].map((name) => (
           <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
         ))}
         <Stack.Screen name="workout/camera" options={{ gestureEnabled: false }} />

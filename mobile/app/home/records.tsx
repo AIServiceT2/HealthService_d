@@ -2,6 +2,7 @@
 // 주 단위로 스쿼트 기록을 모아 요일별 막대·하루 평균·오늘 기록을 보여 준다. 달 이동은 4주씩 옮긴다.
 // 막대: 확정 = 지급 완료(REWARDED), 확정 대기 = 승인·지급 전 처리 중(SUBMITTED·PREPARED·PENDING_REVIEW·APPROVED) [제안]
 // 취소·반려·종료 건은 막대와 평균에서 뺀다.
+// 2026-12-07 이시은 요청: 하단 바 '길드' 탭 자리를 '운동 기록'으로 → 이 화면은 탭 화면(뒤로 버튼 없음, 아래 하단 바).
 import { useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
@@ -9,8 +10,9 @@ import type { Submission } from '../../src/api/game';
 import { exerciseName, skillName, statusCopy } from '../../src/game/rules';
 import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
+import { TAB_SPACE, TabBar } from '../../src/ui/TabBar';
 import { NEXT, RecordRow, TONE_COLOR, abs, kstDateKey, kstTime, kstWeek, weekOfMonth, ymd } from '../../src/home/design';
-import { BackButton, ErrorState, FRAME, ICON, Icon, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ErrorState, FRAME, ICON, Icon, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 
 const TABS = ['전체', '하체', '상체', '코어'];
 const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
@@ -74,15 +76,15 @@ export default function WorkoutRecord() {
 
   const listTop = 610;
   const rows = Math.max(todays.length, 1);
-  const contentH = Math.max(height, FRAME.height, listTop + rows * 64 + 52 + 48);
+  const contentH = Math.max(height, FRAME.height, listTop + rows * 64 + 52 + 48 + TAB_SPACE);
 
   return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={{ height: contentH }} bounces={false}
       refreshControl={<RefreshControl refreshing={!!data && loading} onRefresh={reload} tintColor={colors.accent} />}>
-      <BackButton style={{ top: 50 }} />
 
       {/* 운동 분야 — MVP 운동은 스쿼트(하체) 하나라 하체만 선택된 상태로 둔다. TODO: 분야별 기록 API 없음 */}
-      <View style={abs({ left: 72, right: 16, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
+      <View style={abs({ left: 16, right: 16, top: 50, flexDirection: 'row', justifyContent: 'space-around' })}>
         {TABS.map((t, i) => (
           <View key={t} accessibilityState={{ selected: i === 1 }} style={{ height: 44, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
             <Txt w={i === 1 ? 700 : 500} size={14} color={i === 1 ? colors.text : colors.textTertiary}>{t}</Txt>
@@ -213,5 +215,7 @@ export default function WorkoutRecord() {
         </>
       )}
     </ScrollView>
+    <TabBar active="records" />
+    </View>
   );
 }

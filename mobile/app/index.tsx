@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 import { api, tokenStore } from '../src/auth/session';
 import { HttpError } from '../src/api/http';
-import { Gradient, ICON, Icon, Img, Screen, Tap, Txt, colors, useGo, Spinner } from '../src/ui/kit';
+import { Gradient, ICON, Icon, Img, Screen, Tap, Txt, colors, useGo, Spinner, space } from '../src/ui/kit';
 
 // 관절선 (시안 svg, viewBox 30 110 540 865)
 const BONES: [number, number, number, number][] = [
@@ -105,7 +105,7 @@ export default function Start() {
       </View>
 
       {/* 버튼 (로그인 상태를 확인하는 동안은 돌림표) */}
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 48, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: space.bottomButton, height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
         {checking ? (
           <Spinner size={28} />
         ) : (

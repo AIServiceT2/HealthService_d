@@ -14,7 +14,7 @@ import { useLoad } from '../../src/game/useLoad';
 import { home, type InventoryItem } from '../../src/home/api';
 import { ProfileAvatar } from '../../src/home/ProfileAvatar';
 import { BOX, LOCK, TONE_COLOR, abs, heroImg, kstShort } from '../../src/home/design';
-import { ErrorState, ICON, Icon, Img, Loading, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ErrorState, ICON, Icon, Img, Loading, PillButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
 import { TAB_SPACE, TabBar } from '../../src/ui/TabBar';
 
 const SUMMARY_LIMIT = 50; // API-029 한 번에 받을 수 있는 최대 개수 (API.md 공통 규칙)
@@ -193,9 +193,7 @@ export default function CharacterStats() {
                       </View>
                       <Txt w={700} size={15} align="center">아직 얻은 아이템이 없어요</Txt>
                       <Txt size={13} color={colors.textSecondary} align="center" lh={1.5}>운동을 끝내고 보상이 지급되면 여기에 모여요.{'\n'}얻은 아이템은 24시간 뒤부터 쓸 수 있어요.</Txt>
-                      <Tap to="WorkoutSelectCard" label="운동 시작하기" style={{ marginTop: 8, height: 44, paddingHorizontal: 22, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center' }}>
-                        <Txt w={700} size={14} color={colors.onAccent}>운동 시작하기</Txt>
-                      </Tap>
+                      <PillButton to="WorkoutSelectCard" label="운동 시작하기" style={{ marginTop: 8 }} />
                     </View>
                   ) : (
                     <>
@@ -232,7 +230,7 @@ export default function CharacterStats() {
           );
         })()}
       </ScrollView>
-      <TabBar active="me" guildId={data ? data.me.guildId : undefined} />
+      <TabBar active="character" guildId={data ? data.me.guildId : undefined} />
     </View>
   );
 }

@@ -3,9 +3,11 @@
 
 export const colors = {
   bg: '#000000',            // 화면 배경
-  surface: '#000000',       // 카드·입력칸 (2026-12-02 이시은: 검정 + 1px border 테두리로 구분. 옛 #1C1C1E)
+  // 2026-12-07 이시은 요청: 카드는 애플처럼 반투명 유리 느낌 (흰색 6% + 밝은 테두리). 흐림(blur)은 패키지가 없어 쓰지 않는다.
+  surface: 'rgba(255, 255, 255, 0.06)', // 카드·입력칸 (옛: 검정 + 테두리)
+  popup: '#1C1C1E',         // 팝업·바텀시트·메뉴처럼 뒤가 비치면 안 되는 판 (불투명)
   surface2: '#2C2C2E',      // 보조 버튼·칩·안쪽 상자
-  border: '#38383A',        // 테두리·구분선
+  border: 'rgba(255, 255, 255, 0.12)', // 테두리·구분선 (유리 카드 테두리, 2026-12-07. 옛 #38383A)
   borderStrong: '#48484A',
   text: '#FFFFFF',
   textSecondary: '#98989F', // 설명 글
@@ -18,6 +20,7 @@ export const colors = {
   accentDark: '#B9FD50',    // (옛 #7FAF2E) → 라임과 같게
   accentTint: '#000000',    // (옛 #26301A) → 검정. 강조 카드는 검정 바탕 + 라임 테두리
   onAccent: '#000000',      // 라임 위 글자
+  accentSoft: 'rgba(185, 253, 80, 0.14)', // 연한 라임 바탕 (팝업 '닫기' 버튼·배지, 2026-12-07)
   track: '#B5523B',         // 출석 레이스 트랙
   warning: '#FF9F43',       // 임시값 (확정 전)
   danger: '#FF8080',        // 오류·미인정 (DESIGN.md 2절, 시안 theme.ts에 없어 추가)
@@ -50,7 +53,7 @@ export const fontSize = {
 export const space = {
   screenX: 20,      // 화면 좌우 여백
   xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 24,
-  bottomButton: 48, // 주요 버튼은 화면 아래에서 48
+  bottomButton: 64, // 주요 버튼은 화면 아래에서 64 (2026-12-07 이시은 요청: 아래와 너무 붙어 있어 띄움. 전에는 48)
   titleToDesc: 8,   // 제목과 설명 사이
 } as const;
 
@@ -59,14 +62,17 @@ export const radius = {
   card: 16,
   cardLarge: 22,
   sheet: 28,        // 바텀시트 위쪽 모서리
-  dialog: 24,
+  dialog: 28,
   input: 12,
   backButton: 14,
   chip: 999,
+  button: 14,       // 큰 버튼: 둥근 네모 (2026-12-07 이시은 요청, 참고 이미지 'Pause · Skip'. 전에는 알약 999 → 18 → 14)
 } as const;
 
 export const size = {
-  button: { width: 220, height: 48 },  // 모든 주요·보조 버튼
+  // 2026-12-07 이시은 요청(참고: 출석체크 앱): 아래 큰 버튼은 화면 폭을 꽉 채우는 높은 알약, 작은 버튼은 pill 40
+  button: { width: '100%', height: 60 },  // 모든 주요·보조 버튼. 2026-12-07 참고 이미지('Pause · Skip')처럼 60 높이 둥근 네모
+  pillButton: { height: 40 },             // 카드 안 작은 버튼 ('지금 받기' 자리)
   backButton: 44,                       // 44px 둥근 네모 + 1.5px 테두리
   touchMin: 44,
   input: 46,

@@ -2,29 +2,30 @@
 // (src/publish/parts/c.tsx에서 복사). 화면 로직은 각 화면 파일에 있다.
 import { goalPercent, type AttendanceSummary, type DayState } from '../attendance/rules';
 import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { BackButton, BottomArea, Icon, IMG, Img, PrimaryButton, Tap, Txt, colors, PopIn } from '../ui/kit';
+import { BottomArea, Icon, IMG, Img, PillButton, PrimaryButton, Tap, Txt, colors, PopIn } from '../ui/kit';
 import type { Params } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
+import { TAB_SPACE } from '../ui/TabBar';
 
 export const abs = (s: object) => ({ position: 'absolute' as const, ...s });
 const KST_MS = 9 * 60 * 60 * 1000;
 
 // ── 아이콘 (MingCute, 시안에서 복사) ───────────────────────────────────
-export const MENU = 'M20 18a1 1 0 0 1 .117 1.993L20 20H4a1 1 0 0 1-.117-1.993L4 18zm0-7a1 1 0 1 1 0 2H4a1 1 0 1 1 0-2zm0-7a1 1 0 1 1 0 2H4a1 1 0 0 1 0-2z';
+export const MENU = 'M20 17.5a1.5 1.5 0 0 1 .144 2.993L20 20.5H4a1.5 1.5 0 0 1-.144-2.993L4 17.5zm0-7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 0 1 0-3zm0-7a1.5 1.5 0 0 1 0 3H4a1.5 1.5 0 1 1 0-3z';
 export const SEARCH = 'M10.5 2a8.5 8.5 0 1 0 5.262 15.176l3.652 3.652a1 1 0 0 0 1.414-1.414l-3.652-3.652A8.5 8.5 0 0 0 10.5 2M4 10.5a6.5 6.5 0 1 1 13 0 6.5 6.5 0 0 1-13 0';
-export const PLUS = 'M11 20a1 1 0 1 0 2 0v-7h7a1 1 0 1 0 0-2h-7V4a1 1 0 1 0-2 0v7H4a1 1 0 1 0 0 2h7z';
-export const ARROW_UR = 'M18 5a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0V8.414l-9.95 9.95a1 1 0 0 1-1.414-1.414L15.586 7H10a1 1 0 1 1 0-2h8Z';
-export const NEXT = 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z';
-export const CLOSE = 'm12 13.414 5.657 5.657a1 1 0 0 0 1.414-1.414L13.414 12l5.657-5.657a1 1 0 0 0-1.414-1.414L12 10.586 6.343 4.929A1 1 0 0 0 4.93 6.343L10.586 12l-5.657 5.657a1 1 0 1 0 1.414 1.414z';
-export const BOX = 'M20 3a2 2 0 0 1 1.995 1.85L22 5v4h-1v10a2 2 0 0 1-1.85 1.995L19 21H5a2 2 0 0 1-1.995-1.85L3 19V9H2V5a2 2 0 0 1 1.85-1.995L4 3zm-1 6H5v10h14zm-5 4a1 1 0 1 1 0 2h-4a1 1 0 1 1 0-2zm6-8H4v2h16z';
-export const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
+export const PLUS = 'M10.5 20a1.5 1.5 0 0 0 3 0v-6.5H20a1.5 1.5 0 0 0 0-3h-6.5V4a1.5 1.5 0 0 0-3 0v6.5H4a1.5 1.5 0 0 0 0 3h6.5z';
+export const ARROW_UR = 'M18 4.5A1.5 1.5 0 0 1 19.5 6v8a1.5 1.5 0 0 1-3 0V9.621l-9.097 9.097a1.5 1.5 0 0 1-2.12-2.122L14.377 7.5H10a1.5 1.5 0 1 1 0-3h8Z';
+export const NEXT = 'M16.06 10.94a1.5 1.5 0 0 1 0 2.12l-5.656 5.658a1.5 1.5 0 1 1-2.121-2.122L12.879 12 8.283 7.404a1.5 1.5 0 0 1 2.12-2.122l5.658 5.657Z';
+export const CLOSE = 'm12 14.122 5.303 5.303a1.5 1.5 0 0 0 2.122-2.122L14.12 12l5.304-5.303a1.5 1.5 0 1 0-2.122-2.121L12 9.879 6.697 4.576a1.5 1.5 0 1 0-2.122 2.12L9.88 12l-5.304 5.304a1.5 1.5 0 1 0 2.122 2.12z';
+export const BOX = 'M21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9zm-7 3h-4a1 1 0 1 0 0 2h4a1 1 0 1 0 0-2m6-10a2 2 0 0 1 2 2v3H2V5a2 2 0 0 1 2-2z';
+export const LOCK = 'M6 8a6 6 0 1 1 12 0h1a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zm6-4a4 4 0 0 1 4 4H8a4 4 0 0 1 4-4m2 10a2 2 0 0 1-1 1.732V17a1 1 0 1 1-2 0v-1.268A2 2 0 0 1 12 12a2 2 0 0 1 2 2';
 /** 불꽃 (출석한 날) */
 export const FLAME = 'm11.514 2.142-1.26-.755-.24 1.449C9.632 5.124 8.069 7.25 6.345 8.744 2.97 11.67 2.231 14.85 3.276 17.475c1 2.512 3.538 4.232 6.114 4.519l.596.066c-1.474-.901-2.42-3.006-2.09-4.579.326-1.546 1.438-2.994 3.574-4.33l1.077-.672.402 1.205c.237.712.647 1.284 1.064 1.865.2.28.403.563.589.864.643 1.045.813 2.207.398 3.36-.378 1.048-1.001 1.872-1.86 2.329l.97-.108c2.418-.269 4.193-1.096 5.346-2.479C20.599 18.144 21 16.379 21 14.5c0-1.75-.719-3.554-1.567-5.055-.994-1.758-2.291-3.218-3.707-4.633-.245.49-.226.688-.73 1.475a8.146 8.146 0 0 0-3.482-4.145';
 /** 불꽃 테두리 (출석 안 한 날·오늘) */
-const FLAME_LINE = 'm10.255 1.387 1.26.756a8.146 8.146 0 0 1 3.48 4.144c.222-.5.486-.985.731-1.475l.981.981C18.909 7.995 21 11.295 21 14.5c0 4.298-2.65 7.023-6.89 7.494l-1.39.154.304-1.365c.237-1.068.28-1.766.23-2.255-.06-.615-.352-1.098-.716-1.578-.348-.46-.693-.921-.969-1.43-1.135.897-1.575 1.707-1.716 2.374-.18.854.075 1.727.541 2.659l.822 1.644-1.826-.203c-2.576-.286-5.114-2.007-6.114-4.518-1.045-2.627-.306-5.806 3.07-8.732 2.24-1.941 3.426-4.458 3.909-7.357m1.332 3.3c-.762 2.14-2.225 4.09-3.932 5.569-2.911 2.523-3.172 4.844-2.52 6.48.485 1.22 1.532 2.223 2.773 2.792a4.97 4.97 0 0 1-.012-2.046c.326-1.546 1.438-2.995 3.574-4.33l1.077-.673.402 1.205c.352 1.056 1.082 1.803 1.653 2.73.628 1.02.748 2.19.62 3.358C17.842 19.117 19 17.13 19 14.5c0-2.222-1.34-4.402-2.67-6.106-.548 1.228-1.703 1.66-2.83 2.224V9c0-1.369-.557-3.038-1.913-4.312Z';
-export const USERS = 'M13 13a4 4 0 0 1 4 4v2a1 1 0 1 1-2 0v-2a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2a1 1 0 1 1-2 0v-2a4 4 0 0 1 4-4zm6 0a3 3 0 0 1 3 3v2a1 1 0 1 1-2 0v-2a1 1 0 0 0-1-1h-1.416a5.02 5.02 0 0 0-1.583-2zM9.5 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9M18 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6M9.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M18 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2';
+export const FLAME_LINE = 'm10.255 1.387 1.26.756a8.146 8.146 0 0 1 3.48 4.144c.222-.5.486-.985.731-1.475l.981.981C18.909 7.995 21 11.295 21 14.5c0 4.298-2.65 7.023-6.89 7.494l-1.39.154.304-1.365c.237-1.068.28-1.766.23-2.255-.06-.615-.352-1.098-.716-1.578-.348-.46-.693-.921-.969-1.43-1.135.897-1.575 1.707-1.716 2.374-.18.854.075 1.727.541 2.659l.822 1.644-1.826-.203c-2.576-.286-5.114-2.007-6.114-4.518-1.045-2.627-.306-5.806 3.07-8.732 2.24-1.941 3.426-4.458 3.909-7.357m1.332 3.3c-.762 2.14-2.225 4.09-3.932 5.569-2.911 2.523-3.172 4.844-2.52 6.48.485 1.22 1.532 2.223 2.773 2.792a4.97 4.97 0 0 1-.012-2.046c.326-1.546 1.438-2.995 3.574-4.33l1.077-.673.402 1.205c.352 1.056 1.082 1.803 1.653 2.73.628 1.02.748 2.19.62 3.358C17.842 19.117 19 17.13 19 14.5c0-2.222-1.34-4.402-2.67-6.106-.548 1.228-1.703 1.66-2.83 2.224V9c0-1.369-.557-3.038-1.913-4.312Z';
+export const USERS = 'M13 13a4 4 0 0 1 4 4v1.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 2 18.5V17a4 4 0 0 1 4-4zm6 0a3 3 0 0 1 3 3v1.5a1.5 1.5 0 0 1-1.5 1.5H19v-2a4.992 4.992 0 0 0-2-4zM9.5 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9M18 6a3 3 0 1 1 0 6 3 3 0 0 1 0-6';
 
 // ── 홈 길드 카드 (시안 4장: 자리·크기·색이 모두 달라 자리별 값으로 둔다) ─────
 export type CardSlot = {
@@ -90,7 +91,7 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
 /** 시안 출석 완료 시트 모양 (surface, 위 모서리 28). */
 export function Sheet({ children, label, style }: { children: ReactNode; label: string; style?: object }) {
   return (
-    <PopIn kind="sheet" accessibilityViewIsModal accessibilityLabel={label} style={[abs({ left: 0, right: 0, bottom: 0, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 48, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }), style]}>
+    <PopIn kind="sheet" accessibilityViewIsModal accessibilityLabel={label} style={[abs({ left: 0, right: 0, bottom: 0, paddingTop: 28, paddingHorizontal: 20, paddingBottom: 48, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.popup, borderWidth: 1, borderColor: colors.border, alignItems: 'center' }), style]}>
       {children}
     </PopIn>
   );
@@ -138,12 +139,13 @@ export function WeekRow({ box, states, style }: { box: number; states?: DayState
   );
 }
 
-// 출석 현황 본문. 2026-12-07 이시은 요청(참고 이미지: 출석체크 화면)의 배치를 다크·라임 테마로 옮김.
+// 출석 현황 본문. 2026-12-07 이시은 요청: 참고 이미지(출석체크 3일차 화면) 배치를 최대한 똑같이, 색은 우리 검정·라임.
+// 뒤로 → 'N일차 출석체크' 제목 + 진행중 배지 → 오른쪽 빛나는 동그라미(이번 달 출석) → 5일 동그라미 줄 → 목표 카드 → 목록 → 아래 큰 버튼.
 // 포인트·광고·배수(X2)·카드 뒤집기는 우리 서비스·MVP에 없어 넣지 않았다. 출석 체크 자체는 앱 진입 팝업에서만 한다.
-const CHIP = 44; // 요일 동그라미 크기
+const DAY_CHIP = 60; // 5일 동그라미 크기
 
 /** 캐릭터 얼굴만 보이게 위쪽 기준으로 잘라 그린다 (그림 비율 385×601) */
-function Face({ src, size, dim = false, zoom = 1.7 }: { src: keyof typeof IMG; size: number; dim?: boolean; zoom?: number }) {
+export function Face({ src, size, dim = false, zoom = 1.7 }: { src: keyof typeof IMG; size: number; dim?: boolean; zoom?: number }) {
   const w = size * zoom; // 얼굴이 동그라미를 채우도록 키워서 위쪽만 보인다
   return (
     <View style={{ width: size, height: size, borderRadius: 999, overflow: 'hidden', alignItems: 'center', opacity: dim ? 0.3 : 1 }}>
@@ -152,26 +154,55 @@ function Face({ src, size, dim = false, zoom = 1.7 }: { src: keyof typeof IMG; s
   );
 }
 
-/** 오른쪽 알약 버튼 (참고 이미지의 노란 버튼 → 라임) */
-function PillLink({ label, to, params, replace, onPress }: { label: string; to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void }) {
+/** 연속 출석 'N일차' 동그라미 5개에 들어갈 날. 오늘 앞뒤로 보여 준다 (연속 출석 기록만으로 계산, 지어낸 값 없음) */
+export type StreakDay = { day: number; state: 'done' | 'today' | 'todayDone' | 'future' };
+export function streakDays(summary: AttendanceSummary | null | undefined, count = 5): StreakDay[] {
+  const attended = !!summary?.attendedToday;
+  const current = summary ? (attended ? summary.streak : summary.streak + 1) : 1; // 오늘이 연속 며칠째인지
+  const start = Math.max(1, current - 2);
+  return Array.from({ length: count }, (_, i) => {
+    const day = start + i;
+    if (day < current) return { day, state: 'done' };
+    if (day === current) return { day, state: attended ? 'todayDone' : 'today' };
+    return { day, state: 'future' };
+  });
+}
+
+/** 동그라미 하나: 완료 = 라임 테두리, 오늘(아직) = 아래쪽만 라임으로 차오름, 앞으로 = 회색 */
+function StreakChip({ d, face }: { d: StreakDay; face: keyof typeof IMG }) {
+  const done = d.state === 'done' || d.state === 'todayDone';
+  const today = d.state === 'today' || d.state === 'todayDone';
+  const label = d.state === 'done' ? '완료' : d.state === 'todayDone' ? '오늘완료' : d.state === 'today' ? '오늘' : `${d.day}일`;
   return (
-    <Tap label={label} to={to} params={params} replace={replace} onPress={onPress} pressScale={0.95}
-      style={{ height: 40, paddingHorizontal: 18, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-      <Txt w={700} size={15} color={colors.onAccent}>{label}</Txt>
-    </Tap>
+    <View accessible accessibilityLabel={`${d.day}일차, ${label}`} style={{ width: DAY_CHIP + 8, alignItems: 'center', gap: 10 }}>
+      <View style={{ height: 12, justifyContent: 'flex-end' }}>
+        {today ? <Svg width={14} height={10} viewBox="0 0 14 10"><Path d="M0 0 H14 L7 10 Z" fill={colors.accent} /></Svg> : null}
+      </View>
+      <View style={[{
+        width: DAY_CHIP, height: DAY_CHIP, borderRadius: 999, overflow: 'hidden', alignItems: 'center', justifyContent: 'center',
+        backgroundColor: done ? colors.accentSoft : colors.surface2,
+        borderWidth: 3, borderColor: done || today ? colors.accent : colors.border,
+      }, today && FACE_GLOW]}>
+        {/* 오늘 아직이면 아래쪽 40%만 라임으로 (참고 이미지의 '오전완료' 차오른 모양) */}
+        {d.state === 'today' ? <View style={abs({ left: 0, right: 0, bottom: 0, height: '40%', backgroundColor: colors.accent, opacity: 0.85 })} /> : null}
+        {/* 캐릭터 얼굴 대신 불꽃 아이콘 (2026-12-07 이시은 요청) */}
+        <Icon d={done ? FLAME : FLAME_LINE} size={30} color={d.state === 'today' ? '#FFFFFF' : done ? colors.accent : colors.textDisabled} />
+      </View>
+      <Txt w={today ? 700 : 600} size={15} color={today ? colors.accent : done ? colors.textSecondary : colors.textTertiary}>{label}</Txt>
+    </View>
   );
 }
 
-/** 아이콘 + 작은 설명 + 굵은 제목 + 오른쪽 버튼 한 줄 */
-function ActionRow({ top, icon, caption, title, action }: { top: number; icon: string; caption: string; title: string; action: ReactNode }) {
+/** 아이콘 동그라미 + 작은 설명 + 굵은 제목 + 오른쪽 알약 버튼 한 줄 (참고 이미지 목록) */
+function ActionRow({ icon, caption, title, action }: { icon: string; caption: string; title: string; action: ReactNode }) {
   return (
-    <View style={abs({ left: 20, right: 20, top, height: 72, flexDirection: 'row', alignItems: 'center', gap: 14 })}>
-      <View style={{ width: 52, height: 52, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon d={icon} size={24} color={colors.accent} />
+    <View style={{ minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <View style={{ width: 60, height: 60, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon d={icon} size={28} color={colors.accent} />
       </View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Txt size={13} color={colors.textSecondary}>{caption}</Txt>
-        <Txt w={700} size={18}>{title}</Txt>
+        <Txt size={14} color={colors.textSecondary}>{caption}</Txt>
+        <Txt w={600} size={19}>{title}</Txt>
       </View>
       {action}
     </View>
@@ -188,99 +219,83 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, goalAn
   const n = (v: number | undefined) => (v == null ? '—' : String(v));
   const pct = summary ? goalPercent(summary.weekCount, goal ?? null) : null;
   const face = avatar ?? 'char_boy_chibi';
-  const todayIdx = (new Date(Date.now() + KST_MS).getUTCDay() + 6) % 7; // 월 0 … 일 6
-  const week = summary?.week ?? DAYS.map((_, i): DayState => (i === todayIdx ? 'today' : i < todayIdx ? 'miss' : 'future'));
-  // 요일 동그라미 7개를 left 20 ~ right 20 사이에 고르게 둔다
-  const step = (FRAME_W - 40 - CHIP) / 6;
-  const chipLeft = (i: number) => 20 + i * step;
+  const days = streakDays(summary);
+  const current = summary ? (summary.attendedToday ? summary.streak : summary.streak + 1) : null;
 
   return (
     <>
-      <BackButton />
-      <Txt w={700} size={17} align="center" accessibilityRole="header" style={abs({ left: 72, right: 72, top: 60 })}>출석 현황</Txt>
-
-      {/* 제목: 연속 출석 + 오늘 상태 배지 */}
-      <View style={abs({ left: 20, right: 112, top: 118, gap: 8 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Txt face="display" size={26}>연속 출석 {n(summary?.streak)}일째</Txt>
-          {summary ? (
-            <View style={{ height: 26, paddingHorizontal: 10, borderRadius: 8, backgroundColor: summary.attendedToday ? colors.accent : colors.surface2, justifyContent: 'center' }}>
-              <Txt w={700} size={13} color={summary.attendedToday ? colors.onAccent : colors.textSecondary}>{summary.attendedToday ? '오늘 완료' : '오늘 미출석'}</Txt>
+      <ScrollView style={abs({ left: 0, right: 0, top: 0, bottom: 0 })} contentContainerStyle={{ paddingTop: 108, paddingBottom: TAB_SPACE + 60 + 48, paddingHorizontal: 20, gap: 28 }} showsVerticalScrollIndicator={false}>
+        {/* 제목 + 진행중 배지 / 오른쪽 빛나는 동그라미 */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1, gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+              <Txt face="display" size={30} accessibilityRole="header">출석체크 {current ?? '—'}일차</Txt>
+              {summary ? (
+                <View style={{ height: 30, paddingHorizontal: 10, borderRadius: 8, backgroundColor: summary.attendedToday ? colors.accent : colors.accentSoft, justifyContent: 'center' }}>
+                  <Txt w={700} size={14} color={summary.attendedToday ? colors.onAccent : colors.accent}>{summary.attendedToday ? '오늘 완료' : '진행중'}</Txt>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-        </View>
-        <Txt size={15} color={colors.textSecondary}>이번 달 <Txt w={700} size={15} color={colors.accent}>{n(summary?.monthCount)}일</Txt> 출석했어요</Txt>
-      </View>
-
-      {/* 내 캐릭터 (라임 빛 테두리) */}
-      <View style={[abs({ right: 20, top: 104, width: 80, height: 80, borderRadius: 999, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }), FACE_GLOW]}>
-        <Face src={face} size={70} zoom={1.3} />
-      </View>
-
-      {/* 이번 주 월~일 */}
-      <View accessible accessibilityLabel={`이번 주 7일 중 ${n(summary?.weekCount)}일 출석`} style={abs({ left: 0, right: 0, top: 222, height: 100 })}>
-        <View style={abs({ left: chipLeft(todayIdx) + CHIP / 2 - 6, top: 0 })} aria-hidden>
-          <Svg width={12} height={9} viewBox="0 0 12 9"><Path d="M0 0 H12 L6 9 Z" fill={colors.accent} /></Svg>
-        </View>
-        {week.map((s, i) => {
-          const isToday = i === todayIdx;
-          const done = s === 'done';
-          const label = isToday ? (done ? '오늘 완료' : '오늘') : done ? '완료' : DAYS[i];
-          return (
-            <View key={DAYS[i]} style={abs({ left: chipLeft(i) - 8, top: 16, width: CHIP + 16, alignItems: 'center', gap: 8 })}>
-              <View style={{
-                width: CHIP, height: CHIP, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-                backgroundColor: done ? colors.surface : colors.surface2,
-                borderWidth: done || isToday ? 2 : 0, borderColor: done ? colors.accent : colors.textTertiary,
-                borderStyle: !done && isToday ? 'dashed' : 'solid',
-              }}>
-                <Face src={face} size={CHIP - 8} dim={!done} />
-              </View>
-              <Txt w={isToday ? 700 : 500} size={12} color={isToday ? colors.accent : done ? colors.text : colors.textTertiary}>{label}</Txt>
-            </View>
-          );
-        })}
-      </View>
-
-      {/* 주간 목표 카드 (참고 이미지의 '랜덤 보너스' 카드 자리) */}
-      <View style={abs({ left: 20, right: 20, top: 338, height: 100, paddingHorizontal: 18, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 14 })}>
-        <View style={{ width: 56, height: 56, alignItems: 'center', justifyContent: 'center' }}>
-          <Svg width={56} height={56} viewBox="0 0 56 56" style={abs({ left: 0, top: 0 })} aria-hidden>
-            <Circle cx={28} cy={28} r={GOAL_R} fill="none" stroke={colors.surface2} strokeWidth={6} />
-            {pct ? <Circle cx={28} cy={28} r={GOAL_R} fill="none" stroke={colors.accent} strokeWidth={6} strokeLinecap="round"
-              strokeDasharray={`${(pct / 100) * GOAL_LEN} ${GOAL_LEN}`} transform="rotate(-90 28 28)" /> : null}
-          </Svg>
-          <Txt w={700} size={13} color={colors.accent}>{pct == null ? '—' : `${pct}%`}</Txt>
-        </View>
-        <View style={{ flex: 1, gap: 4 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ height: 22, paddingHorizontal: 8, borderRadius: 6, backgroundColor: colors.surface2, justifyContent: 'center' }}>
-              <Txt w={700} size={12} color={colors.accent}>이번 주</Txt>
-            </View>
-            <Txt size={13} color={colors.textSecondary}>{n(summary?.weekCount)}일 출석</Txt>
+            <Txt size={15} lh={1.45} color={colors.textSecondary}>{summary?.attendedToday ? '내일도 출석하고\n연속 기록을 이어가요.' : '오늘 출석하고\n연속 기록을 이어가요.'}</Txt>
           </View>
-          <Txt w={700} size={18}>{goalAnswer ? `주 ${goalAnswer} 운동하기` : '목표를 정해 보세요'}</Txt>
+          {/* 이번 달 출석 일수 (참고 이미지 '50P' 동그라미 자리) */}
+          <View accessible accessibilityLabel={`이번 달 ${n(summary?.monthCount)}일 출석`} style={{ width: 104, alignItems: 'center' }}>
+            <View style={[{ width: 96, height: 96, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }, FACE_GLOW]}>
+              <Txt face="display" size={30} color={colors.accent}>{n(summary?.monthCount)}일</Txt>
+            </View>
+            <View style={{ marginTop: -14, height: 28, paddingHorizontal: 12, borderRadius: 999, backgroundColor: colors.popup, borderWidth: 1, borderColor: colors.accent, justifyContent: 'center' }}>
+              <Txt w={700} size={13} color={colors.accent}>이번 달 출석</Txt>
+            </View>
+          </View>
         </View>
-        {onEditGoal && summary ? <PillLink label={goalAnswer ? '바꾸기' : '정하기'} onPress={onEditGoal} /> : null}
-      </View>
 
-      {/* 목록 */}
-      {noGuild
-        ? <ActionRow top={466} icon={USERS} caption="길드에 가입하면 비교할 수 있어요" title="길드 출석 레이스" action={<PillLink label="길드 찾기" to="Home" replace />} />
-        : <ActionRow top={466} icon={USERS} caption="이번 주 길드원과 비교" title="길드 출석 레이스" action={<PillLink label="순위 보기" to={rank.to} params={rank.params} />} />}
-      <ActionRow top={554} icon={FLAME} caption="지난 운동을 돌아봐요" title="운동 기록 보기" action={<PillLink label="기록 보기" to="WorkoutRecord" />} />
+        {/* 연속 출석 5일 동그라미 */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: -4 }}>
+          {days.map((d) => <StreakChip key={d.day} d={d} face={face} />)}
+        </View>
 
-      {/* 아래 큰 버튼 (참고 이미지의 '방문만 해도 1P 적립' 자리). 출석 체크는 앱 진입 팝업에서만 한다 (2026-12-02) */}
-      <BottomArea><PrimaryButton label="운동하러 가기" to="WorkoutSelectCard" style={{ width: '100%' }} /></BottomArea>
+        {/* 주간 목표 카드 (참고 이미지 '랜덤 보너스 받기' 카드 자리, 반투명 유리 카드) */}
+        <View style={{ minHeight: 112, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}>
+            <Svg width={60} height={60} viewBox="0 0 60 60" style={abs({ left: 0, top: 0 })} aria-hidden>
+              <Circle cx={30} cy={30} r={GOAL_R} fill="none" stroke={colors.surface2} strokeWidth={6} />
+              {pct ? <Circle cx={30} cy={30} r={GOAL_R} fill="none" stroke={colors.accent} strokeWidth={6} strokeLinecap="round"
+                strokeDasharray={`${(pct / 100) * GOAL_LEN} ${GOAL_LEN}`} transform="rotate(-90 30 30)" /> : null}
+            </Svg>
+            <Txt w={700} size={14} color={colors.accent}>{pct == null ? '—' : `${pct}%`}</Txt>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ height: 24, paddingHorizontal: 8, borderRadius: 6, backgroundColor: colors.accentSoft, justifyContent: 'center' }}>
+                <Txt w={700} size={12} color={colors.accent}>이번 주</Txt>
+              </View>
+              <Txt size={14} color={colors.textSecondary}>{n(summary?.weekCount)}일 출석</Txt>
+            </View>
+            <Txt w={600} size={17} numberOfLines={1}>{goalAnswer ? `주 ${goalAnswer} 운동` : '목표를 정해 보세요'}</Txt>
+          </View>
+          {onEditGoal && summary ? <PillButton label={goalAnswer ? '바꾸기' : '정하기'} onPress={onEditGoal} /> : null}
+        </View>
+
+        {/* 목록 */}
+        <View style={{ gap: 8 }}>
+          {noGuild
+            ? <ActionRow icon={USERS} caption="길드에 가입하면 비교할 수 있어요" title="길드 출석 레이스" action={<PillButton label="길드 찾기" to="GuildHome" />} />
+            : <ActionRow icon={USERS} caption="이번 주 길드원과 비교" title="길드 출석 레이스" action={<PillButton label="순위 보기" to={rank.to} params={rank.params} />} />}
+          <ActionRow icon={FLAME} caption="지난 운동을 돌아봐요" title="운동 기록 보기" action={<PillButton label="기록 보기" to="WorkoutRecord" />} />
+        </View>
+      </ScrollView>
+
+      {/* 2026-12-07 이시은 요청: 출석은 하단 바 탭이 되어 뒤로가기를 빼고, 버튼은 바 위에 고정한 채 내용만 스크롤한다 */}
+      {/* 아래 큰 버튼 (참고 이미지 '방문만 해도 1P 적립' 자리). 출석 체크는 앱 진입 팝업에서만 한다 (2026-12-02) */}
+      <BottomArea style={{ bottom: TAB_SPACE }}><PrimaryButton label="운동하러 가기" to="WorkoutSelectCard" /></BottomArea>
     </>
   );
 }
 
-const GOAL_R = 24;
+const GOAL_R = 25;
 const GOAL_LEN = 2 * Math.PI * GOAL_R;
-const FRAME_W = 390;
 // 웹·새 아키텍처 RN에서 그려지는 라임 빛 (회색 안드로이드 그림자 대신)
-const FACE_GLOW = { boxShadow: '0 0 24px rgba(185, 253, 80, 0.35)' } as object;
+export const FACE_GLOW = { boxShadow: '0 0 24px rgba(185, 253, 80, 0.35)' } as object;
 
 // ── 캐릭터 그림 (가입 때 고른 avatarId: src/onboarding/draft.tsx AVATARS와 같은 값) ──
 const AVATAR_IMG: Record<string, keyof typeof IMG> = { AVATAR_PANTS: 'char_boy_chibi', AVATAR_SKIRT: 'char_girl_chibi' };

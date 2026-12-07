@@ -44,7 +44,7 @@ export default function FriendAdd() {
   return (
     <Screen>
       {/* 뒤로 */}
-      <BackButton fallback="GuildCreate" />
+      <BackButton fallback="GuildHome" />{/* 2026-12-07 이시은 요청: 길드 만들기 화면으로는 보내지 않음 */}
       <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>친구 추가</Txt>
 
       {/* 검색 */}

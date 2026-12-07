@@ -50,13 +50,13 @@ export default function GuildInvite() {
         accessibilityLabel="친구 초대"
         style={{
           position: 'absolute', left: 16, right: 16, bottom: 24, paddingTop: 48, paddingHorizontal: 20, paddingBottom: 24,
-          borderRadius: 32, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+          borderRadius: 32, backgroundColor: colors.popup, borderWidth: 1, borderColor: colors.border, // 2026-12-07: 뒤가 비치지 않는 팝업 판
           shadowColor: '#000000', shadowOffset: { width: 0, height: -10 }, shadowOpacity: 0.5, shadowRadius: 20, elevation: 12,
         }}
       >
         {/* 위에 걸친 링크 아이콘 (시안: 72px, 4px 테두리) */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-          style={{ position: 'absolute', left: '50%', top: -36, marginLeft: -36, width: 72, height: 72, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 4, borderColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+          style={{ position: 'absolute', left: '50%', top: -36, marginLeft: -36, width: 72, height: 72, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 4, borderColor: colors.popup, alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={DICON.link} size={28} color={colors.accent} />
         </View>
         <Tap onPress={close} label="닫기" style={{ position: 'absolute', right: 14, top: 14, width: 40, height: 40, borderRadius: 999, borderWidth: 1.5, borderColor: colors.borderStrong, alignItems: 'center', justifyContent: 'center' }}>

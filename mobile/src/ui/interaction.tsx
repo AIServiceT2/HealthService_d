@@ -4,13 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, Tap, Txt, colors } from './kit';
+import Svg, { Path } from 'react-native-svg';
+import { Icon, Tap, Txt, colors, radius } from './kit';
 import { hideSnack, snack, subscribeSnack, type SnackItem } from './snack';
 
 const native = Platform.OS !== 'web';
 const OUT = Easing.out(Easing.cubic);
 
-const CHECK = 'M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z'; // MingCute check_line
 
 /** 값이 바뀔 때 0↔1로 움직이는 값 */
 function useToggleAnim(on: boolean, spring = true) {
@@ -59,7 +59,10 @@ export function Checkbox({ checked, size: s = 22, style }: { checked: boolean; s
       backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: ['rgba(185, 253, 80, 0)', colors.accent] }),
     }, style]}>
       <Animated.View style={{ opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.3, 1] }) }] }}>
-        <Icon d={CHECK} size={s * 0.68} color={colors.onAccent} />
+        {/* 체크 표시는 선으로 그린다. 2026-12-07 이시은 요청: 조금 더 굵게 (전에는 MingCute check_line, 굵기 약 2) */}
+        <Svg width={s * 0.68} height={s * 0.68} viewBox="0 0 24 24" fill="none">
+          <Path d="M4.5 12.5l5 5L19.5 7" stroke={colors.onAccent} strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
       </Animated.View>
     </Animated.View>
   );
@@ -92,9 +95,9 @@ export function PageDots({ count, page, from, style }: { count: number; page: nu
 // ── 스낵바 ───────────────────────────────────────────────────────────
 const SNACK_ICON: Record<SnackItem['kind'], { d: string; color: string }> = {
   success: { d: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m3.535 6.381-4.95 4.95-2.12-2.121a1 1 0 0 0-1.415 1.414l2.758 2.758a1.1 1.1 0 0 0 1.556 0l5.586-5.586a1 1 0 0 0-1.415-1.415', color: colors.accent },
-  error: { d: 'm13.299 3.148 8.634 14.954a1.5 1.5 0 0 1-1.299 2.25H3.366a1.5 1.5 0 0 1-1.299-2.25l8.634-14.954c.577-1 2.02-1 2.598 0M12 4.898 4.232 18.352h15.536zM12 15a1 1 0 1 1 0 2 1 1 0 0 1 0-2m0-7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1', color: colors.danger },
+  error: { d: 'm13.299 3.148 8.634 14.954a1.5 1.5 0 0 1-1.299 2.25H3.366a1.5 1.5 0 0 1-1.299-2.25l8.634-14.954c.577-1 2.02-1 2.598 0M12 15a1 1 0 1 0 0 2 1 1 0 0 0 0-2m0-7a1 1 0 0 0-.993.883L11 9v4a1 1 0 0 0 1.993.117L13 13V9a1 1 0 0 0-1-1', color: colors.danger },
   info: { d: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16m0 6a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1m0-3a1.25 1.25 0 1 1 0 2.5A1.25 1.25 0 0 1 12 7', color: colors.text },
-  offline: { d: 'M4.222 3.222a1 1 0 0 1 1.32-.083l.094.083 2.395 2.395A12.99 12.99 0 0 1 12 5c3.59 0 6.84 1.456 9.192 3.808a1 1 0 0 1-1.414 1.414A10.962 10.962 0 0 0 12 7c-.642 0-1.27.055-1.882.16l-.455.089 1.769 1.769a8.975 8.975 0 0 1 6.932 2.618 1 1 0 0 1-1.414 1.414 6.991 6.991 0 0 0-3.057-1.791l-.296-.076 6.181 6.181a1 1 0 0 1-1.32 1.497l-.094-.083L4.222 4.636a1 1 0 0 1 0-1.414M12 17l.117.007a1 1 0 1 1-.234 0zm-1.247-3.843 1.918 1.918a2.987 2.987 0 0 0-2.792.803 1 1 0 0 1-1.415-1.414 5.002 5.002 0 0 1 2.028-1.232l.26-.075Zm-3.06-3.06 1.492 1.492A7.01 7.01 0 0 0 7.05 13.05a1 1 0 0 1-1.414-1.414 9.028 9.028 0 0 1 2.056-1.54Zm-2.91-2.91 1.446 1.446a11.06 11.06 0 0 0-2.007 1.589 1 1 0 0 1-1.414-1.414 13.059 13.059 0 0 1 1.974-1.622Z', color: colors.warning },
+  offline: { d: 'M3.868 2.868a1.5 1.5 0 0 1 2.008-.103l.114.103 2.182 2.183A13.5 13.5 0 0 1 12 4.5c3.727 0 7.105 1.513 9.546 3.954a1.5 1.5 0 1 1-2.122 2.121 10.462 10.462 0 0 0-8.295-3.04l-.428.044.928.928a9.475 9.475 0 0 1 7.089 2.775 1.5 1.5 0 1 1-2.122 2.122 6.553 6.553 0 0 0-.398-.367l-.21-.17 4.144 4.143a1.5 1.5 0 0 1-2.008 2.225l-.114-.103L3.868 4.99a1.5 1.5 0 0 1 0-2.122M12 16.5l.144.007a1.5 1.5 0 1 1-.288 0zm-1.966-3.638 2.769 2.77A2.499 2.499 0 0 0 12 15.5c-.622 0-1.189.225-1.627.601l-.14.131a1.5 1.5 0 0 1-2.122-2.121 5.512 5.512 0 0 1 1.653-1.137zM7.057 9.886l2.213 2.213a6.514 6.514 0 0 0-1.866 1.305 1.5 1.5 0 1 1-2.122-2.121 9.533 9.533 0 0 1 1.775-1.397M4.172 7l2.16 2.16c-.636.408-1.225.883-1.757 1.415a1.5 1.5 0 1 1-2.121-2.12A13.338 13.338 0 0 1 4.172 7', color: colors.warning },
 };
 const SNACK_MS = 2600;
 
@@ -131,6 +134,37 @@ export function SnackHost() {
 
   if (!item) return null;
   const icon = SNACK_ICON[item.kind];
+
+  // 성공·오류는 화면 가운데 팝업으로 (2026-12-07 이시은 요청). 잠시 뒤 저절로 닫히고, 아무 데나 눌러도 닫힌다.
+  // 안내(info)·연결 끊김(offline)은 지금처럼 아래 스낵바.
+  if (item.kind === 'success' || item.kind === 'error') {
+    const ok = item.kind === 'success';
+    return (
+      <Animated.View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: y, zIndex: 200 }}>
+        {/* 뒤 배경(누르면 닫힘)과 카드를 형제로 둔다 — 버튼 안에 버튼을 넣으면 웹에서 오류가 나서 */}
+        <Tap label="알림 닫기" onPress={hideSnack} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.55)' }} />
+        <View pointerEvents="box-none" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40 }}>
+          <Animated.View style={{
+            width: '100%', maxWidth: 320, borderRadius: radius.dialog, backgroundColor: colors.popup, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.1)',
+            paddingTop: 28, paddingBottom: item.action ? 16 : 28, paddingHorizontal: 24, alignItems: 'center', gap: 14,
+            transform: [{ scale: y.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
+          }}>
+            <View style={{ width: 64, height: 64, borderRadius: 999, backgroundColor: ok ? colors.accentSoft : 'rgba(255, 128, 128, 0.16)', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon d={icon.d} size={32} color={icon.color} />
+            </View>
+            <Txt w={700} size={17} align="center" lh={1.45} style={{ wordBreak: 'keep-all' } as never}>{item.message}</Txt>
+            {item.action && (
+              <Tap label={item.action.label} onPress={() => { item.action?.onPress(); hideSnack(); }}
+                style={{ alignSelf: 'stretch', height: 52, borderRadius: radius.button, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+                <Txt w={700} size={16} color={colors.accent}>{item.action.label}</Txt>
+              </Tap>
+            )}
+          </Animated.View>
+        </View>
+      </Animated.View>
+    );
+  }
+
   return (
     <Animated.View pointerEvents="box-none" accessibilityLiveRegion="polite" style={{
       position: 'absolute', left: 16, right: 16, bottom: Math.max(insets.bottom, 12) + 92,
@@ -162,7 +196,8 @@ export function SnackHost() {
 const CONFETTI_COLORS = [colors.accent, '#FFFFFF', '#FFD166', '#7CF5C8', colors.accent];
 
 /** 화면 위에서 색종이가 흩날리며 떨어진다 (처음 가입 축하). 누르기를 막지 않고, 동작 줄이기 설정이면 띄우지 않는다 */
-export function Confetti({ count = 46, duration = 2600 }: { count?: number; duration?: number }) {
+/** scale: 조각 크기 배수, spread: 조각이 늦게 출발하는 최대 비율(0~1). 웰컴 화면은 크고 느리게 쓴다 */
+export function Confetti({ count = 46, duration = 2600, scale = 1, spread = 0.25 }: { count?: number; duration?: number; scale?: number; spread?: number }) {
   const { width, height } = useWindowDimensions();
   const [reduce, setReduce] = useState(false);
   const [done, setDone] = useState(false);
@@ -170,17 +205,17 @@ export function Confetti({ count = 46, duration = 2600 }: { count?: number; dura
   const pieces = useMemo(() => Array.from({ length: count }, (_, i) => ({
     x: Math.random() * width,
     drift: (Math.random() - 0.5) * 140,
-    delay: Math.random() * 0.25,
-    w: 6 + Math.random() * 6,
-    h: 10 + Math.random() * 8,
+    delay: Math.random() * spread,
+    w: (6 + Math.random() * 6) * scale,
+    h: (10 + Math.random() * 8) * scale,
     spin: (Math.random() < 0.5 ? -1 : 1) * (360 + Math.random() * 540),
     color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
     round: i % 4 === 0,
-  })), [count, width]);
+  })), [count, width, scale, spread]);
 
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled?.().then((r) => setReduce(!!r)).catch(() => undefined);
-    Animated.timing(t, { toValue: 1, duration, easing: Easing.out(Easing.quad), useNativeDriver: native }).start(() => setDone(true));
+    Animated.timing(t, { toValue: 1, duration, easing: scale > 1 ? Easing.linear : Easing.out(Easing.quad), useNativeDriver: native }).start(() => setDone(true));
   }, [duration, t]);
 
   if (reduce || done) return null;
