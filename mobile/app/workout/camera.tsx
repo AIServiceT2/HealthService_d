@@ -12,6 +12,11 @@
 // 확신도(aiConfidence)도 아직 앱이 정해서 보낸다 (API.md '노션 명세와 구현이 다른 곳': 서버 재계산 전 임시).
 // 카메라 권한 거부 화면은 카메라 모듈이 붙을 때 권한 요청 결과로 phase 'cameraDenied'를 연결한다.
 // 지금은 경로 매개변수 camera=denied 로만 열 수 있다 (화면 확인용).
+//
+// [웹 미리보기 전용] 노트북 브라우저에서는 실제 카메라 + MoveNet(TensorFlow.js)으로 관절을 찾고,
+// 서버 AI 엔진과 같은 규칙(src/workout/squatCounter.ts)으로 스쿼트 렙을 센다 (src/workout/WebCamera.web.tsx).
+// 폰은 위 [임시] 그대로다. 웹 카메라 권한을 거부하면 phase 'cameraDenied'로 간다.
+// 무작위 동작 확인과 확신도는 웹에서도 아직 개발용 입력이다.
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -27,6 +32,9 @@ import {
 } from '../../src/workout/design';
 import { workoutParams } from '../../src/workout/params';
 import { appendRep, canOfferRetry, mergeRetry, retryFinished, retryTarget, tally } from '../../src/workout/retry';
+import { SQUAT_REASON_TEXT, SquatCounter, type SquatReason } from '../../src/workout/squatCounter';
+import { WEB_CAMERA_SUPPORTED, WebCamera } from '../../src/workout/WebCamera';
+import { WEB_POSE_MODEL_VERSION, type WebCameraInfo, type WebCameraStatus } from '../../src/workout/webCameraTypes';
 
 type Phase =
   | 'starting' | 'liveness' | 'counting'
@@ -58,6 +66,14 @@ const DEV_POSE_CAPTURE: PoseCapture = {
   platform: Platform.OS === 'ios' ? 'IOS' : 'ANDROID', modelVersion: 'movenet-dev-fake',
 };
 
+/** 웹 카메라로 모은 프레임의 영상 정보. 서버는 platform으로 IOS·ANDROID만 받아서(backend PoseCaptureIn)
+ *  웹은 ANDROID로 보내고, 웹에서 뽑은 좌표임은 modelVersion으로 구분한다 */
+function webPoseCapture(frames: Frame[], info: WebCameraInfo): PoseCapture {
+  const span = frames.length > 1 ? frames[frames.length - 1].t - frames[0].t : 0;
+  const fps = span > 0 ? Math.max(1, Math.round(((frames.length - 1) * 1000) / span)) : 30;
+  return { fps, imageWidth: info.width, imageHeight: info.height, mirrored: false, platform: 'ANDROID', modelVersion: WEB_POSE_MODEL_VERSION };
+}
+
 export default function CameraSession() {
   const router = useRouter();
   const go = useGo();
@@ -68,6 +84,8 @@ export default function CameraSession() {
   const goalSets = Math.max(1, Number(params.sets) || 1);
   const totalGoal = goalReps * goalSets;
   const cameraDenied = raw.camera === 'denied';
+  // 웹 미리보기에서 스쿼트면 실제 카메라로 센다 (판정 규칙이 스쿼트만 옮겨져 있음)
+  const useWebCamera = WEB_CAMERA_SUPPORTED && exerciseCode === 'SQUAT';
 
   const [phase, setPhase] = useState<Phase>(cameraDenied ? 'cameraDenied' : 'starting');
   const [session, setSession] = useState<StartedSession | null>(null);
@@ -87,6 +105,11 @@ export default function CameraSession() {
   const [checking, setChecking] = useState(false);
 
   const frames = useRef<Frame[]>([]);
+  const [camStatus, setCamStatus] = useState<WebCameraStatus | null>(null);
+  const [lastMiss, setLastMiss] = useState<SquatReason | null>(null);
+  const counter = useRef<SquatCounter | null>(null);
+  const camInfo = useRef<WebCameraInfo | null>(null);
+  const realFrames = useRef(false); // 실제 카메라 프레임을 보냈는지 (가짜 좌표와 섞지 않는다)
   const idempotencyKey = useRef(uuidV4()); // 제출을 다시 보낼 때도 같은 키 (API-026)
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -152,6 +175,7 @@ export default function CameraSession() {
     setBusy(true); setActionError(null);
     if (session) await game.discardSession(session.sessionId).catch(() => undefined);
     frames.current = [];
+    counter.current = null; camInfo.current = null; realFrames.current = false; setLastMiss(null);
     idempotencyKey.current = uuidV4();
     setReps([]); setFirstRoundLength(null); setLivenessPassed(null); setPaused(false); setSession(null);
     setBusy(false);
@@ -191,6 +215,25 @@ export default function CameraSession() {
     setReps((prev) => appendRep(prev, counted, new Date(start + 600)));
   };
 
+  // 웹 카메라 프레임: 좌표를 모으고, 서버와 같은 규칙으로 렙을 센다
+  const onCamFrame = useCallback((frame: Frame, info: WebCameraInfo) => {
+    const last = frames.current.length > 0 ? frames.current[frames.current.length - 1].t : -Infinity;
+    const f = frame.t > last ? frame : { ...frame, t: last + 1 }; // 시각은 엄격히 늘어나야 한다 (validate_time_order)
+    if (!counter.current) counter.current = new SquatCounter(info.width, info.height);
+    else counter.current.setSize(info.width, info.height);
+    camInfo.current = info;
+    realFrames.current = true;
+    frames.current.push(f);
+    for (const ev of counter.current.update(f)) {
+      setLastMiss(ev.accepted ? null : ev.reason);
+      setReps((prev) => appendRep(prev, ev.accepted, new Date(ev.endT)));
+    }
+  }, []);
+  const onCamStatus = useCallback((status: WebCameraStatus) => {
+    setCamStatus(status);
+    if (status === 'denied') setPhase('cameraDenied');
+  }, []);
+
   // 다시 하기는 보류 횟수만큼만 시도한다. 다 하면 결과로 넘어간다
   useEffect(() => {
     if (phase === 'retry' && firstRoundLength != null && retryFinished(reps.slice(firstRoundLength), target)) setPhase('retryResult');
@@ -206,7 +249,7 @@ export default function CameraSession() {
       setSubmitStep(1);
       const res = await game.submitSession(session.sessionId, idempotencyKey.current, {
         totalChunks: chunks.length, endedAt: new Date().toISOString(), clientRepCount: countedCount, reps, aiConfidence: confidence,
-        poseCapture: DEV_POSE_CAPTURE,
+        poseCapture: realFrames.current && camInfo.current ? webPoseCapture(frames.current, camInfo.current) : DEV_POSE_CAPTURE,
       });
       setSubmitStep(2);
       go('Preview', { id: res.submissionId }, { replace: true });
@@ -560,10 +603,23 @@ export default function CameraSession() {
           <Txt w={600} size={18} color={colors.textSecondary}>/ {shownGoal}회</Txt>
         </View>
 
-        {/* 관절선 (카메라 연결 전 자리 표시) */}
-        <View style={{ alignSelf: 'center', paddingBottom: 4 }}>
-          <Skeleton width={170} height={220} stroke={4} label="관절선: 스쿼트 앉은 자세. 카메라 연결 전 자리 표시" />
-        </View>
+        {useWebCamera ? (
+          // 웹 미리보기: 실제 카메라 + 관절선. 영상은 저장·전송하지 않는다
+          <View style={{ alignSelf: 'center', alignItems: 'center', gap: 6 }}>
+            <WebCamera running={!paused && (phase === 'counting' || retrying)} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
+            <Txt size={13} color={camStatus === 'ready' ? colors.textSecondary : colors.warning} align="center" accessibilityLiveRegion="polite">
+              {camStatus === 'ready' ? '몸 전체가 보이게 옆으로 서 주세요'
+                : camStatus === 'modelFailed' ? '자세 모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요'
+                  : camStatus === 'unavailable' ? '이 기기에서 카메라를 찾지 못했어요'
+                    : '카메라와 자세 모델을 준비하는 중'}
+            </Txt>
+          </View>
+        ) : (
+          /* 관절선 (카메라 연결 전 자리 표시) */
+          <View style={{ alignSelf: 'center', paddingBottom: 4 }}>
+            <Skeleton width={170} height={220} stroke={4} label="관절선: 스쿼트 앉은 자세. 카메라 연결 전 자리 표시" />
+          </View>
+        )}
 
         {/* 인정·미인정 + 끝내기 */}
         <View style={{ gap: 12 }}>
@@ -576,18 +632,21 @@ export default function CameraSession() {
             </View>
             {shownMiss > 0 && (
               <View accessibilityLiveRegion="polite" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.warning, backgroundColor: DIM }}>
-                <Txt w={600} size={14} color={colors.warning}>{shownMiss}회 미인정 · 더 깊이 앉기</Txt>
+                <Txt w={600} size={14} color={colors.warning}>{shownMiss}회 미인정 · {SQUAT_REASON_TEXT[lastMiss ?? 'SHALLOW_DEPTH']}</Txt>
               </View>
             )}
           </View>
           {actionError ? <Txt size={13} color={colors.warning} align="center">{actionError}</Txt> : null}
 
-          {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다 */}
+          {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다.
+              웹에서 실제 카메라 프레임이 들어오면 렙 버튼은 숨긴다 (가짜 좌표와 섞이면 서버 재계산이 어긋남) */}
           <DevPanel>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <DevButton label="인정 렙 +1" onPress={() => addRep(true)} />
-              <DevButton label="미인정 렙" on={false} onPress={() => addRep(false)} />
-            </View>
+            {!(useWebCamera && camStatus === 'ready') && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <DevButton label="인정 렙 +1" onPress={() => addRep(true)} />
+                <DevButton label="미인정 렙" on={false} onPress={() => addRep(false)} />
+              </View>
+            )}
             {!retrying && (
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <DevButton label="확신도 95% · 자동 승인" on={confidence === 0.95} onPress={() => setConfidence(0.95)} />
