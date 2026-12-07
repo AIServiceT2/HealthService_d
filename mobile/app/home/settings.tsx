@@ -1,6 +1,6 @@
 // 설정 (시안 없음, 2026-12-02 추가 요청). 디자인 시스템 토큰·상단 바 모양(뒤로가기 + 가운데 제목)에 맞춰 그린다.
-// 알림 설정(기기 저장) · 내 계정 정보(API-005, 길드 이름 API-010) · 길드 탈퇴(API-014, 확인 팝업) · 로그아웃(확인 팝업) · 앱 정보
-import { useEffect, useState, type ReactNode } from 'react';
+// 알림 설정(기기 저장) · 음성 안내 켜기·목소리 선택(기기 저장, API-071) · 내 계정 정보(API-005, 길드 이름 API-010) · 길드 탈퇴(API-014, 확인 팝업) · 로그아웃(확인 팝업) · 앱 정보
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,9 @@ import { home } from '../../src/home/api';
 import { useLoad, errorMessage } from '../../src/game/useLoad';
 import { goToStartAfterLogout, leaveGuild, notifyPref } from '../../src/settings/store';
 import { cancelAttendanceReminder, notificationsAllowed, requestNotifications } from '../../src/settings/notifications';
-import { BackButton, ConfirmDialog, ErrorState, Loading, Tap, Txt, colors, radius, useGo } from '../../src/ui/kit';
+import { BackButton, ConfirmDialog, ErrorState, ICON, Icon, Loading, Tap, Txt, colors, radius, useGo } from '../../src/ui/kit';
+import { DEFAULT_VOICE_ID, fetchVoiceCues, voicePref, type VoiceOption } from '../../src/workout/voice';
+import { VoicePlayer } from '../../src/workout/voicePlayer';
 import { Switch } from '../../src/ui/interaction';
 import { snack } from '../../src/ui/snack';
 
@@ -45,6 +47,40 @@ export default function Settings() {
     setNotify(granted);
     setNotifyDenied(!granted);
     if (granted) snack('출석 알림을 켰어요', 'success');
+  };
+
+  // 음성 안내 (운동 중 카운트·자세 교정 멘트). 켜기·끄기와 목소리는 이 기기에만 저장한다 (2026-11-24 팀 결정)
+  const [voiceOn, setVoiceOn] = useState<boolean | null>(null);
+  const [voiceId, setVoiceId] = useState(DEFAULT_VOICE_ID);
+  const [voices, setVoices] = useState<VoiceOption[] | null>(null);
+  const [voicesFailed, setVoicesFailed] = useState(false);
+  const preview = useRef<VoicePlayer | null>(null);
+  useEffect(() => {
+    void (async () => {
+      const [on, id] = await Promise.all([voicePref.getOn(), voicePref.getVoice()]);
+      setVoiceOn(on); setVoiceId(id);
+      try { setVoices((await fetchVoiceCues(id)).voices); } catch { setVoicesFailed(true); }
+    })();
+    return () => preview.current?.dispose();
+  }, []);
+  const toggleVoice = async () => {
+    if (voiceOn == null) return;
+    setVoiceOn(!voiceOn);
+    await voicePref.setOn(!voiceOn);
+    snack(voiceOn ? '음성 안내를 껐어요' : '음성 안내를 켰어요', voiceOn ? 'info' : 'success');
+  };
+  // 목소리를 고르면 저장하고 '한 세트 완료!'로 미리 들려 준다
+  const chooseVoice = async (id: string) => {
+    setVoiceId(id);
+    await voicePref.setVoice(id);
+    try {
+      const res = await fetchVoiceCues(id);
+      preview.current?.dispose();
+      preview.current = new VoicePlayer(res.cues.filter((c) => c.code === 'SET_DONE'));
+      setTimeout(() => preview.current?.say(['SET_DONE']), 300); // 파일을 받을 시간
+    } catch {
+      // 미리 듣기만 실패. 선택은 저장됐다
+    }
   };
 
   const [dialog, setDialog] = useState<'logout' | 'leave' | null>(null);
@@ -94,6 +130,27 @@ export default function Settings() {
               {/* TODO(API 없음): 주간 보스·길드 소식 같은 서버 푸시 */}
               {notifyDenied ? (
                 <Txt size={12} color={colors.danger} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>알림이 허용되지 않았어요. 휴대폰 설정 &gt; 앱 &gt; 전운시에서 알림을 켜 주세요.</Txt>
+              ) : null}
+            </Section>
+
+            <Section title="음성 안내">
+              <Row
+                label="음성 안내" hint="운동 중 횟수와 자세 교정을 소리로 알려 줘요"
+                right={<Switch on={!!voiceOn} />} onPress={() => void toggleVoice()}
+                a11y={{ role: 'switch', checked: !!voiceOn }}
+              />
+              {voiceOn && voices?.map((v) => (
+                <View key={v.id}>
+                  <Divider />
+                  <Row
+                    label={v.name} hint={v.id === voiceId ? '선택됨 · 누르면 미리 들어요' : undefined}
+                    right={v.id === voiceId ? <Icon d={ICON.check} size={20} color={colors.accent} /> : undefined}
+                    onPress={() => void chooseVoice(v.id)} a11y={{ role: 'radio', checked: v.id === voiceId }}
+                  />
+                </View>
+              ))}
+              {voiceOn && voicesFailed ? (
+                <Txt size={12} color={colors.danger} style={{ paddingHorizontal: 16, paddingBottom: 14 }}>목소리 목록을 불러오지 못했어요. 지금 고른 목소리로 안내합니다.</Txt>
               ) : null}
             </Section>
 
@@ -151,7 +208,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ label, hint, value, right, onPress, danger, a11y }: {
   label: string; hint?: string; value?: string; right?: ReactNode; onPress?: () => void; danger?: boolean;
-  a11y?: { role: 'switch'; checked: boolean };
+  a11y?: { role: 'switch' | 'radio'; checked: boolean };
 }) {
   const body = (
     <View style={{ minHeight: 56, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
