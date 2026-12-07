@@ -9,7 +9,7 @@ import { game } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { EXERCISE_CATALOG, type ExerciseCategory } from '../../src/workout/catalog';
 import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
-import { BackButton, ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { BackButton, ErrorState, FRAME, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
 const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
 
@@ -42,8 +42,11 @@ export default function WorkoutSelectCard() {
   })), [group, open]);
   const picked = cards[Math.min(index, cards.length - 1)] ?? null;
 
-  // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75)
-  const side = Math.max(16, (width - CARD_W) / 2 - 12);
+  // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75).
+  // 화면 폭은 앱 틀(390) 기준. 넓은 노트북 웹에서 창 폭으로 계산하면 여백이 틀보다 커져 카드가 오른쪽 밖으로 밀리고
+  // 처음에 빈 화면이 보였다 (2026-12-07, onboarding/avatar.tsx와 같은 방식)
+  const frameW = Math.min(width, FRAME.width);
+  const side = Math.max(16, (frameW - CARD_W) / 2 - 12);
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     setIndex(Math.max(0, Math.min(cards.length - 1, Math.round(e.nativeEvent.contentOffset.x / (CARD_W + GAP)))));
   };
