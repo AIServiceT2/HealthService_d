@@ -17,5 +17,5 @@ export function useMyGuild(opts: { members?: boolean; boss?: boolean } = {}) {
       boss ? t.soft(game.guildBoss(me.guildId)) : Promise.resolve(null),
     ]);
     return { me, guild, members: list, boss: b, partial: t.partial };
-  }, [members, boss]);
+  }, [members, boss], { key: `myGuild:${members}:${boss}` });
 }

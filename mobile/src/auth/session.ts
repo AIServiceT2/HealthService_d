@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { createAccountApi } from '../api/account';
 import { createGameApi } from '../api/game';
+import { clearLoadCache } from '../game/useLoad';
 import { createHttp, type TokenStore, type Tokens } from '../api/http';
 
 const KEY = 'jeonunsi.tokens';
@@ -35,6 +36,7 @@ export const api = createAccountApi(http, tokenStore.set);
 export const game = createGameApi(http);
 
 export async function logout() {
+  clearLoadCache(); // 다른 계정이 이전 계정의 화면 데이터를 보지 않게
   const saved = await tokenStore.get();
   if (saved) await api.logout(saved.refreshToken).catch(() => undefined); // 서버 실패와 관계없이 기기에서는 지운다
   await tokenStore.clear();

@@ -8,7 +8,7 @@ import { http } from '../src/auth/session';
 import { DraftProvider } from '../src/onboarding/draft';
 import { colors, fonts } from '../src/theme/theme';
 import { SnackHost } from '../src/ui/interaction';
-import { Spinner } from '../src/ui/kit';
+import { Splash } from '../src/ui/Splash';
 
 // 팝업·메뉴: 아래 화면이 비쳐 보이도록 배경을 투명하게 둔다 (기본 contentStyle의 검정 배경을 덮어씀).
 const MODAL = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const;
@@ -41,22 +41,22 @@ export default function Layout() {
     [fonts.semibold]: require('../assets/fonts/IBMPlexSansKR_600SemiBold.ttf'),
     [fonts.bold]: require('../assets/fonts/IBMPlexSansKR_700Bold.ttf'),
   });
-  if (!loaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><Spinner size={28} /></View>;
-  }
+  // 글꼴을 불러오는 동안과 앱을 켠 직후에는 로고 화면(Splash)을 덮어 보여 준다 (2026-12-07). 화면들은 글꼴이 준비된 뒤에 그린다
+  // 같은 Splash가 계속 붙어 있도록 화면 구조는 그대로 두고, 글꼴 전에는 화면 대신 빈 바탕만 둔다
   return (
     <WebPhoneFrame>
     <DraftProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+      {!loaded ? <View style={{ flex: 1, backgroundColor: colors.bg }} /> : <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
         {/* 소개 1~3: 화면 전환은 없애고(none), 카드·제목·설명이 함께 옆에서 밀려 들어온다 (Push, IntroFrame이 그림).
             아래 줄(건너뛰기·점·다음)만 제자리에 둔다 (2026-12-06 이시은 요청) */}
         {['(auth)/intro-1', '(auth)/intro-2', '(auth)/intro-3'].map((name) => (
           <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
         ))}
-        {/* 아래 내비게이션 바가 있는 화면(홈·내 정보·길드): 탭을 바꿀 때 옆으로 밀지 않고 겹쳐 바꾼다 (2026-12-06) */}
-        {['home/index', 'home/character', 'guild/home', 'guild/[id]/index'].map((name) => (
-          <Stack.Screen key={name} name={name} options={{ animation: 'fade' }} />
+        {/* 아래 내비게이션 바가 있는 화면(홈·운동·길드·내 정보): 탭을 바꿀 때 화면 전환 효과 없이 바로 바꾼다.
+            전에는 겹쳐 바꾸기(fade)라 하단 바까지 깜박였다 → 하단 바는 그대로, 내용만 바뀐다 (2026-12-07) */}
+        {['home/index', 'home/character', 'home/mypage', 'workout/setup', 'guild/home', 'guild/[id]/index'].map((name) => (
+          <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
         ))}
         <Stack.Screen name="workout/camera" options={{ gestureEnabled: false }} />
         <Stack.Screen name="submission/[id]/replay" options={{ animation: 'fade' }} />
@@ -73,9 +73,10 @@ export default function Layout() {
         <Stack.Screen name="guild/[id]/join-confirm" options={MODAL} />
         {/* 친구 초대: 화면 전환은 없애고(none) 시트가 아래에서 바로 올라오게 한다 (팝업 안에서 그림) */}
         <Stack.Screen name="guild/invite" options={{ ...MODAL, animation: 'none' }} />
-      </Stack>
+      </Stack>}
       {/* 스낵바: 모든 화면 위에 뜬다 (src/ui/snack.ts의 snack()) */}
       <SnackHost />
+      <Splash ready={loaded} />
     </DraftProvider>
     </WebPhoneFrame>
   );

@@ -36,6 +36,7 @@ export const ROUTES = {
   AttendanceNoGuild: '/home/attendance-no-guild',
   AttendancePopup: '/home/attendance-popup',
   CharacterStats: '/home/character',
+  MyPage: '/home/mypage', // 시안 없음 (2026-12-07 추가 요청): 왼쪽 메뉴 '마이페이지'·하단 바 '내 정보'. 설정은 여기 톱니바퀴로
   NotifyRequest: '/home/notify',
   ExerciseSearch: '/home/search', // 시안 없음 (2026-12-02 추가 요청): 카테고리별 운동 검색
   AccountDelete: '/home/account-delete', // 회원탈퇴 (시안 없음, 2026-12-05 추가 요청)

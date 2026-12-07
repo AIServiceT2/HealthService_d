@@ -32,7 +32,7 @@ export default function WorkoutSelectCard() {
   const [group, setGroup] = useState<Group>('LOWER');
   const [index, setIndex] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
-  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), []);
+  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), [], { key: 'exercises' });
 
   // 서버 운동 목록(API-018)에 있는 운동만 고를 수 있다
   const open = useMemo(() => new Set(data?.items.map((e) => e.code) ?? []), [data]);

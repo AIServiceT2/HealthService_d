@@ -38,7 +38,7 @@ export default function CharacterStats() {
       game.mySubmissions(SUMMARY_LIMIT).catch(() => null),
     ]);
     return { me, character, items, subs };
-  }, []);
+  }, [], { key: 'character' });
 
   const items = data?.items;
   const locked = items?.filter((i) => i.status === 'LOCKED') ?? [];

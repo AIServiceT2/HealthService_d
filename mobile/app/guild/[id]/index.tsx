@@ -33,7 +33,7 @@ async function profileAndImage(id: string) {
 
 export default function GuildDetail() {
   const go = useGo();
-  const params = useLocalSearchParams<{ id: string; name?: string; count?: string }>();
+  const params = useLocalSearchParams<{ id: string; name?: string; count?: string; tab?: string }>();
   const id = params.id;
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const me = await api.me();
@@ -53,7 +53,7 @@ export default function GuildDetail() {
       ]);
       return { me, member: false as const, rec, profile, image };
     }
-  }, [id]);
+  }, [id], { key: `guild:${id}` });
   const bookmarks = useGuildBookmarks();
   // 대표 사진 바꾸기 (길드장만). 올린 사진을 바로 보여 주고, 실패하면 스낵바로 알린다
   const [newImage, setNewImage] = useState<string | null>(null);
@@ -87,6 +87,8 @@ export default function GuildDetail() {
         <View style={{ position: 'absolute', left: 0, right: 0, top: 100, bottom: 0 }}>
           {loading ? <Loading /> : <ErrorState message={error ?? '길드 정보를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
         </View>
+        {/* 하단 바 '길드' 탭으로 왔으면 불러오는 동안에도 하단 바는 그대로 둔다 (2026-12-07) */}
+        {params.tab === '1' && <TabBar active="guild" />}
       </Screen>
     );
   }
