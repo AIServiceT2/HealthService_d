@@ -8,6 +8,7 @@
 import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import { http } from '../auth/session';
+import { HttpError } from '../api/http';
 import { readLocal, writeLocal } from './store';
 
 const key = (userId: string) => `jeonunsi.profilePhoto.${userId}`;
@@ -17,8 +18,9 @@ type ContentType = 'image/jpeg' | 'image/png';
 type ServerPhoto = { contentType: ContentType; base64: string; updatedAt: string };
 
 let pending: Picked | null = null;
-// 화면을 열 때마다 서버에서 큰 사진을 다시 받지 않도록 계정별로 기억한다
-const cache = new Map<string, string>();
+// 화면을 열 때마다 서버에서 큰 사진을 다시 받지 않도록 계정별로 기억한다.
+// null = 서버에 사진이 없음(404). 404를 한 번 받으면 이 앱을 켜 둔 동안은 다시 묻지 않는다 (콘솔에 404가 반복되지 않게)
+const cache = new Map<string, string | null>();
 
 /** base64 첫 글자로 형식을 고른다 (JPEG는 /9j/, PNG는 iVBORw0KGgo). 그 밖이면 올리지 않는다 */
 function contentTypeOf(base64: string): ContentType | null {
@@ -76,13 +78,16 @@ async function saveLocal(userId: string, photo: Picked): Promise<void> {
 export async function profilePhoto(userId: string): Promise<string | null> {
   const known = cache.get(userId);
   if (known) return known;
-  try {
-    const p = await http.request<ServerPhoto>('/me/profile-photo');
-    const uri = `data:${p.contentType};base64,${p.base64}`;
-    cache.set(userId, uri);
-    return uri;
-  } catch {
-    // 서버에 사진이 없거나(404) 아직 배포 전·네트워크 오류
+  if (known === undefined) {
+    try {
+      const p = await http.request<ServerPhoto>('/me/profile-photo');
+      const uri = `data:${p.contentType};base64,${p.base64}`;
+      cache.set(userId, uri);
+      return uri;
+    } catch (e) {
+      // 404: 서버에 사진이 없음(또는 아직 배포 전). 네트워크 오류는 기억하지 않고 다음에 다시 묻는다
+      if (e instanceof HttpError && e.status === 404) cache.set(userId, null);
+    }
   }
   try { return await readLocal(key(userId)); } catch { return null; }
 }
