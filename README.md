@@ -8,7 +8,7 @@
 
 ### 📱 Android 앱 받기 (APK)
 
-**[⬇️ 전운시 APK 다운로드](https://expo.dev/artifacts/eas/Db9UdDrmB6pKDeLv3h22Tj8swUrlu7C946fuyo11r84.apk)** — 폰에서 링크를 열어 받고, 파일을 열어 설치합니다 ("출처를 알 수 없는 앱" 설치 허용 필요).
+**[⬇️ 전운시 APK 다운로드](https://expo.dev/artifacts/eas/xj9QwUEi7tG9wyzmOFQUr_J79k_wSGjC7zbCvjO80cE.apk)** — 폰에서 링크를 열어 받고, 파일을 열어 설치합니다 ("출처를 알 수 없는 앱" 설치 허용 필요).
 
 - 2026-12-08 EAS Build(`preview` 프로필)로 만든 시연용 APK. 서버 `https://api.junggeonu.xyz`에 붙습니다. 안드로이드 전용이며 아이폰은 설치할 수 없습니다.
 - APK 안에 카메라·자세 인식 라이브러리와 MoveNet 모델이 들어 있는 것은 확인했지만, **실제 폰에서 설치·실행한 기록은 아직 없습니다** (`확인 필요`). 새로 빌드하는 방법은 [4. 앱](#4-앱-mobile).
