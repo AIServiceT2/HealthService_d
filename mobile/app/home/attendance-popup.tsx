@@ -3,6 +3,8 @@
 // 2026-12-02: 여기서 '출석 체크하기'를 누르는 순간 오늘 출석이 완료된다 → 출석 현황 + '출석 완료' 시트로 바꿔 확인하게 한다.
 // 홈에 들어올 때 하루 한 번 자동으로 뜬다 (app/home/index.tsx). 출석 기록은 기기 저장 (src/attendance/store.ts).
 // 2026-12-05: 처음 들어왔을 때(이 기기에서 출석 기록 없음)는 닫기·나중에 없이 '출석 체크하기'만 둔다.
+// 2026-12-07: 첫 진입에도 '나중에'·닫기를 둔다 (로그인하자마자 홈을 가려 첫 데모 흐름을 막았음).
+//   출석 체크 뒤에는 출석 현황으로 보내지 않고 홈 위에 '출석 완료' 시트만 띄운다 (확인하면 바로 홈).
 // 출석 정보를 받기 전에는 팝업 내용을 그리지 않는다 (글자·버튼이 바뀌며 깜박이지 않게).
 import { View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
@@ -16,14 +18,13 @@ export default function AttendancePopup() {
   const close = () => (router.canGoBack() ? router.back() : go('Home', undefined, { replace: true }));
   const { data, busy, checkIn } = useAttendance();
   const done = !!data?.summary.attendedToday;
-  // 출석 체크 → 팝업을 출석 현황으로 바꾸고 그 위에 '출석 완료' 시트를 띄운다 (출석 현황에서 뒤로 가면 홈)
+  // 출석 체크 → 팝업을 '출석 완료' 시트로 바꾼다. 뒤는 홈이라 확인하면 홈으로 돌아간다
   const onCheckIn = async () => {
     if (!(await checkIn())) return;
-    go('Attendance', undefined, { replace: true });
-    go('AttendanceDone');
+    go('AttendanceDone', undefined, { replace: true });
   };
   const streak = data ? (done ? data.summary.streak : data.summary.streak + 1) : null;
-  const mustCheckIn = !!data?.first && !done; // 처음: 출석만 할 수 있음
+  const mustCheckIn = false; // 2026-12-07: 처음에도 닫을 수 있게 함 (위 머리 주석)
   const btnStyle = { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' } as const;
   return (
     <View style={{ flex: 1 }}>

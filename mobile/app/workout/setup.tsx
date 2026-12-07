@@ -10,7 +10,6 @@ import { TabBar, TAB_SPACE } from '../../src/ui/TabBar';
 import { BackButton, ErrorState, ICON, IMG, Icon, Img, Loading, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 
 const LOCK = 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4';
-const BARS = 'M20 4a1 1 0 0 1 1 1v14a1 1 0 1 1-2 0V5a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v11a1 1 0 1 1-2 0V8a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v8a1 1 0 1 1-2 0v-8a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v5a1 1 0 1 1-2 0v-5a1 1 0 0 1 1-1m-4 3a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1';
 
 type Group = 'LOWER' | 'UPPER' | 'CORE';
 type Card = { key: string; name: string; img: keyof typeof IMG; part: string; code: string | null };
@@ -37,8 +36,8 @@ export default function WorkoutSelectCard() {
       { key: 'squat', name: '스쿼트', img: 'legs_front_v2', part: '단련 부위 · 허벅지 앞', code: squat ? squat.code : null },
       { key: 'rope', name: '줄넘기', img: 'calves_back', part: '단련 부위 · 종아리', code: null },
     ],
-    UPPER: [{ key: 'pushup', name: '푸시업', img: 'g_upper', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
-    CORE: [{ key: 'plank', name: '플랭크', img: 'g_core', part: '단련 부위 · [부위]', code: null }], // TODO: 값 미정
+    UPPER: [{ key: 'pushup', name: '푸시업', img: 'g_upper', part: '단련 부위 · 상체', code: null }], // 세부 부위는 미정 (탭 이름만 씀)
+    CORE: [{ key: 'plank', name: '플랭크', img: 'g_core', part: '단련 부위 · 코어', code: null }], // 세부 부위는 미정 (탭 이름만 씀)
   } as Record<Group, Card[]>)[group], [group, squat]);
 
   // 시안은 가운데 카드가 화면 가운데보다 12px 왼쪽 (left -159 + 234 = 75)
@@ -130,13 +129,9 @@ function ExerciseCard({ card }: { card: Card }) {
       </View>
       <View style={{ flexGrow: 1, marginTop: -14, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#000000', paddingTop: 16, paddingHorizontal: 12, paddingBottom: 14, alignItems: 'center', gap: 8 }}>
         <Txt face="display" size={17} align="center">{card.name}</Txt>
-        {/* 난이도 칩 TODO: 값 미정 */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface2 }}>
-          <Icon d={BARS} size={14} color={colors.accent} />
-          <Txt size={13}>난이도 [미정]</Txt>
-        </View>
+        {/* 난이도 칩: 값이 정해지지 않아 숨김 ('[미정]'이 사용자에게 보였음, 2026-12-07). 값이 정해지면 다시 둔다 */}
         {/* 스쿼트 기본 목표는 30회 × 1세트 (user-flows 1단계). 잠금 카드는 값 미정 TODO: 값 미정 */}
-        <Txt size={13} align="center">{on ? '30회 / 1세트' : '[횟수] / [세트]'}</Txt>
+        <Txt size={13} align="center">{on ? '30회 / 1세트' : '준비 중'}</Txt>
         <Txt size={13} align="center">{card.part}</Txt>
       </View>
       <View style={{ position: 'absolute', right: 12, top: 12, width: 30, height: 30, borderRadius: 999, backgroundColor: on ? colors.accent : '#D1D1D6', alignItems: 'center', justifyContent: 'center' }}>
