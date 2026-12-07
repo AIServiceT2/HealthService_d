@@ -33,6 +33,7 @@ import {
 import { workoutParams } from '../../src/workout/params';
 import { appendRep, canOfferRetry, mergeRetry, retryFinished, retryTarget, tally } from '../../src/workout/retry';
 import { SQUAT_REASON_TEXT, SquatCounter, rawKneeAngle, squatHint, type SquatReason } from '../../src/workout/squatCounter';
+import { LivenessWatcher, livenessHint, type LivenessState } from '../../src/workout/liveness';
 import { WEB_CAMERA_SUPPORTED, WebCamera } from '../../src/workout/WebCamera';
 import { WEB_POSE_MODEL_VERSION, type WebCameraInfo, type WebCameraStatus } from '../../src/workout/webCameraTypes';
 
@@ -113,6 +114,11 @@ export default function CameraSession() {
   const counter = useRef<SquatCounter | null>(null);
   const camInfo = useRef<WebCameraInfo | null>(null);
   const realFrames = useRef(false); // 실제 카메라 프레임을 보냈는지 (가짜 좌표와 섞지 않는다)
+  // 웹: 시작 전 동작 확인(손 들기)도 카메라로 한다. 서버 AI가 이 시간대 좌표로 다시 확인하므로 좌표도 같이 보낸다 (2026-12-07)
+  const watcher = useRef<LivenessWatcher | null>(null);
+  const [livenessState, setLivenessState] = useState<LivenessState | null>(null);
+  const [livenessSeen, setLivenessSeen] = useState(false);
+  const [camOk, setCamOk] = useState(false); // 웹 카메라가 한 번이라도 준비됐고 그 뒤 실패하지 않음
   const idempotencyKey = useRef(uuidV4()); // 제출을 다시 보낼 때도 같은 키 (API-026)
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -125,6 +131,8 @@ export default function CameraSession() {
         ? { type: params.targetType, id: params.targetId } : undefined;
       const started = await game.startSession({ exerciseCode, goal: { reps: goalReps, sets: goalSets }, target });
       setSession(started);
+      watcher.current = new LivenessWatcher(started.liveness.action);
+      setLivenessState(null); setLivenessSeen(false);
       setSecondsLeft(started.liveness.timeoutSec);
       setPhase('liveness');
     } catch (e) {
@@ -133,7 +141,14 @@ export default function CameraSession() {
     }
   }, [exerciseCode, params.targetId, params.targetType, goalReps, goalSets]);
 
-  useEffect(() => { if (!cameraDenied) void start(); }, [start, cameraDenied]);
+  // 웹 카메라는 카메라·자세 모델이 준비된 뒤에 세션을 시작한다. 동작 확인 제한 시간(10초)이 세션 시작부터 흐르기 때문
+  const camSettled = camStatus === 'ready' || camStatus === 'modelFailed' || camStatus === 'unavailable';
+  const startedOnce = useRef(false);
+  useEffect(() => {
+    if (cameraDenied || startedOnce.current || (useWebCamera && !camSettled)) return;
+    startedOnce.current = true;
+    void start();
+  }, [start, cameraDenied, useWebCamera, camSettled]);
 
   // 무작위 동작 제한 시간 표시 (판정은 서버 시각 기준, API-021)
   useEffect(() => {
@@ -196,9 +211,23 @@ export default function CameraSession() {
       setLivenessPassed(res.passed);
       setPhase('counting');
     } catch (e) {
+      // 확인 실패(422 LIVENESS_FAILED)는 서버가 결과(통과 못 함)를 저장한 것이라 오류가 아니다.
+      // 다시 보낼 수 없으니(retryAllowed false) 운동은 그대로 하고 자동 승인만 안 된다 (US-03).
+      // 전에는 오류로 보고 이 화면에 멈췄다 (2026-12-07)
+      if (e instanceof HttpError && e.code === 'LIVENESS_FAILED') {
+        setLivenessPassed(false);
+        setPhase('counting');
+        return;
+      }
       setActionError(errorMessage(e, '동작 확인 결과를 보내지 못했어요.'));
     } finally { setBusy(false); }
   };
+
+  // 웹 카메라가 지시한 손을 1초 유지한 것을 보면 동작 확인 결과를 바로 보낸다 (한 번만)
+  useEffect(() => {
+    if (livenessSeen && phase === 'liveness' && !busy) void sendLiveness(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [livenessSeen]);
 
   // 첫 세션 / 다시 하기 구분
   const firstRound = firstRoundLength == null ? reps : reps.slice(0, firstRoundLength);
@@ -227,7 +256,14 @@ export default function CameraSession() {
     camInfo.current = info;
     realFrames.current = true;
     frames.current.push(f);
+    // 서버는 모든 프레임으로 다시 세므로 판정기에도 모든 프레임을 넣고, 렙은 운동 중에만 기록한다
     const events = counter.current.update(f);
+    if (phaseRef.current === 'liveness') {
+      const st = watcher.current?.update(f, info.width, info.height) ?? null;
+      if (st === 'passed') setLivenessSeen(true);
+      if (f.t - hintAt.current >= 200 || st === 'passed') { hintAt.current = f.t; setLivenessState(st); }
+      return;
+    }
     if (f.t - hintAt.current >= 200) {
       hintAt.current = f.t;
       setHint(squatHint(rawKneeAngle(f, info.width, info.height) != null, counter.current.angle));
@@ -239,6 +275,9 @@ export default function CameraSession() {
   }, []);
   const onCamStatus = useCallback((status: WebCameraStatus) => {
     setCamStatus(status);
+    // 화면이 바뀌어 카메라가 다시 켜질 때 잠깐 'loading'이 와도 카메라 화면을 유지한다
+    if (status === 'ready') setCamOk(true);
+    else if (status !== 'loading') setCamOk(false);
     if (status === 'denied') setPhase('cameraDenied');
   }, []);
 
@@ -314,7 +353,17 @@ export default function CameraSession() {
   const skill = skillName(exerciseCode);
 
   // ── 준비 · 시작 실패 ───────────────────────────────────────────────
-  if (phase === 'starting') return <Screen><Loading label="카메라와 세션을 준비하는 중" /></Screen>;
+  if (phase === 'starting') return (
+    <Screen>
+      <Loading label="카메라와 세션을 준비하는 중" />
+      {/* 웹: 세션을 시작하기 전에 카메라·자세 모델을 미리 준비한다 (화면에는 보이지 않음) */}
+      {useWebCamera && (
+        <View style={{ position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' }}>
+          <WebCamera running={false} width={1} height={1} onFrame={onCamFrame} onStatus={onCamStatus} />
+        </View>
+      )}
+    </Screen>
+  );
   if (phase === 'failed') return (
     <Screen>
       <View style={{ position: 'absolute', left: 20, top: 52 }}><CloseButton label="닫기" onPress={quit} /></View>
@@ -448,10 +497,20 @@ export default function CameraSession() {
               <CloseButton onPress={quit} />
               <CamChip label="영상 저장 안 함" muted small />
             </View>
-            <View style={{ alignSelf: 'center', alignItems: 'center', gap: 10 }}>
-              <LivenessFigure action={action} />
-              <Txt size={13} color={colors.textSecondary}>얼굴은 인식하지 않습니다</Txt>
-            </View>
+            {useWebCamera && camOk ? (
+              // 웹: 실제 카메라로 손 들기를 확인한다 (정면). 좌표도 서버로 보낸다 (서버 AI가 다시 확인)
+              <View style={{ alignSelf: 'center', alignItems: 'center', gap: 8 }}>
+                <WebCamera running={!paused} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
+                <Txt size={13} color={livenessHint(livenessState).ok ? colors.textSecondary : colors.warning} align="center">
+                  {livenessHint(livenessState).text}
+                </Txt>
+              </View>
+            ) : (
+              <View style={{ alignSelf: 'center', alignItems: 'center', gap: 10 }}>
+                <LivenessFigure action={action} />
+                <Txt size={13} color={colors.textSecondary}>얼굴은 인식하지 않습니다</Txt>
+              </View>
+            )}
             <View />
           </View>
 
@@ -473,12 +532,18 @@ export default function CameraSession() {
             >
               <View style={{ width: `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`, height: '100%', backgroundColor: colors.accent }} />
             </View>
-            {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 줄을 지운다 (시안의 '다음 화면' 자리) */}
+            {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 줄을 지운다 (시안의 '다음 화면' 자리).
+                웹 카메라가 준비되면 손 들기를 카메라가 확인하므로 건너뛰기(자동 승인 안 됨)만 둔다 */}
             <View style={{ flexDirection: 'row', gap: 8, height: 44, alignItems: 'center' }}>
-              {busy ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Spinner /></View> : <>
-                <DevButton label="[개발] 지시 동작 함" onPress={() => void sendLiveness(true)} />
-                <DevButton label="[개발] 다른 동작" on={false} onPress={() => void sendLiveness(false)} />
-              </>}
+              {busy ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Spinner /></View>
+                : useWebCamera && camOk ? (
+                  livenessSeen
+                    ? <DevButton label="다시 보내기" onPress={() => void sendLiveness(true)} />
+                    : <DevButton label="건너뛰기 (자동 승인 안 됨)" on={false} onPress={() => void sendLiveness(false)} />
+                ) : <>
+                  <DevButton label="[개발] 지시 동작 함" onPress={() => void sendLiveness(true)} />
+                  <DevButton label="[개발] 다른 동작" on={false} onPress={() => void sendLiveness(false)} />
+                </>}
             </View>
           </View>
         </View>
@@ -649,7 +714,7 @@ export default function CameraSession() {
           {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 블록을 지운다.
               웹에서 실제 카메라 프레임이 들어오면 렙 버튼은 숨긴다 (가짜 좌표와 섞이면 서버 재계산이 어긋남) */}
           <DevPanel>
-            {!(useWebCamera && camStatus === 'ready') && (
+            {!(useWebCamera && camOk) && (
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 <DevButton label="인정 렙 +1" onPress={() => addRep(true)} />
                 <DevButton label="미인정 렙" on={false} onPress={() => addRep(false)} />
