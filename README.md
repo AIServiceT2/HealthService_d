@@ -6,6 +6,13 @@
 
 폰 카메라 앞에서 스쿼트를 하면 기기 안의 자세 인식 모델이 한 개씩 세고, 서버가 같은 기준으로 다시 계산해 AI 확신도가 기준 이상이면 바로 승인합니다. 보상은 한 번만 반영되고, 한 횟수만큼 캐릭터가 공격하는 리플레이를 봅니다. AI가 애매하다고 본 기록만 지인·길드장에게 확인을 요청합니다. 영상은 기기 밖으로 보내지 않습니다 (출처: [PRD](docs/PRD.md) 2절, [mvp-scope.md](docs/decisions/mvp-scope.md)).
 
+### 📱 Android 앱 받기 (APK)
+
+**[⬇️ 전운시 APK 다운로드](https://expo.dev/artifacts/eas/Db9UdDrmB6pKDeLv3h22Tj8swUrlu7C946fuyo11r84.apk)** — 폰에서 링크를 열어 받고, 파일을 열어 설치합니다 ("출처를 알 수 없는 앱" 설치 허용 필요).
+
+- 2026-12-08 EAS Build(`preview` 프로필)로 만든 시연용 APK. 서버 `https://api.junggeonu.xyz`에 붙습니다. 안드로이드 전용이며 아이폰은 설치할 수 없습니다.
+- APK 안에 카메라·자세 인식 라이브러리와 MoveNet 모델이 들어 있는 것은 확인했지만, **실제 폰에서 설치·실행한 기록은 아직 없습니다** (`확인 필요`). 새로 빌드하는 방법은 [4. 앱](#4-앱-mobile).
+
 목차: [이 저장소 읽는 법](#이-저장소-읽는-법) · [필요한 것](#필요한-것) · [빠른 실행](#빠른-실행) · [문서 지도](#문서-지도) · [팀](#팀) · [작업 규칙](#작업-규칙)
 
 ---
@@ -162,6 +169,18 @@ EXPO_PUBLIC_API_URL=http://localhost:8000 EXPO_PUBLIC_USE_MOCK=false npx expo st
 - 웹은 **화면 확인용**입니다. 서비스는 Android 앱이고 웹은 만들지 않습니다 (STACK.md 최종 선택. `react-native-web`이 들어 있는 이유는 STACK.md '결정과 다르게 된 것' 표). 카메라·자세 인식은 웹에서 실제 폰과 다르게 동작할 수 있습니다.
 - 서버 없이 화면만 볼 때는 `EXPO_PUBLIC_USE_MOCK=true`.
 - 같은 날 `npm test` 56 pass, `npm run typecheck` 오류 없음 (브랜치 `fix/layout-alignment`, PR #229).
+
+**시연용 APK 빌드 (EAS Build, 2026-12-08 성민규 빌드 성공)** — Android SDK 없이 Expo 서버에서 빌드합니다. Expo 계정 로그인 필요 (`npx eas-cli login`).
+
+```bash
+cd mobile
+npx eas-cli build -p android --profile preview
+# 끝나면 나오는 링크에서 APK 다운로드 (expo.dev 빌드 페이지의 Download / Install)
+```
+
+- 서버 주소·mock 여부는 `mobile/eas.json`의 `preview.env`에 있고 **빌드할 때 APK 안에 고정**됩니다. 주소를 바꾸면 다시 빌드해야 합니다.
+- 서명 키는 Expo 서버가 만들어 Expo 계정에 보관합니다 (저장소에 넣지 않음).
+- 빌드 링크의 보관 기간은 `확인 필요`. 링크가 만료되면 다시 빌드해 맨 위 다운로드 링크를 바꿉니다.
 
 **Android 폰 (개발 빌드)**
 
