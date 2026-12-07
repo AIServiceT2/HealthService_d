@@ -213,7 +213,7 @@ function MiniHome({ nickname, leader }: { nickname: string; leader: boolean }) {
       <View style={abs({ left: 16, top: 150, width: 30, height: 280, borderTopRightRadius: 18, borderBottomRightRadius: 18, borderWidth: 1.5, borderLeftWidth: 0, borderColor: '#3A3A3C' })} />
       <View style={abs({ left: 36, top: 140, width: 200, height: 300, borderRadius: 20, borderWidth: 1.5, borderColor: colors.accent })} />
       <View style={abs({ left: 42, top: 148, width: 200, height: 284, borderRadius: 16, backgroundColor: colors.accent })} />
-      <Txt face="display" size={20} color="#000000" style={abs({ left: 56, top: 396 })}>스쿼트 길드</Txt>
+      <Txt face="display" size={20} color="#000000" style={abs({ left: 56, top: 396 })}>맨몸 운동 길드</Txt>
       <View style={abs({ left: 22, top: 470, width: 28, height: 28, borderRadius: 999, backgroundColor: colors.textDisabled })} />
       {/* 시안은 '길드장 [닉네임]'. 실제 내 닉네임을 넣되, 길드장이 아니면 '나'로 표시한다 */}
       <Txt size={13} color={colors.textTertiary} style={abs({ left: 58, top: 468 })}>{leader ? '길드장' : '나'}</Txt>

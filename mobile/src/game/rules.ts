@@ -1,4 +1,5 @@
 // 화면에서 쓰는 순수 규칙. 화면 문구는 DESIGN.md 4절 [제안], 판단 기준은 backlog·API.md를 따른다.
+import { EXERCISE_CATALOG } from '../workout/catalog';
 import type { Frame, Keypoint, SubmissionStatus } from '../api/game';
 
 export type Tone = 'lime' | 'warn' | 'danger' | 'muted';
@@ -19,11 +20,19 @@ export const STATUS_COPY: Record<SubmissionStatus, { chip: string; message: stri
 export const statusCopy = (status: string) =>
   STATUS_COPY[status as SubmissionStatus] ?? { chip: status, message: status, tone: 'muted' as Tone };
 
-export const EXERCISE_NAMES: Record<string, string> = { SQUAT: '스쿼트' };
+// 운동 이름: AI 엔진이 판정할 수 있는 15종 (src/workout/catalog.ts, 2026-12-07 스쿼트 1종에서 넓힘)
+export const EXERCISE_NAMES: Record<string, string> = Object.fromEntries(EXERCISE_CATALOG.map((e) => [e.code, e.name]));
 export const exerciseName = (code: string) => EXERCISE_NAMES[code] ?? code;
 
-// 스쿼트 스킬 이름 (PRD 2절 '충격파 스톰프 ×30'). 다른 운동은 MVP 제외
-export const skillName = (code: string) => (code === 'SQUAT' ? '충격파 스톰프' : exerciseName(code));
+// 운동별 스킬 이름. 스쿼트는 PRD 2절 '충격파 스톰프 ×30', 나머지는 2026-12-07 가안 [가정·팀 확인 필요].
+// 서버 backend/app/modules/llm/rules.py SKILL_BY_EXERCISE와 같아야 한다 (L3 서사 검사가 다른 스킬명을 거른다)
+export const SKILL_NAMES: Record<string, string> = {
+  SQUAT: '충격파 스톰프', LUNGE: '돌진 베기', SIDE_LUNGE: '측면 회전 베기', GLUTE_BRIDGE: '대지 올려치기',
+  SIDE_LEG_LIFT: '회오리 발차기', DONKEY_KICK: '뒷발 강타', CALF_RAISE: '도약 찍기', PUSHUP: '철권 연타',
+  INVERTED_SHOULDER_PRESS: '역풍 장벽', SITUP: '복근 포격', REVERSE_CRUNCH: '낙하 회전', BIRD_DOG: '쌍익 일섬',
+  SUPERMAN: '비상 돌격', HIGH_KNEE: '질풍 무릎차기', MOUNTAIN_CLIMBER: '산악 연격',
+};
+export const skillName = (code: string) => SKILL_NAMES[code] ?? exerciseName(code);
 
 // 데모 던전 ID (backend battle/catalog.py DEMO_DUNGEON_ID: 앱이 target으로 그대로 쓰도록 고정) [가안]
 export const DEMO_DUNGEON_ID = '3d1f6c2a-5b7e-4c1a-9f0e-2a8b6d4c1e70';

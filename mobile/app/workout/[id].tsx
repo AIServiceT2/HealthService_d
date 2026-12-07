@@ -1,4 +1,5 @@
 // 개발용 보상 미리보기 (첫 기능 US-02 화면, src/api/submissions 목데이터 지원). 디자인 키트로 모양만 맞춤.
+import { exerciseName } from '../../src/game/rules';
 import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -43,7 +44,7 @@ export default function Preview() {
       {busy && <View accessibilityLiveRegion="polite" style={styles.row}><ActivityIndicator color={DS.accent} /><Text style={T.foot}>기록을 확인하고 있어요…</Text></View>}
       {!!error && <View accessibilityRole="alert" style={styles.card}><Text style={styles.error}>{error}</Text><Text style={T.foot}>처리 결과가 불확실하면 다시 조회해 주세요.</Text></View>}
       {record && <>
-        <View style={styles.row}><Tag label={STATUS_TEXT[record.status] ?? record.status} tone={prepared ? 'solid' : 'muted'} /><Text style={T.foot}>{record.exercise_type === 'SQUAT' ? '스쿼트' : record.exercise_type}</Text></View>
+        <View style={styles.row}><Tag label={STATUS_TEXT[record.status] ?? record.status} tone={prepared ? 'solid' : 'muted'} /><Text style={T.foot}>{exerciseName(record.exercise_type)}</Text></View>
         <View style={styles.card}>
           <Text style={T.foot}>인정된 운동</Text>
           <Text style={styles.count}>{record.counted_reps}<Text style={styles.unit}> 회</Text></Text>

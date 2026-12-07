@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { Icon, PrimaryButton, Screen, Scrim, Txt, colors, PopIn } from '../../src/ui/kit';
 import { workoutParams } from '../../src/workout/params';
+import { findExercise, josa, viewHint } from '../../src/workout/catalog';
 
 // 안내 4줄 (시안 아이콘·문구. 정해지지 않은 각도 값은 사용자에게 보이지 않게 뺌, 2026-12-02)
 const TIPS: { d: string; title: string; desc: string }[] = [
@@ -29,6 +30,12 @@ const TIPS: { d: string; title: string; desc: string }[] = [
 
 export default function CameraGuide() {
   const params = workoutParams(useLocalSearchParams());
+  // 2026-12-07: 스쿼트 외 운동은 세 번째 안내를 그 운동의 촬영 방향으로 바꾼다 (src/workout/catalog.ts)
+  const info = findExercise(params.exerciseCode);
+  const tips = params.exerciseCode === 'SQUAT' || !info ? TIPS : TIPS.map((t, i) => (i !== 2 ? t : {
+    ...t, title: `손 들기는 정면, ${info.view === 'FRONT' ? `${info.name}도 정면` : `${josa(info.name, '은', '는')} 옆모습`}`,
+    desc: `시작할 때 손 들기는 서서 카메라를 정면으로 보고 합니다. 그다음 ${viewHint(info)}`,
+  }));
   return (
     <Screen bg="transparent">
       <Scrim color="rgba(0, 0, 0, 0.72)" />
@@ -43,7 +50,7 @@ export default function CameraGuide() {
         <Txt size={13} color={colors.textSecondary} style={{ marginTop: 6 }}>시작하기 전에 한 번만 확인해 주십시오</Txt>
 
         <View style={{ marginTop: 20, gap: 16 }}>
-          {TIPS.map((t) => (
+          {tips.map((t) => (
             <View key={t.title} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
               <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon d={t.d} size={22} color={colors.accent} />

@@ -5,6 +5,8 @@
 
 from enum import StrEnum
 
+from app.modules.workout_session.catalog import EXERCISES
+
 
 class SubmissionStatus(StrEnum):
     SUBMITTED = "SUBMITTED"
@@ -21,8 +23,9 @@ class SubmissionStatus(StrEnum):
 # 운동 종류 값 표기는 미정 (DATA-MODEL.md '아직 정하지 못한 것') — 팀 확인 필요
 EXERCISE_SQUAT = "SQUAT"
 
-# 타격 단위: 스쿼트 1회 = 1타 (user-flows.md 4단계, 03 R9)
-HIT_UNIT = {EXERCISE_SQUAT: 1}
+# 타격 단위: 스쿼트 1회 = 1타 (user-flows.md 4단계, 03 R9).
+# 2026-12-07: 다른 운동도 1회(번갈아 하는 운동은 양쪽 1번씩 = 1렙, ai D-83) = 1타로 둔다 [가정·팀 확인 필요]
+HIT_UNIT = {code: 1 for code in EXERCISES}
 
 # '같은 시간대 활성 제출건'(노션 API-026 DUPLICATE_SUBMISSION, 03 R3)에서 '활성'으로 보는 상태 [가정·팀 확인 필요].
 # 취소·반려·종료·회수된 건은 겹쳐도 새 제출을 막지 않는다

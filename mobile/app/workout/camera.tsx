@@ -12,7 +12,10 @@
 // 시작 전 손 들기도 서버와 같은 규칙(src/workout/liveness.ts)으로 카메라가 확인한다.
 // 개발용 입력 버튼과 가짜 좌표(devFrame)는 쓰지 않는다. 카메라를 못 쓰면(Expo Go·권한 거부·모델 실패) 운동을 시작하지 않고 안내한다.
 // 앱이 보내는 aiConfidence는 참고값(인정 렙 비율)이다. 서버가 좌표로 렙 수·확신도를 다시 계산해 그 값을 쓴다 (submission/ai_recount.py).
-// 판정 규칙이 스쿼트만 있어 다른 운동은 카메라로 셀 수 없다 (mvp-scope.md 제외 표).
+// 운동 15종 (2026-12-07, 성민규 요청으로 스쿼트 1종에서 넓힘): 앱 안 판정 규칙은 스쿼트만 있다(squatCounter.ts).
+// 다른 운동은 운동 중 3초마다 좌표 청크를 올리고(API-022) 서버 AI가 센 렙 수(운동 중 렙 수 API, 저장 안 함)를
+// 화면·음성 카운트에 쓴다. 판정 보류 '다시 하기'는 스쿼트만 하고, 다른 운동은 끝내면 바로 제출한다.
+// 제출 때는 clientRepCount 0을 보낸다 — 서버가 어차피 다시 세고, 앱 값이 서버보다 크면 거절되기 때문(SERVER_RECOUNT_MISMATCH).
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -21,6 +24,7 @@ import { game } from '../../src/auth/session';
 import type { Frame, PoseCapture, Rep, StartedSession, Submission, Target } from '../../src/api/game';
 import { HttpError } from '../../src/api/http';
 import { LIVENESS_LABELS, exerciseName, skillName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
+import { findExercise, josa, viewHint } from '../../src/workout/catalog';
 import { errorMessage } from '../../src/game/useLoad';
 import { ConfirmDialog, ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo, Spinner } from '../../src/ui/kit';
 import {
@@ -68,6 +72,15 @@ function cameraPoseCapture(frames: Frame[], info: WebCameraInfo): PoseCapture {
   };
 }
 
+// 서버 AI 카운트 주기 (스쿼트 외 운동). 짧을수록 빨리 보이지만 요청·AI 계산이 늘어난다 [제안]
+const LIVE_COUNT_MS = 3000;
+
+/** 미인정 사유 안내. 스쿼트는 앱 판정기 문구, 다른 운동은 같은 사유 코드(ai RepReason)를 일반 문구로 */
+function missText(exerciseCode: string, reason: SquatReason): string {
+  if (exerciseCode === 'SQUAT') return SQUAT_REASON_TEXT[reason];
+  return reason === 'OUT_OF_FRAME' ? '몸 전체가 화면에 보이게' : reason === 'TOO_FAST' ? '조금 더 천천히' : '동작을 더 크게';
+}
+
 /** 앱이 보내는 확신도 참고값 = 인정 렙 비율. 서버는 이 값을 쓰지 않고 좌표로 다시 계산한다 (submission/ai_recount.py) */
 function clientConfidence(reps: Rep[]): number {
   if (reps.length === 0) return 0;
@@ -84,8 +97,11 @@ export default function CameraSession() {
   const goalSets = Math.max(1, Number(params.sets) || 1);
   const totalGoal = goalReps * goalSets;
   const cameraDenied = raw.camera === 'denied';
-  // 카메라로 셀 수 있는지: 카메라 모듈이 있고(개발 빌드·웹) 판정 규칙이 있는 운동(스쿼트)
-  const useWebCamera = WEB_CAMERA_SUPPORTED && exerciseCode === 'SQUAT';
+  // 카메라로 셀 수 있는지: 카메라 모듈이 있고(개발 빌드·웹) AI가 판정할 수 있는 운동 (2026-12-07: 15종)
+  const info = findExercise(exerciseCode);
+  const useWebCamera = WEB_CAMERA_SUPPORTED && info != null;
+  // 스쿼트만 앱 안에서 센다. 다른 운동은 운동 중 서버 AI 카운트
+  const localCount = exerciseCode === 'SQUAT';
   const cameraBlocked = !cameraDenied && !useWebCamera;
 
   const [phase, setPhase] = useState<Phase>(cameraDenied ? 'cameraDenied' : 'starting');
@@ -124,6 +140,10 @@ export default function CameraSession() {
   const voiceCount = useRef(0); // 이번 단계(첫 세션 / 다시 하기)에서 인정된 렙 수
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
+  // 서버 AI 카운트 (스쿼트 외): 다 찬 청크는 한 번만 올리고, 마지막 청크는 매번 덮어쓴다 (같은 seq는 서버가 덮어씀)
+  const sentFull = useRef(0);
+  const liveBusy = useRef(false);
+  const [liveError, setLiveError] = useState(false);
 
   const start = useCallback(async () => {
     setStartError(null);
@@ -197,6 +217,7 @@ export default function CameraSession() {
     if (session) await game.discardSession(session.sessionId).catch(() => undefined);
     frames.current = [];
     counter.current = null; camInfo.current = null; setLastMiss(null);
+    sentFull.current = 0; setLiveError(false);
     idempotencyKey.current = uuidV4();
     setReps([]); setFirstRoundLength(null); setLivenessPassed(null); setPaused(false); setSession(null);
     voiceCount.current = 0;
@@ -246,19 +267,22 @@ export default function CameraSession() {
   const onCamFrame = useCallback((frame: Frame, info: WebCameraInfo) => {
     const last = frames.current.length > 0 ? frames.current[frames.current.length - 1].t : -Infinity;
     const f = frame.t > last ? frame : { ...frame, t: last + 1 }; // 시각은 엄격히 늘어나야 한다 (validate_time_order)
-    if (!counter.current) counter.current = new SquatCounter(info.width, info.height);
-    else counter.current.setSize(info.width, info.height);
     camInfo.current = info;
     frames.current.push(f);
-    // 서버는 모든 프레임으로 다시 세므로 판정기에도 모든 프레임을 넣고, 렙은 운동 중에만 기록한다
-    const events = counter.current.update(f);
+    // 스쿼트만 앱 안에서 센다. 서버는 모든 프레임으로 다시 세므로 판정기에도 모든 프레임을 넣고, 렙은 운동 중에만 기록한다
+    let events: ReturnType<SquatCounter['update']> = [];
+    if (localCount) {
+      if (!counter.current) counter.current = new SquatCounter(info.width, info.height);
+      else counter.current.setSize(info.width, info.height);
+      events = counter.current.update(f);
+    }
     if (phaseRef.current === 'liveness') {
       const st = watcher.current?.update(f, info.width, info.height) ?? null;
       if (st === 'passed') setLivenessSeen(true);
       if (f.t - hintAt.current >= 200 || st === 'passed') { hintAt.current = f.t; setLivenessState(st); }
       return;
     }
-    if (f.t - hintAt.current >= 200) {
+    if (localCount && counter.current && f.t - hintAt.current >= 200) {
       hintAt.current = f.t;
       setHint(squatHint(rawKneeAngle(f, info.width, info.height) != null, counter.current.angle));
     }
@@ -273,7 +297,41 @@ export default function CameraSession() {
         say([cueForMiss(exerciseCode, ev.reason)]);
       }
     }
-  }, [say, goalReps, goalSets, exerciseCode]);
+  }, [say, goalReps, goalSets, exerciseCode, localCount]);
+
+  // 스쿼트 외 운동: 운동 중 서버 AI 카운트. 좌표를 올리고 센 결과로 렙 목록·음성 카운트를 바꾼다
+  const liveTick = useCallback(async () => {
+    const info = camInfo.current;
+    if (!session || !info || liveBusy.current || frames.current.length === 0) return;
+    liveBusy.current = true;
+    try {
+      const size = session.chunkSpec.maxFrames;
+      const chunks = toChunks(frames.current, size);
+      for (let i = sentFull.current; i < chunks.length; i += 1) await game.uploadChunk(session.sessionId, i + 1, chunks[i]);
+      sentFull.current = Math.floor(frames.current.length / size);
+      const res = await game.liveCount(session.sessionId, cameraPoseCapture(frames.current, info));
+      if (phaseRef.current !== 'counting') return; // 그사이 끝내기를 눌렀으면 반영하지 않는다
+      setLiveError(false);
+      setReps((prev) => res.reps.map((r) => ({ repNo: r.repNo, counted: r.counted, ts: prev.find((p) => p.repNo === r.repNo)?.ts ?? new Date().toISOString() })));
+      const before = voiceCount.current;
+      if (res.countedReps > before) {
+        voiceCount.current = res.countedReps;
+        say(cuesForCountedRep(res.countedReps, goalReps, goalSets)); // 여러 개가 한꺼번에 늘면 마지막 횟수만 읽는다
+      }
+      const lastRep = res.reps[res.reps.length - 1];
+      setLastMiss(lastRep && !lastRep.counted && lastRep.reason ? (lastRep.reason as SquatReason) : null);
+    } catch {
+      setLiveError(true); // 운동은 계속한다. 최종 횟수는 제출 때 서버가 다시 센다
+    } finally {
+      liveBusy.current = false;
+    }
+  }, [session, say, goalReps, goalSets]);
+  useEffect(() => {
+    if (localCount || phase !== 'counting' || paused || !session) return;
+    const timer = setInterval(() => { void liveTick(); }, LIVE_COUNT_MS);
+    return () => clearInterval(timer);
+  }, [localCount, phase, paused, session, liveTick]);
+
   const onCamStatus = useCallback((status: WebCameraStatus) => {
     setCamStatus(status);
     // 화면이 바뀌어 카메라가 다시 켜질 때 잠깐 'loading'이 와도 카메라 화면을 유지한다
@@ -302,8 +360,10 @@ export default function CameraSession() {
       for (let i = 0; i < chunks.length; i += 1) await game.uploadChunk(session.sessionId, i + 1, chunks[i]);
       setSubmitStep(1);
       const res = await game.submitSession(session.sessionId, idempotencyKey.current, {
-        totalChunks: chunks.length, endedAt: new Date().toISOString(), clientRepCount: countedCount, reps,
-        aiConfidence: clientConfidence(reps), poseCapture: cameraPoseCapture(frames.current, info),
+        // 스쿼트 외: 렙은 서버만 센다 → 앱 값 0 (위 머리말)
+        totalChunks: chunks.length, endedAt: new Date().toISOString(),
+        clientRepCount: localCount ? countedCount : 0, reps: localCount ? reps : [],
+        aiConfidence: localCount ? clientConfidence(reps) : 0, poseCapture: cameraPoseCapture(frames.current, info),
       });
       setSubmitStep(2);
       go('Preview', { id: res.submissionId }, { replace: true });
@@ -317,7 +377,7 @@ export default function CameraSession() {
 
   // 운동 끝내기: 보류 렙이 있으면 (한 번만) 다시 하기를 묻고, 없으면 바로 제출한다
   const endSession = () => {
-    if (canOfferRetry(reps, firstRoundLength != null)) {
+    if (localCount && canOfferRetry(reps, firstRoundLength != null)) {
       setFirstRoundLength(reps.length);
       setPhase('held');
       return;
@@ -366,11 +426,11 @@ export default function CameraSession() {
   const skill = skillName(exerciseCode);
 
   // ── 카메라를 쓸 수 없음 ────────────────────────────────────────────
-  // Expo Go(카메라 네이티브 모듈 없음)·스쿼트 외 운동·카메라 없음·자세 모델 실패. 운동은 카메라로만 센다
+  // Expo Go(카메라 네이티브 모듈 없음)·판정할 수 없는 운동·카메라 없음·자세 모델 실패. 운동은 카메라로만 센다
   if (cameraBlocked || (phase === 'starting' && camBroken)) return (
     <StateLayout
       icon={STATE_ICON.cameraDenied} title="카메라로 셀 수 없습니다"
-      desc={exerciseCode !== 'SQUAT' ? `${exerciseName(exerciseCode)}는 아직 카메라 판정 기준이 없습니다.\n지금은 스쿼트만 셀 수 있습니다.`
+      desc={!info ? `${josa(exerciseName(exerciseCode), '은', '는')} 카메라 판정 기준이 없습니다.`
         : !WEB_CAMERA_SUPPORTED ? '이 앱에는 카메라 기능이 들어 있지 않습니다.\n개발 빌드(또는 시연용 APK)로 열어 주세요.'
           : camStatus === 'modelFailed' ? '자세 모델을 불러오지 못했습니다.\n인터넷 연결을 확인하고 다시 열어 주세요.'
             : '이 기기에서 카메라를 찾지 못했습니다.'}
@@ -527,7 +587,7 @@ export default function CameraSession() {
               <View style={{ alignSelf: 'center', alignItems: 'center', gap: 8 }}>
                 <WebCamera running={!paused} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
                 <Txt size={13} color={livenessHint(livenessState).ok ? colors.textSecondary : colors.warning} align="center">
-                  {livenessHint(livenessState).text}
+                  {!localCount && livenessState === 'passed' ? `확인됐어요! ${viewHint(info)}` : livenessHint(livenessState).text}
                 </Txt>
               </View>
             ) : (
@@ -700,8 +760,10 @@ export default function CameraSession() {
         {/* 실제 카메라 + 관절선. 영상은 저장·전송하지 않는다 */}
         <View style={{ alignSelf: 'center', alignItems: 'center', gap: 6 }}>
           <WebCamera running={!paused && (phase === 'counting' || retrying)} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
-          <Txt size={13} color={camStatus === 'ready' && (hint?.ok ?? true) ? colors.textSecondary : colors.warning} align="center">
-            {camStatus === 'ready' ? (hint?.text ?? '몸 전체가 보이게 옆으로 서 주세요')
+          <Txt size={13} color={camStatus === 'ready' && (localCount ? (hint?.ok ?? true) : !liveError) ? colors.textSecondary : colors.warning} align="center">
+            {camStatus === 'ready' ? (!localCount
+              ? (liveError ? '횟수를 받아오지 못했어요. 운동은 계속하세요 (끝나면 다시 셉니다)' : `${viewHint(info)} · 횟수는 몇 초마다 바뀌어요`)
+              : (hint?.text ?? '몸 전체가 보이게 옆으로 서 주세요'))
               : camStatus === 'modelFailed' ? '자세 모델을 받지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요'
                 : camStatus === 'unavailable' ? '이 기기에서 카메라를 찾지 못했어요'
                   : '카메라와 자세 모델을 준비하는 중'}
@@ -719,7 +781,7 @@ export default function CameraSession() {
             </View>
             {shownMiss > 0 && (
               <View accessibilityLiveRegion="polite" style={{ paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: colors.warning, backgroundColor: DIM }}>
-                <Txt w={600} size={14} color={colors.warning}>{shownMiss}회 미인정 · {SQUAT_REASON_TEXT[lastMiss ?? 'SHALLOW_DEPTH']}</Txt>
+                <Txt w={600} size={14} color={colors.warning}>{shownMiss}회 미인정 · {missText(exerciseCode, lastMiss ?? 'SHALLOW_DEPTH')}</Txt>
               </View>
             )}
           </View>

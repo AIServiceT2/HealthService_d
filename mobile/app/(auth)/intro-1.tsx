@@ -16,7 +16,7 @@ const JOINTS: [number, number][] = [
 
 export default function Intro1() {
   return (
-    <IntroFrame prev="Intro3" next="Intro2" page={0} title={'카메라가 세는\n맨몸 운동'} desc={'카메라 앞에서 스쿼트를 하면 AI가 한 개씩 세고\n인정 여부를 바로 알려 줘요.'}>
+    <IntroFrame prev="Intro3" next="Intro2" page={0} title={'카메라가 세는\n맨몸 운동'} desc={'카메라 앞에서 맨몸 운동을 하면 AI가 한 개씩 세고\n인정 여부를 바로 알려 줘요.'}>
       <PhoneMock title="스쿼트 30회">
         {/* 카메라 화면: 몸 + 관절선 */}
         <Img src="start_body_3d" style={{ position: 'absolute', left: 54, top: 18, width: 110, height: 176 }} />
