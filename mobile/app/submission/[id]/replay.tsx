@@ -9,6 +9,7 @@ import { ErrorState, Img, Loading, Screen, SecondaryButton, Tap, Txt, colors, us
 import { BottomStack, Col } from '../../../src/submission/design';
 import { REPLAY_MAX_SECONDS, scheduleHits } from '../../../src/game/rules';
 import { useLoad } from '../../../src/game/useLoad';
+import { attackImg } from '../../../src/home/design';
 
 // 시안 filter: drop-shadow(0 0 14px rgba(185,253,80,0.28)) — 그림 윤곽을 따라 번지는 라임 빛 (웹·새 아키텍처 RN에서 그려짐)
 const BOSS_GLOW = { filter: 'drop-shadow(0 0 14px rgba(185, 253, 80, 0.28))' } as object;
@@ -30,7 +31,11 @@ export default function ReplayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const go = useGo();
   const toResult = () => go('ResultCard', { id }, { replace: true });
-  const { data, error, loading, reload } = useLoad(() => game.replay(id), [id]);
+  // 내 캐릭터 그림(바지·치마)을 고르려고 캐릭터도 함께 부른다. 실패해도 리플레이는 보여 준다
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
+    const [replay, character] = await Promise.all([game.replay(id), game.myCharacter().catch(() => null)]);
+    return { ...replay, avatarId: character?.avatarId ?? null };
+  }, [id]);
   const [combo, setCombo] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const done = useRef(false);
@@ -71,7 +76,7 @@ export default function ReplayScreen() {
       <TopRow onSkip={skip} />
       {loading
         ? <Loading label="리플레이를 준비하는 중" />
-        : <ErrorState message={error ?? '리플레이를 불러오지 못했어요'} onRetry={reload} />}
+        : <ErrorState message={error ?? '리플레이를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
       {/* 리플레이 준비 중에도 결과 보기 제공 (DESIGN.md 5절) */}
       <BottomStack><SecondaryButton label="결과 카드 보기" onPress={toResult} /></BottomStack>
     </Col>
@@ -102,10 +107,10 @@ export default function ReplayScreen() {
         {/* 전투 장면 */}
         <View style={{ flexGrow: 1, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 28, paddingBottom: 48 }}>
           <View accessible accessibilityLabel="내 캐릭터가 충격파 스톰프 중">
-            <Img src="boy_kick_r" style={{ width: 150, height: 132, marginLeft: -14 }} />
+            <Img src={attackImg(data.avatarId)} style={{ width: 150, height: 132, marginLeft: -14 }} />
           </View>
           <Animated.View accessible accessibilityLabel="적" style={[{ width: 160, height: 186, marginRight: -14, transform: [{ translateX: shakeX }] }, BOSS_GLOW]}>
-            <Img src="boss_attack" style={{ width: 160, height: 186 }} />
+            <Img src="boss_reaper" style={{ width: 160, height: 186 }} />
           </Animated.View>
           {/* 장식 그림이라 읽지 않는다 (accessibilityElementsHidden은 웹에서 경고가 나서 aria-hidden 사용) */}
           <View style={{ position: 'absolute', left: 25, bottom: 30 }} aria-hidden>

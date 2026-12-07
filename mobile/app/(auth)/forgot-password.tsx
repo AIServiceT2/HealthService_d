@@ -2,8 +2,7 @@
 // TODO: 비밀번호 재설정 API 없음 — 지금은 화면만 있고 코드를 보내지 않는다.
 import { useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
-import { BackButton, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
+import { BackButton, ICON, Icon, PrimaryButton, Screen, Tap, Txt, colors } from '../../src/ui/kit';
 import { ICON_B, PillField, StepArt, StepBar, StepTitle } from '../../src/onboarding/design';
 import { isEmail } from '../../src/onboarding/rules';
 
@@ -16,12 +15,8 @@ export default function ForgotPassword() {
 
       {/* 자물쇠 그림 */}
       <StepArt>
-        <Svg width={56} height={56} viewBox="0 0 56 56">
-          <Rect x={8} y={24} width={32} height={26} rx={6} fill="#FFFFFF" />
-          <Path d="M14 24v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#FFFFFF" strokeWidth={5} />
-          <Circle cx={24} cy={35} r={3.5} fill="#000000" />
-          <Rect x={22.5} y={36} width={3} height={7} rx={1.5} fill="#000000" />
-        </Svg>
+        {/* MingCute lock_line (2026-12-06: 직접 그린 자물쇠 → 공식 MingCute) */}
+        <Icon d={ICON.lock} size={56} color="#FFFFFF" />
       </StepArt>
 
       <StepTitle title="비밀번호를 잊으셨습니까?">괜찮습니다. 계정 이메일을 입력하면 6자리 코드를 보내 드립니다.</StepTitle>

@@ -13,7 +13,7 @@
 // 카메라 권한 거부 화면은 카메라 모듈이 붙을 때 권한 요청 결과로 phase 'cameraDenied'를 연결한다.
 // 지금은 경로 매개변수 camera=denied 로만 열 수 있다 (화면 확인용).
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, Platform, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { game } from '../../src/auth/session';
@@ -21,7 +21,7 @@ import type { Frame, PoseCapture, Rep, StartedSession, Submission, Target } from
 import { HttpError } from '../../src/api/http';
 import { LIVENESS_LABELS, devFrame, exerciseName, skillName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
 import { errorMessage } from '../../src/game/useLoad';
-import { ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo } from '../../src/ui/kit';
+import { ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo, Spinner } from '../../src/ui/kit';
 import {
   BottomStack, CamChip, CloseButton, Col, DIM, DevButton, DevPanel, H1, RewardHero, STATE_ICON, Skeleton, StatGrid, StateLayout,
 } from '../../src/workout/design';
@@ -424,7 +424,7 @@ export default function CameraSession() {
             </View>
             {/* 개발용 입력: 카메라·자세 모델이 붙으면 이 줄을 지운다 (시안의 '다음 화면' 자리) */}
             <View style={{ flexDirection: 'row', gap: 8, height: 44, alignItems: 'center' }}>
-              {busy ? <ActivityIndicator color={colors.accent} style={{ flex: 1 }} /> : <>
+              {busy ? <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><Spinner /></View> : <>
                 <DevButton label="[개발] 지시 동작 함" onPress={() => void sendLiveness(true)} />
                 <DevButton label="[개발] 다른 동작" on={false} onPress={() => void sendLiveness(false)} />
               </>}

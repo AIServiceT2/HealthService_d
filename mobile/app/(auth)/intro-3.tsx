@@ -1,35 +1,34 @@
-// 시안: design 2/screens/Intro3.html (02 소개·가입 · 소개 3)
+// 소개 3: 리플레이·결과 카드·교정 코멘트, 길드원과 함께 (F-06·F-13·F-01). 2026-12-06 이시은 요청(참고 이미지 6): 폰 화면 그림 + 태그.
 import { View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 import { Img, Txt, colors } from '../../src/ui/kit';
-import { IntroFrame } from '../../src/onboarding/design';
-
-// MingCute 하트
-const HEART = 'M18.494 3.801c2.095 1.221 3.569 3.7 3.504 6.592C21.86 16.5 13.5 21 12 21s-9.861-4.5-9.998-10.607c-.065-2.892 1.409-5.37 3.504-6.592C7.466 2.66 9.928 2.653 12 4.338c2.072-1.685 4.534-1.679 6.494-.537';
+import { FloatTag, IntroFrame, PhoneMock } from '../../src/onboarding/design';
 
 export default function Intro3() {
   return (
-    <IntroFrame next="Intro1" page={2} title="오늘의 운동, 결과 카드로 남깁니다" desc={'운동이 끝나면 리플레이와 결과 카드로\n성장을 바로 확인할 수 있습니다.'}>
-      {/* 기울어진 결과 카드 */}
-      <View
-        style={{
-          position: 'absolute', left: 112, top: 180, width: 172, height: 206, paddingTop: 12, paddingHorizontal: 12, paddingBottom: 40,
-          borderRadius: 16, backgroundColor: colors.surface2, transform: [{ rotate: '-6deg' }],
-          shadowColor: '#000000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.5, shadowRadius: 24, elevation: 10,
-        }}
-      >
-        <View style={{ flex: 1, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
-      </View>
-      <Img src="boy_kick_r" style={{ position: 'absolute', left: 118, top: 206, width: 150, height: 132, transform: [{ rotate: '-6deg' }] }} />
-      <Svg width={30} height={30} viewBox="0 0 24 24" style={{ position: 'absolute', left: 262, top: 186 }}>
-        <Path d={HEART} fill={colors.accent} fillRule="evenodd" />
-      </Svg>
-      <Svg width={22} height={22} viewBox="0 0 24 24" style={{ position: 'absolute', left: 104, top: 322 }}>
-        <Path d={HEART} fill={colors.accent} fillRule="evenodd" />
-      </Svg>
-      <View style={{ position: 'absolute', left: 250, top: 324, height: 28, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center', transform: [{ rotate: '6deg' }] }}>
-        <Txt w={800} size={13} color={colors.onAccent} style={{ lineHeight: 28 }}>30 HIT</Txt>
-      </View>
+    <IntroFrame prev="Intro2" next="Intro1" page={2} title={'결과 카드로 남기고\n길드와 이어 가요'} desc={'운동이 끝나면 리플레이와 결과 카드,\n다음에 고칠 점까지 바로 확인해요.'}>
+      <PhoneMock title="전투 결과">
+        <View style={{ position: 'absolute', left: 14, right: 14, top: 12, height: 150, borderRadius: 16, backgroundColor: '#1C1C1E', overflow: 'hidden' }}>
+          <Img src="boy_kick" style={{ position: 'absolute', left: 30, top: 10, width: 140, height: 124 }} />
+          <View style={{ position: 'absolute', right: 8, top: 8, height: 22, paddingHorizontal: 8, borderRadius: 999, backgroundColor: colors.accent, justifyContent: 'center' }}>
+            <Txt w={700} size={11} color={colors.onAccent}>30 HIT</Txt>
+          </View>
+        </View>
+        {/* 결과 카드 수치 줄 */}
+        <View style={{ position: 'absolute', left: 14, right: 14, top: 172, flexDirection: 'row', gap: 6 }}>
+          {['경험치', '피해', '아이템'].map((k) => (
+            <View key={k} style={{ flex: 1, height: 38, borderRadius: 10, borderWidth: 1, borderColor: '#38383A', alignItems: 'center', justifyContent: 'center' }}>
+              <Txt size={9} color="#98989F">{k}</Txt>
+            </View>
+          ))}
+        </View>
+        <View style={{ position: 'absolute', left: 14, right: 14, bottom: 14, height: 34, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt w={700} size={12} color={colors.onAccent}>리플레이 보기</Txt>
+        </View>
+      </PhoneMock>
+      <FloatTag left={28} top={306} label="#리플레이" rotate={-4} />
+      <FloatTag left={208} top={294} label="#결과 카드" rotate={3} />
+      <FloatTag left={40} top={372} label="#자세 교정 코멘트" />
+      <FloatTag left={226} top={362} label="#길드원과 함께" rotate={-2} />
     </IntroFrame>
   );
 }

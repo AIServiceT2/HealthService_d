@@ -24,12 +24,14 @@ export const colors = {
   scrim: 'rgba(0, 0, 0, 0.7)', // 팝업 뒤 어둡게
 } as const;
 
+// 2026-12-06 이시은 요청: 글꼴을 모두 IBM Plex Sans KR(OFL)로 바꿈. 제목·숫자·로고도 같은 글꼴의 Bold를 쓴다.
 export const fonts = {
-  display: 'GmarketSans-Bold',  // 화면 제목·큰 숫자
-  regular: 'Pretendard-Regular',
-  semibold: 'Pretendard-SemiBold',
-  bold: 'Pretendard-Bold',
-  logo: 'BlackHanSans-Regular', // "전운시" 로고·슬로건만
+  display: 'IBMPlexSansKR-Bold',  // 화면 제목·큰 숫자
+  regular: 'IBMPlexSansKR-Regular',
+  medium: 'IBMPlexSansKR-Medium',
+  semibold: 'IBMPlexSansKR-SemiBold',
+  bold: 'IBMPlexSansKR-Bold',
+  logo: 'IBMPlexSansKR-Bold', // "전운시" 로고·슬로건
 } as const;
 
 export const fontSize = {
@@ -39,7 +41,7 @@ export const fontSize = {
   bodyLarge: 16,
   section: 17,   // 섹션 제목·상단 바 제목
   dialogTitle: 20,
-  title: 24,     // 화면 제목 (G마켓 산스)
+  title: 24,     // 화면 제목
   stat: 34,      // 요약 숫자 (애플 건강 스타일)
   hero: 56,      // 제출 중 인정 횟수
   repCount: 112, // 카메라 운동 렙 카운트

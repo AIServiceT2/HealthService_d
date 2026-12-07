@@ -16,10 +16,10 @@ const ROW_TOP = 263; // 캐릭터 줄 위치 (시안: 고른 캐릭터 top 266, 
 const ROW_H = 370;
 const BOY_NUDGE = 14;
 // 시안 그림: 바지 캐릭터 = char_boy, 치마 캐릭터 = char_girl
-const IMAGE_OF = { AVATAR_PANTS: 'char_boy', AVATAR_SKIRT: 'char_girl' } as const;
+const IMAGE_OF = { AVATAR_PANTS: 'char_boy_chibi', AVATAR_SKIRT: 'char_girl_chibi' } as const;
 const SLOTS = [
   ...AVATARS.map((a) => ({ id: a.id as string, label: a.label as string, src: IMAGE_OF[a.id], locked: false })),
-  { id: 'LOCKED', label: '잠긴 캐릭터', src: 'char_boy' as const, locked: true },
+  { id: 'LOCKED', label: '잠긴 캐릭터', src: 'char_boy_chibi' as const, locked: true },
 ];
 
 export default function Avatar() {
@@ -107,7 +107,7 @@ export default function Avatar() {
                 style={[
                   { width: on ? 232 : 192, height: on ? 362 : 320 },
                   // 시안: 바지 캐릭터 그림은 가운데에서 오른쪽으로 14 옮겨 놓여 있다 (그림 무게중심 보정)
-                  s.src === 'char_boy' && { transform: [{ translateX: BOY_NUDGE }] },
+                  s.src === 'char_boy_chibi' && { transform: [{ translateX: BOY_NUDGE }] },
                   !on && { opacity: 0.45 },
                   s.locked && { tintColor: '#2E2E2E', opacity: 1 },
                 ]}

@@ -18,7 +18,7 @@ export default function GuildRaidFail() {
       <Txt w={700} size={17} align="center" style={{ position: 'absolute', left: 72, right: 72, top: 60 }}>레이드 결과</Txt>
 
       {/* 살아남은 보스 + 도장 */}
-      <Img src="boss_attack" style={{ position: 'absolute', left: 125, top: 96, width: 140, height: 140 }} />
+      <Img src="boss_reaper" style={{ position: 'absolute', left: 125, top: 96, width: 140, height: 140 }} />
       {/* 시안: height 34 + 테두리 2px(content-box) = 38 */}
       <View style={{ position: 'absolute', left: 150, top: 196, height: 38, paddingHorizontal: 12, borderRadius: 10, backgroundColor: colors.surface2, borderWidth: 2, borderColor: colors.textDisabled, transform: [{ rotate: '-8deg' }] }}>
         <Txt face="display" size={17} color="#D1D1D6" style={{ lineHeight: 30 }}>미션 실패</Txt>

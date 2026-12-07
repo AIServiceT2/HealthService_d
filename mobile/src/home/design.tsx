@@ -42,8 +42,12 @@ export const CARD_SLOTS: CardSlot[] = [
 ];
 
 /** 시안 길드 카드 한 장. 카드 전체를 누르면 onPress. arrow면 시안 4번째 카드처럼 오른쪽 아래 검은 화살표 버튼. */
-export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '' }: {
+const BOOKMARK_FILL = 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22z'; // MingCute bookmark_fill
+
+export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '', bookmarked = false }: {
   slot: CardSlot; name: string; sub: string; count?: string; label: string; onPress: () => void; arrow?: boolean; photo?: string;
+  /** 저장한 길드면 사진 칸 오른쪽 위에 북마크 표시 (src/guild/bookmarks.ts) */
+  bookmarked?: boolean;
 }) {
   const c = slot;
   return (
@@ -51,6 +55,11 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
       <View style={{ width: '100%', height: c.photoH, borderRadius: 16, backgroundColor: c.photoBg, alignItems: 'center', justifyContent: 'center' }}>
         {/* TODO(API 없음): 길드 사진이 서버에 없어 빈 칸으로 둔다. photo 글이 있으면 그것만 보인다 */}
         {!!photo && <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>}
+        {bookmarked && (
+          <View style={{ position: 'absolute', right: 8, top: 8, width: 28, height: 28, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon d={BOOKMARK_FILL} size={14} color={colors.onAccent} />
+          </View>
+        )}
       </View>
       <View style={{ flexGrow: 1, paddingTop: 10, paddingHorizontal: 6, paddingBottom: 4, gap: 2 }}>
         <Txt w={700} size={17} color={c.nameColor} numberOfLines={1}>{name}</Txt>
@@ -137,8 +146,10 @@ const RING_LEN = 2 * Math.PI * RING_R;
  * guildId를 알면 '순위 보기'가 내 길드 상세로, 모르면 길드 홈으로 간다.
  * summary가 없으면(불러오는 중·실패) 숫자는 '—'.
  */
-export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar }: {
+export function AttendanceBody({ noGuild = false, guildId, summary, goal, goalAnswer, onEditGoal, avatar }: {
   noGuild?: boolean; guildId?: string | null; summary?: AttendanceSummary | null; goal?: number | null;
+  /** 온보딩 질문 3 답 ('3~4회' 등). 없으면 '주간 목표 정하기' */
+  goalAnswer?: string | null; onEditGoal?: () => void;
   avatar?: keyof typeof IMG;
 }) {
   const rank: { to: ScreenName; params?: Params } = guildId ? { to: 'GuildDetail', params: { id: guildId } } : { to: 'GuildHome' };
@@ -155,12 +166,22 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
         <Txt size={13} color={colors.textSecondary}>
           이번 달 출석 <Txt w={700} size={13} color={colors.accent}>{n(summary?.monthCount)}일</Txt>{'  |  '}연속 <Txt w={700} size={13} color={colors.accent}>{n(summary?.streak)}일</Txt>
         </Txt>
-        {/* 주간 목표: 온보딩 질문 3 답 (정하지 않았으면 '—') */}
-        <Txt face="display" size={20}>주 {goal ?? '—'}회 운동하기</Txt>
+        {/* 주간 목표: 온보딩 질문 3 답. 정하지 않았으면 여기서 정한다 (2026-12-06) */}
+        {summary === undefined || summary === null ? null : goalAnswer ? (
+          <Tap label={`주간 목표 주 ${goalAnswer} 운동하기, 바꾸기`} onPress={onEditGoal} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+            <Txt face="display" size={20}>주 {goalAnswer} 운동하기</Txt>
+            {onEditGoal ? <Txt size={13} color={colors.textTertiary}>바꾸기</Txt> : null}
+          </Tap>
+        ) : (
+          <Tap label="주간 목표 정하기" onPress={onEditGoal} style={{ alignSelf: 'flex-start', height: 34, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <Txt w={700} size={14} color={colors.onAccent}>주간 목표 정하기</Txt>
+            <Icon d={NEXT} size={16} color={colors.onAccent} />
+          </Tap>
+        )}
       </View>
       {/* 캐릭터 얼굴 (object-position: top → 위쪽 기준으로 잘라 보임) */}
       <View style={abs({ right: 20, top: 106, width: 48, height: 48, borderRadius: 999, overflow: 'hidden', backgroundColor: colors.surface2 })}>
-        <Img src={avatar ?? 'char_boy'} fit="stretch" style={{ width: 48, height: 48 * 601 / 385 }} />
+        <Img src={avatar ?? 'char_boy_chibi'} fit="stretch" style={{ width: 48, height: 48 * 601 / 385 }} />
       </View>
 
       {/* 이번 주 출석 카드 */}
@@ -216,7 +237,7 @@ export function AttendanceBody({ noGuild = false, guildId, summary, goal, avatar
               <Txt w={700} size={17}>길드 출석 레이스</Txt>
               <Txt size={13} color={colors.textSecondary}>이번 주 길드원과 출석을 비교합니다</Txt>
             </View>
-            <Tap to={rank.to} params={rank.params}><Txt size={13} color={colors.textSecondary}>순위 보기 ›</Txt></Tap>
+            <Tap to={rank.to} params={rank.params} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Txt size={13} color={colors.textSecondary}>순위 보기</Txt><Icon d={NEXT} size={14} color={colors.textSecondary} /></Tap>
           </View>
           <RaceTrack weekCount={summary?.weekCount ?? 0} />
         </>
@@ -272,8 +293,13 @@ function RaceTrack({ weekCount }: { weekCount: number }) {
 }
 
 // ── 캐릭터 그림 (가입 때 고른 avatarId: src/onboarding/draft.tsx AVATARS와 같은 값) ──
-const AVATAR_IMG: Record<string, keyof typeof IMG> = { AVATAR_PANTS: 'char_boy', AVATAR_SKIRT: 'char_girl' };
-export const avatarImg = (avatarId: string | null | undefined): keyof typeof IMG => (avatarId && AVATAR_IMG[avatarId]) || 'char_boy';
+const AVATAR_IMG: Record<string, keyof typeof IMG> = { AVATAR_PANTS: 'char_boy_chibi', AVATAR_SKIRT: 'char_girl_chibi' };
+export const avatarImg = (avatarId: string | null | undefined): keyof typeof IMG => (avatarId && AVATAR_IMG[avatarId]) || 'char_boy_chibi';
+const isSkirt = (avatarId: string | null | undefined) => avatarId === 'AVATAR_SKIRT';
+/** 내 정보의 큰 캐릭터 그림 (대검을 멘 모습) */
+export const heroImg = (avatarId: string | null | undefined): keyof typeof IMG => (isSkirt(avatarId) ? 'char_girl_sword' : 'char_boy_sword');
+/** 리플레이 공격 장면 (발차기) */
+export const attackImg = (avatarId: string | null | undefined): keyof typeof IMG => (isSkirt(avatarId) ? 'girl_kick' : 'boy_kick');
 
 // ── KST 날짜 계산 (서버의 일일 상한·기간 조회가 KST 기준, API.md 공통 규칙. src/home/parts.tsx에서 옮김) ──
 export const kstDateKey = (d: Date) => new Date(d.getTime() + KST_MS).toISOString().slice(0, 10);

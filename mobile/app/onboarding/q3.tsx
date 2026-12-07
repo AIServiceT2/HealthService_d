@@ -14,8 +14,7 @@ export default function OnboardQ3() {
   const { selected, toggle } = useChoices([], false);
   return (
     <OnboardFrame
-      progress="100%"
-      back
+      step={3} backTo="OnboardQ2"
       title={'일주일에 몇 번\n운동하고 싶으십니까?'}
       desc="목표에 맞춰 길드와 주간 보스를 추천해 드립니다."
       next="CharacterCreate"

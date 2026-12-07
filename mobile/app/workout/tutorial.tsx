@@ -12,7 +12,7 @@ import { BackButton, ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, Txt
 export default function Tutorial() {
   const params = useLocalSearchParams<{ exerciseCode?: string }>();
   const code = params.exerciseCode ?? 'SQUAT';
-  const { data, error, loading, reload } = useLoad(() => game.exercises(), []);
+  const { data, error, errorKind, loading, reload } = useLoad(() => game.exercises(), []);
 
   const exercise = data?.items.find((e) => e.code === code) ?? null;
   const knee = exercise?.criteria.kneeAngleMax;
@@ -38,7 +38,7 @@ export default function Tutorial() {
         </View>
 
         {!data ? (
-          loading ? <Loading label="판정 기준을 불러오는 중" /> : <ErrorState message={error ?? '판정 기준을 불러오지 못했어요'} onRetry={reload} />
+          loading ? <Loading label="판정 기준을 불러오는 중" /> : <ErrorState message={error ?? '판정 기준을 불러오지 못했어요'} kind={errorKind} onRetry={reload} />
         ) : (
           <>
             {/* 선 자세 → 앉은 자세 그림 */}

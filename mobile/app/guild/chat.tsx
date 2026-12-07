@@ -84,7 +84,7 @@ const TIME_STYLE = { marginBottom: 2 } as const;
 
 export default function GuildChat() {
   const insets = useSafeAreaInsets();
-  const { data, error: guildError, loading: guildLoading, reload: reloadGuild } = useMyGuild({ boss: false });
+  const { data, error: guildError, errorKind: guildErrorKind, loading: guildLoading, reload: reloadGuild } = useMyGuild({ boss: false });
   const guild = data?.guild ?? null;
   const guildId = guild?.id ?? null;
   const myId = data?.me.id ?? null;
@@ -303,7 +303,7 @@ export default function GuildChat() {
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         {header}
         {!data
-          ? (guildLoading ? <Loading /> : <ErrorState message={guildError ?? '길드 정보를 불러오지 못했어요'} onRetry={reloadGuild} />)
+          ? (guildLoading ? <Loading /> : <ErrorState message={guildError ?? '길드 정보를 불러오지 못했어요'} kind={guildErrorKind} onRetry={reloadGuild} />)
           : <EmptyState message={'아직 가입한 길드가 없어요.\n길드에 들어가면 길드원과 채팅할 수 있어요.'}
               action={<PrimaryButton label="길드 만들기" to="GuildCreate" style={{ marginTop: 8 }} />} />}
       </View>

@@ -14,7 +14,7 @@ export default function GuildRaidSuccess() {
       <Glow id="raidSuccessGlow" size={180} alpha={0.22} style={{ left: 105, top: 92 }} />
       {/* 시안 filter: grayscale(1) */}
       <View style={{ position: 'absolute', left: 130, top: 100, width: 130, height: 130, opacity: 0.35, filter: 'grayscale(1)' }}>
-        <Img src="boss_attack" style={{ width: 130, height: 130 }} />
+        <Img src="boss_reaper" style={{ width: 130, height: 130 }} />
       </View>
       {/* 시안: height 38 + 테두리 3px(content-box) = 44 */}
       <View style={{ position: 'absolute', left: 132, top: 148, height: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 3, borderColor: colors.accent, transform: [{ rotate: '-12deg' }] }}>

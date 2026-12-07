@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useDraft } from '../../src/onboarding/draft';
 import { MIN_SIGNUP_AGE, ageOn, daysInMonth, kstToday, toIsoDate } from '../../src/onboarding/rules';
-import { DateWheel, SignupHero, SignupTitle } from '../../src/onboarding/design';
+import { DateWheel, SignupTitle } from '../../src/onboarding/design';
 import { BackButton, PrimaryButton, Screen, colors, useGo } from '../../src/ui/kit';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -39,7 +39,6 @@ export default function Birth() {
 
   return (
     <Screen>
-      <SignupHero step={1} />
       <BackButton fallback="Login" />
       <SignupTitle title="생년월일을 입력하세요" accent="만 14세" rest="부터 가입할 수 있습니다." />
 

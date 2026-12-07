@@ -1,9 +1,9 @@
 // 앱 공통 화면 부품 (디자인 인수 자료 design 2 기준). 모든 화면은 이 부품과 src/theme/theme.ts 토큰으로 그린다.
 // 규칙: 색·크기는 src/theme/theme.ts 값을 쓰고, 시안에만 있는 값은 시안 숫자를 그대로 쓴다 (화면이 시안과 똑같아야 함).
-import { useRef, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, Animated as RNAnimated, Easing as RNEasing, Image, Modal, Platform, Pressable, StyleSheet, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { Animated as RNAnimated, Easing as RNEasing, Image, Modal, Platform, Pressable, StyleSheet, ScrollView, Text, View, useWindowDimensions, type ImageStyle, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { colors, fonts, radius, size, space } from '../theme/theme';
 import { ROUTES, type ScreenName } from './routes';
 import Animated, { Easing, FadeIn, FadeInUp, ReduceMotion, SlideInDown } from 'react-native-reanimated';
@@ -34,7 +34,7 @@ export { colors, fonts, radius, size, space };
 export const FRAME = size.screen;
 
 // ── 글꼴 ──────────────────────────────────────────────────────────────
-// 시안: 본문 Pretendard(400/600/700~900), 제목·큰 숫자 GmarketSans(Bold 한 가지), 로고 Black Han Sans.
+// 2026-12-06: 모든 글자를 IBM Plex Sans KR로 (400/500/600/700. 800·900은 700 파일로).
 // 안드로이드는 사용자 글꼴에 fontWeight를 같이 주면 시스템 글꼴로 바뀌므로, 굵기는 글꼴 파일로만 고른다.
 export type Weight = 400 | 500 | 600 | 700 | 800 | 900;
 export type Face = 'body' | 'display' | 'logo';
@@ -44,13 +44,14 @@ export function familyOf(face: Face = 'body', w: Weight = 400): string {
   if (face === 'logo') return fonts.logo;
   if (w >= 700) return fonts.bold;
   if (w >= 600) return fonts.semibold;
+  if (w >= 500) return fonts.medium;
   return fonts.regular;
 }
 
 type TxtProps = TextProps & {
   /** 시안 font-weight. 기본 400 */
   w?: Weight;
-  /** 'display' = 시안 font-family 'GmarketSans', 'logo' = 'Black Han Sans' */
+  /** 'display' = 제목·큰 숫자(IBM Plex Sans KR Bold), 'logo' = 로고 */
   face?: Face;
   /** 시안 font-size (px). 기본 14 */
   size?: number;
@@ -117,9 +118,11 @@ export function useGo() {
 const AnimatedPressable = RNAnimated.createAnimatedComponent(Pressable);
 
 /** 시안 <a href="X.html"> / 버튼. to가 없으면 onPress만 실행한다 (시안의 href="#"). */
-export function Tap({ to, params, replace, onPress, style, children, label, disabled }: {
+export function Tap({ to, params, replace, onPress, style, children, label, disabled, pressScale }: {
   to?: ScreenName; params?: Params; replace?: boolean; onPress?: () => void;
   style?: StyleProp<ViewStyle>; children?: ReactNode; label?: string; disabled?: boolean;
+  /** 누를 때 살짝 작아지는 비율 (버튼용 마이크로 인터랙션, 예: 0.96). 없으면 옅어지기만 한다 */
+  pressScale?: number;
 }) {
   const go = useGo();
   // 누르면 0.7까지 빠르게 옅어지고, 떼면 ease-out으로 천천히 돌아온다 (전에는 눌림이 즉시 깜박였음).
@@ -138,7 +141,10 @@ export function Tap({ to, params, replace, onPress, style, children, label, disa
         onPress?.();
         if (to) go(to, params, { replace });
       }}
-      style={[style as ViewStyle, { opacity: base === 1 ? press : RNAnimated.multiply(press, base) }]}
+      style={[style as ViewStyle, {
+        opacity: base === 1 ? press : RNAnimated.multiply(press, base),
+        ...(pressScale ? { transform: [{ scale: press.interpolate({ inputRange: [0.7, 1], outputRange: [pressScale, 1] }) }] } : null),
+      }]}
     >
       {children}
     </AnimatedPressable>
@@ -163,6 +169,12 @@ export const ICON = {
   back: 'M8.293 12.707a1 1 0 0 1 0-1.414l5.657-5.657a1 1 0 1 1 1.414 1.414L10.414 12l4.95 4.95a1 1 0 0 1-1.414 1.414l-5.657-5.657Z',
   arrowRight: 'm14.707 5.636 5.657 5.657a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 0 1-1.414-1.414l3.95-3.95H4a1 1 0 1 1 0-2h13.243l-3.95-3.95a1 1 0 1 1 1.414-1.414Z',
   check: 'M21.192 5.465a1 1 0 0 1 0 1.414L9.95 18.122a1.1 1.1 0 0 1-1.556 0l-5.586-5.586a1 1 0 1 1 1.415-1.415l4.95 4.95L19.777 5.465a1 1 0 0 1 1.414 0Z',
+  // 2026-12-06: 글자(›·−·+)로 쓰던 아이콘을 MingCute로 바꾸며 추가
+  next: 'M15.707 11.293a1 1 0 0 1 0 1.414l-5.657 5.657a1 1 0 1 1-1.414-1.414l4.95-4.95-4.95-4.95a1 1 0 0 1 1.414-1.414l5.657 5.657Z', // right_line
+  minus: 'M15.943 8A1 1 0 0 0 14 8.333V14H8.333A1 1 0 0 0 8 15.943V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zM10 16v3h9v-9h-3v4a2 2 0 0 1-2 2zM3 5a2 2 0 0 1 2-2h.75a1 1 0 0 1 0 2H5v.75a1 1 0 0 1-2 0zm4.75-1a1 1 0 0 1 1-1h1.5a1 1 0 1 1 0 2h-1.5a1 1 0 0 1-1-1m4.5 0a1 1 0 0 1 1-1H14a2 2 0 0 1 2 2v.667a1 1 0 1 1-2 0V5h-.75a1 1 0 0 1-1-1M4 7.75a1 1 0 0 1 1 1v1.5a1 1 0 1 1-2 0v-1.5a1 1 0 0 1 1-1m0 4.5a1 1 0 0 1 1 1V14h.667a1 1 0 1 1 0 2H5a2 2 0 0 1-2-2v-.75a1 1 0 0 1 1-1', // subtract_line
+  plus: 'M11 20a1 1 0 1 0 2 0v-7h7a1 1 0 1 0 0-2h-7V4a1 1 0 1 0-2 0v7H4a1 1 0 1 0 0 2h7z', // add_line
+  mail: 'M20 4a2 2 0 0 1 1.995 1.85L22 6v12a2 2 0 0 1-1.85 1.995L20 20H4a2 2 0 0 1-1.995-1.85L2 18V6a2 2 0 0 1 1.85-1.995L4 4zm0 3.414-6.94 6.94a1.5 1.5 0 0 1-2.12 0L4 7.414V18h16zM18.586 6H5.414L12 12.586z', // mail_line
+  lock: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4', // lock_line
   eyeOff: 'M3.05 9.31a1 1 0 1 1 1.914-.577c2.086 6.986 11.982 6.987 14.07.004a1 1 0 1 1 1.918.57 9.509 9.509 0 0 1-1.813 3.417L20.414 14A1 1 0 0 1 19 15.414l-1.311-1.311a9.116 9.116 0 0 1-2.32 1.269l.357 1.335a1 1 0 1 1-1.931.518l-.364-1.357c-.947.14-1.915.14-2.862 0l-.364 1.357a1 1 0 1 1-1.931-.518l.357-1.335a9.118 9.118 0 0 1-2.32-1.27l-1.31 1.312A1 1 0 0 1 3.585 14l1.275-1.275c-.784-.936-1.41-2.074-1.812-3.414Z',
 } as const;
 
@@ -194,11 +206,7 @@ export function Gradient({ stops, direction = 'down', style }: {
 export const IMG = {
   body_back: require('../../assets/publish/body_back.png'),
   body_front: require('../../assets/publish/body_front.png'),
-  boss_attack: require('../../assets/publish/boss_attack.png'),
-  boy_kick_r: require('../../assets/publish/boy_kick_r.png'),
   calves_back: require('../../assets/publish/calves_back.png'),
-  char_boy: require('../../assets/publish/char_boy.png'),
-  char_girl: require('../../assets/publish/char_girl.png'),
   g_cardio: require('../../assets/publish/g_cardio.png'),
   g_core: require('../../assets/publish/g_core.png'),
   g_lower: require('../../assets/publish/g_lower.png'),
@@ -207,11 +215,43 @@ export const IMG = {
   legs_front_v2: require('../../assets/publish/legs_front_v2.png'),
   legs_zoom: require('../../assets/publish/legs_zoom.png'),
   start_body_3d: require('../../assets/publish/start_body_3d.png'),
+  // 캐릭터·보스 (2026-12-06 이시은이 준 그림을 나눠 저장). 바지 = boy, 치마 = girl (src/home/design.tsx AVATAR_IMG)
+  char_boy_chibi: require('../../assets/publish/char_boy_chibi.png'), // 프로필·캐릭터 고르기
+  char_girl_chibi: require('../../assets/publish/char_girl_chibi.png'),
+  char_boy_sword: require('../../assets/publish/char_boy_sword.png'), // 내 정보 큰 그림
+  char_girl_sword: require('../../assets/publish/char_girl_sword.png'),
+  boy_kick: require('../../assets/publish/boy_kick.png'), // 리플레이·소개 공격 장면
+  girl_kick: require('../../assets/publish/girl_kick.png'),
+  boss_reaper: require('../../assets/publish/boss_reaper.png'), // 길드 주간 보스
 } as const;
 
 /** 시안 <img>. object-fit: contain → fit="contain", cover → "cover". */
 export function Img({ src, style, fit = 'contain' }: { src: keyof typeof IMG; style?: StyleProp<ImageStyle>; fit?: 'contain' | 'cover' | 'stretch' }) {
   return <Image source={IMG[src]} style={style} resizeMode={fit} />;
+}
+
+// ── 스피너 (2026-12-06 마이크로 인터랙션) ─────────────────────────────────
+/** 돌아가는 호(arc). 기본 ActivityIndicator 대신 라임 꼬리가 달린 원을 ease로 돌린다. */
+export function Spinner({ size: s = 22, color = colors.accent, track = 'rgba(255, 255, 255, 0.14)' }: { size?: number; color?: string; track?: string }) {
+  const spin = useRef(new RNAnimated.Value(0)).current;
+  useEffect(() => {
+    const loop = RNAnimated.loop(RNAnimated.timing(spin, { toValue: 1, duration: 800, easing: RNEasing.linear, useNativeDriver: Platform.OS !== 'web' }));
+    loop.start();
+    return () => loop.stop();
+  }, [spin]);
+  const stroke = Math.max(2, Math.round(s / 9));
+  const r = (s - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <RNAnimated.View accessibilityRole="progressbar" accessibilityLabel="불러오는 중"
+      style={{ width: s, height: s, transform: [{ rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }] }}>
+      <Svg width={s} height={s}>
+        <Circle cx={s / 2} cy={s / 2} r={r} stroke={track} strokeWidth={stroke} fill="none" />
+        <Circle cx={s / 2} cy={s / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round"
+          strokeDasharray={`${c * 0.28} ${c}`} />
+      </Svg>
+    </RNAnimated.View>
+  );
 }
 
 // ── 버튼 ──────────────────────────────────────────────────────────────
@@ -227,11 +267,14 @@ export function PrimaryButton({ label, to, params, replace, onPress, arrow, styl
 }) {
   return (
     <Tap
-      to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading}
+      to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading} pressScale={0.96}
       // 비활성은 흐린 라임(올리브색)이 아니라 회색으로 보여 라임을 '누를 수 있음'에만 쓴다 (2026-12-02)
       style={[btnBase, { backgroundColor: disabled && !loading ? colors.surface2 : colors.accent }, arrow && { justifyContent: 'space-between', paddingLeft: 22, paddingRight: 6 }, style]}
     >
-      {loading ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={disabled ? colors.textDisabled : colors.onAccent}>{label}</Txt>}
+      {/* 버튼 로딩: 글자 대신 스피너 + '처리 중' (버튼 크기는 그대로) */}
+      {loading
+        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /><Txt w={700} size={15} color={colors.onAccent}>처리 중</Txt></View>
+        : <Txt w={700} size={15} color={disabled ? colors.textDisabled : colors.onAccent}>{label}</Txt>}
       {arrow && (
         <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center' }}>
           <Icon d={ICON.arrowRight} size={18} color={colors.accent} />
@@ -247,9 +290,9 @@ export function SecondaryButton({ label, to, params, replace, onPress, style, co
   color?: string; bg?: string; disabled?: boolean; loading?: boolean;
 }) {
   return (
-    <Tap to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading}
+    <Tap to={to} params={params} replace={replace} onPress={onPress} label={label} disabled={disabled || loading} pressScale={0.96}
       style={[btnBase, { backgroundColor: bg }, (disabled || loading) && { opacity: 0.5 }, style]}>
-      {loading ? <ActivityIndicator color={color} /> : <Txt w={700} size={15} color={color}>{label}</Txt>}
+      {loading ? <Spinner size={18} color={color} /> : <Txt w={700} size={15} color={color}>{label}</Txt>}
     </Tap>
   );
 }
@@ -296,18 +339,79 @@ const centerFill: ViewStyle = { flex: 1, alignItems: 'center', justifyContent: '
 export function Loading({ label = '불러오는 중' }: { label?: string }) {
   return (
     <View style={centerFill} accessibilityLiveRegion="polite">
-      <ActivityIndicator color={colors.accent} />
+      <Spinner size={28} />
       <Txt size={13} color={colors.textSecondary}>{label}</Txt>
     </View>
   );
 }
 
-export function ErrorState({ message, onRetry, retryLabel = '다시 불러오기' }: { message: string; onRetry?: () => void; retryLabel?: string }) {
+// 실패 종류별 그림·제목·안내 (src/ui/status.ts). 'error'는 화면이 넘긴 message를 그대로 제목으로 쓴다.
+const STATE_ICON = {
+  offline: 'M4.222 3.222a1 1 0 0 1 1.32-.083l.094.083 2.395 2.395A12.99 12.99 0 0 1 12 5c3.59 0 6.84 1.456 9.192 3.808a1 1 0 0 1-1.414 1.414A10.962 10.962 0 0 0 12 7c-.642 0-1.27.055-1.882.16l-.455.089 1.769 1.769a8.975 8.975 0 0 1 6.932 2.618 1 1 0 0 1-1.414 1.414 6.991 6.991 0 0 0-3.057-1.791l-.296-.076 6.181 6.181a1 1 0 0 1-1.32 1.497l-.094-.083L4.222 4.636a1 1 0 0 1 0-1.414M12 17l.117.007a1 1 0 1 1-.234 0zm-1.247-3.843 1.918 1.918a2.987 2.987 0 0 0-2.792.803 1 1 0 0 1-1.415-1.414 5.002 5.002 0 0 1 2.028-1.232l.26-.075Zm-3.06-3.06 1.492 1.492A7.01 7.01 0 0 0 7.05 13.05a1 1 0 0 1-1.414-1.414 9.028 9.028 0 0 1 2.056-1.54Zm-2.91-2.91 1.446 1.446a11.06 11.06 0 0 0-2.007 1.589 1 1 0 0 1-1.414-1.414 13.059 13.059 0 0 1 1.974-1.622Z', // wifi_off_line
+  update: 'M20 15a1 1 0 0 1 1 1v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4a1 1 0 1 1 2 0v4h14v-4a1 1 0 0 1 1-1M12 2a1 1 0 0 1 1 1v10.243l2.536-2.536a1 1 0 1 1 1.414 1.414l-4.066 4.066a1.25 1.25 0 0 1-1.768 0L7.05 12.121a1 1 0 1 1 1.414-1.414L11 13.243V3a1 1 0 0 1 1-1', // download_2_line
+  forbidden: 'M12 2a6 6 0 0 1 5.996 5.775L18 8h1a2 2 0 0 1 1.995 1.85L21 10v10a2 2 0 0 1-1.85 1.995L19 22H5a2 2 0 0 1-1.995-1.85L3 20V10a2 2 0 0 1 1.85-1.995L5 8h1a6 6 0 0 1 6-6m7 8H5v10h14zm-7 2a2 2 0 0 1 1.134 3.647l-.134.085V17a1 1 0 0 1-1.993.117L11 17v-1.268A2 2 0 0 1 12 12m0-8a4 4 0 0 0-4 4h8a4 4 0 0 0-4-4', // lock_line
+  error: 'm13.299 3.148 8.634 14.954a1.5 1.5 0 0 1-1.299 2.25H3.366a1.5 1.5 0 0 1-1.299-2.25l8.634-14.954c.577-1 2.02-1 2.598 0M12 4.898 4.232 18.352h15.536zM12 15a1 1 0 1 1 0 2 1 1 0 0 1 0-2m0-7a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V9a1 1 0 0 1 1-1', // alert_line
+  success: 'M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2m3.535 6.381-4.95 4.95-2.12-2.121a1 1 0 0 0-1.415 1.414l2.758 2.758a1.1 1.1 0 0 0 1.556 0l5.586-5.586a1 1 0 0 0-1.415-1.415', // check_circle_fill
+} as const;
+const STATE_COPY = {
+  offline: { title: '인터넷 연결이 끊겼어요', desc: '와이파이나 데이터 연결을 확인한 뒤 다시 시도해 주세요.', tint: colors.warning, action: '다시 연결' },
+  update: { title: '업데이트가 필요해요', desc: '새 버전에서만 이용할 수 있어요.\n팀에서 받은 최신 APK로 앱을 업데이트해 주세요.', tint: colors.accent, action: '다시 확인' },
+  forbidden: { title: '볼 수 없는 화면이에요', desc: '이 정보를 볼 권한이 없어요.\n본인 기록이나 소속 길드만 볼 수 있어요.', tint: colors.danger, action: '돌아가기' },
+  error: { title: '', desc: '잠시 뒤 다시 시도해 주세요.', tint: colors.danger, action: '다시 불러오기' },
+} as const;
+
+function StateIcon({ d, tint }: { d: string; tint: string }) {
   return (
-    <View style={centerFill}>
-      <Txt w={600} size={15} align="center">{message}</Txt>
-      {onRetry && <SecondaryButton label={retryLabel} onPress={onRetry} style={{ marginTop: 8 }} />}
+    <PopIn kind="card" style={{ width: 72, height: 72, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginBottom: 4 }}>
+      <Icon d={d} size={34} color={tint} />
+    </PopIn>
+  );
+}
+
+/** 조회 실패 화면. kind로 인터넷 끊김·업데이트 필요·권한 없음·오류를 나눈다 (useLoad의 errorKind) */
+export function ErrorState({ message, onRetry, retryLabel, kind = 'error' }: {
+  message: string; onRetry?: () => void; retryLabel?: string; kind?: 'offline' | 'update' | 'forbidden' | 'error' | null;
+}) {
+  const router = useRouter();
+  const k = kind ?? 'error';
+  const copy = STATE_COPY[k];
+  // 권한 없음은 다시 불러와도 같으므로 돌아가기를 준다
+  const act = k === 'forbidden' ? () => (router.canGoBack() ? router.back() : router.replace(ROUTES.Home as never)) : onRetry;
+  return (
+    <View style={centerFill} accessibilityLiveRegion="polite">
+      <StateIcon d={STATE_ICON[k]} tint={copy.tint} />
+      <Txt w={700} size={17} align="center">{k === 'error' ? message : copy.title}</Txt>
+      <Txt size={14} lh={1.5} color={colors.textSecondary} align="center">{copy.desc}</Txt>
+      {act && <SecondaryButton label={k === 'error' ? (retryLabel ?? copy.action) : copy.action} onPress={act} style={{ marginTop: 8 }} />}
     </View>
+  );
+}
+
+/** 성공 상태 (처리가 끝났음을 크게 보여 줄 때). 짧은 알림은 스낵바(snack)를 쓴다 */
+export function SuccessState({ title, message, action }: { title: string; message?: string; action?: ReactNode }) {
+  return (
+    <View style={centerFill} accessibilityLiveRegion="polite">
+      <StateIcon d={STATE_ICON.success} tint={colors.accent} />
+      <Txt w={700} size={17} align="center">{title}</Txt>
+      {message ? <Txt size={14} lh={1.5} color={colors.textSecondary} align="center">{message}</Txt> : null}
+      {action}
+    </View>
+  );
+}
+
+/** 일부만 불러왔을 때 화면 위에 띄우는 띠 (나머지는 그대로 보여 준다) */
+export function PartialNotice({ message = '일부 정보를 불러오지 못했어요', onRetry, style }: { message?: string; onRetry?: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <PopIn kind="card" accessibilityLiveRegion="polite"
+      style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 6, height: 44, borderRadius: 14, backgroundColor: 'rgba(255, 159, 67, 0.12)', borderWidth: 1, borderColor: 'rgba(255, 159, 67, 0.35)' }, style]}>
+      <Icon d={STATE_ICON.error} size={18} color={colors.warning} />
+      <Txt w={600} size={13} color={colors.warning} style={{ flex: 1 }}>{message}</Txt>
+      {onRetry && (
+        <Tap label="다시 불러오기" onPress={onRetry} style={{ height: 36, paddingHorizontal: 10, justifyContent: 'center' }}>
+          <Txt w={700} size={13} color={colors.text}>다시 시도</Txt>
+        </Tap>
+      )}
+    </PopIn>
   );
 }
 
@@ -343,7 +447,7 @@ export function ConfirmDialog({ visible, title, message, confirmLabel, cancelLab
               <Txt w={700} size={15}>{cancelLabel}</Txt>
             </Tap>
             <Tap label={confirmLabel} onPress={onConfirm} disabled={busy} style={[btn, { backgroundColor: colors.accent }]}>
-              {busy ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{confirmLabel}</Txt>}
+              {busy ? <Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /> : <Txt w={700} size={15} color={colors.onAccent}>{confirmLabel}</Txt>}
             </Tap>
           </View>
         </PopIn>

@@ -2,13 +2,15 @@
 // API-012 초대 코드 발급 (길드장만, 아니면 403), React Native Share로 보낸다.
 // 초대 링크 API가 없어 링크 칸에는 초대 코드를 보여 주고, 복사 버튼은 공유로 대신한다.
 // 친구에게 보내기 목록은 친구 목록·초대 보내기 API가 없어 같은 자리에 빈 상태 안내만 둔다.
+// 2026-12-06: 버퍼링처럼 보이던 문제 → 화면 전환(fade)과 팝업 애니메이션이 겹치고, 코드를 받기 전 작은 로딩 칸이었다가
+// 받은 뒤 팝업이 커지며 튀었다. 이제 아래에서 바로 밀려 올라오는 시트로 그리고, 코드 자리는 처음부터 같은 크기로 둔다.
 import { Pressable, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HttpError } from '../../src/api/http';
 import { api } from '../../src/auth/session';
 import { useLoad } from '../../src/game/useLoad';
 import { home } from '../../src/home/api';
-import { ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo, PopIn } from '../../src/ui/kit';
+import { ICON, Icon, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo, PopIn, Spinner } from '../../src/ui/kit';
 import { DICON, kstShort } from '../../src/guild/design';
 
 export default function GuildInvite() {
@@ -38,11 +40,11 @@ export default function GuildInvite() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Scrim />
+      <PopIn kind="fade" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}><Scrim /></PopIn>
       <Pressable accessibilityLabel="닫기" onPress={close} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} />
 
       {/* 초대 팝업 */}
-      <PopIn kind="card"
+      <PopIn kind="sheet"
         accessibilityViewIsModal
         accessibilityLabel="친구 초대"
         style={{
@@ -67,9 +69,7 @@ export default function GuildInvite() {
           </Txt>
         </View>
 
-        {loading && !invitation ? (
-          <View style={{ height: 120 }}><Loading label="초대 코드 만드는 중" /></View>
-        ) : !invitation ? (
+        {!invitation && !loading ? (
           <View style={{ marginTop: 20, gap: 12, alignItems: 'center' }}>
             <Txt size={14} align="center" accessibilityLiveRegion="polite">{error ?? '초대 코드를 만들지 못했어요.'}</Txt>
             <SecondaryButton label="다시 시도" onPress={reload} />
@@ -77,16 +77,24 @@ export default function GuildInvite() {
         ) : (
           <>
             {/* 초대 코드 (시안의 초대 링크 칸) */}
+            {/* 코드를 받기 전에도 같은 크기로 그려 팝업이 튀지 않게 한다 */}
             <View style={{ marginTop: 20, height: 52, paddingLeft: 16, paddingRight: 6, borderRadius: 14, backgroundColor: colors.surface2, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Txt w={700} size={17} ls={3} numberOfLines={1} accessibilityLabel={`초대 코드 ${invitation.inviteCode.split('').join(' ')}`} style={{ flex: 1, minWidth: 0 }}>
-                {invitation.inviteCode}
-              </Txt>
+              {invitation ? (
+                <Txt w={700} size={17} ls={3} numberOfLines={1} accessibilityLabel={`초대 코드 ${invitation.inviteCode.split('').join(' ')}`} style={{ flex: 1, minWidth: 0 }}>
+                  {invitation.inviteCode}
+                </Txt>
+              ) : (
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }} accessibilityLabel="초대 코드 만드는 중">
+                  <Spinner size={18} />
+                  <Txt size={14} color={colors.textTertiary}>초대 코드 만드는 중…</Txt>
+                </View>
+              )}
               <Tap onPress={share} label="초대 코드 공유" style={{ width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon d={DICON.copy} size={20} color="#FFFFFF" />
               </Tap>
             </View>
             <Txt size={13} color={colors.textSecondary} style={{ marginTop: 8 }}>
-              <Txt w={700} size={13} color="#FFFFFF">{kstShort(invitation.expiresAt)}</Txt>까지 쓸 수 있어요
+              {invitation ? <><Txt w={700} size={13} color="#FFFFFF">{kstShort(invitation.expiresAt)}</Txt>까지 쓸 수 있어요</> : ' '}
             </Txt>
 
             <Txt w={700} size={14} style={{ marginTop: 22 }}>친구에게 보내기</Txt>
@@ -97,7 +105,7 @@ export default function GuildInvite() {
             </View>
 
             {/* 시안: 버튼이 왼쪽 정렬로 그려짐. 지금은 공유 시트로 초대 코드를 보낸다 */}
-            <PrimaryButton label="초대 보내기" onPress={share} style={{ marginTop: 22 }} />
+            <PrimaryButton label="초대 보내기" onPress={share} disabled={!invitation} style={{ marginTop: 22 }} />
           </>
         )}
       </PopIn>

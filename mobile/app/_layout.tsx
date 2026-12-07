@@ -1,34 +1,63 @@
 import '../global.css';
-import { Stack } from 'expo-router';
+import { useEffect, useRef } from 'react';
+import { Stack, router, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { http } from '../src/auth/session';
 import { DraftProvider } from '../src/onboarding/draft';
 import { colors, fonts } from '../src/theme/theme';
+import { SnackHost } from '../src/ui/interaction';
+import { Spinner } from '../src/ui/kit';
 
 // 팝업·메뉴: 아래 화면이 비쳐 보이도록 배경을 투명하게 둔다 (기본 contentStyle의 검정 배경을 덮어씀).
 const MODAL = { presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } } as const;
 
+// 로그인 없이 보는 화면 (시작·소개·로그인·비밀번호 찾기·가입 단계·개발용 목록)
+const PUBLIC = /^\/($|intro-|sign-in|forgot-password|verify-code|reset-password|password-done|onboarding|dev)/;
+
+/** 로그인이 풀리면(재발급 실패) 로그인이 필요한 화면에서 시작 화면으로 보낸다 (2026-12-06) */
+function useSignedOutRedirect() {
+  const path = usePathname();
+  const pathRef = useRef(path);
+  pathRef.current = path;
+  useEffect(() => {
+    http.onSignedOut(() => {
+      if (PUBLIC.test(pathRef.current)) return;
+      if (router.canDismiss()) router.dismissAll();
+      setTimeout(() => router.replace('/'), 0);
+    });
+    return () => http.onSignedOut(null);
+  }, []);
+}
+
 // 모든 화면이 자기 상단 바를 그리므로 기본 헤더를 끈다.
-// 시안 글꼴(Pretendard·G마켓 산스·Black Han Sans·나눔손글씨 펜)은 여기서 한 번만 불러온다.
+// 글꼴(IBM Plex Sans KR 4가지 굵기)은 여기서 한 번만 불러온다 (2026-12-06).
 export default function Layout() {
+  useSignedOutRedirect();
   const [loaded] = useFonts({
-    [fonts.regular]: require('../assets/fonts/Pretendard-Regular.ttf'),
-    [fonts.semibold]: require('../assets/fonts/Pretendard-SemiBold.ttf'),
-    [fonts.bold]: require('../assets/fonts/Pretendard-Bold.ttf'),
-    [fonts.display]: require('../assets/fonts/GmarketSans-Bold.otf'),
-    [fonts.logo]: require('../assets/fonts/BlackHanSans-Regular.ttf'),
-    // 길드 상세의 손글씨 문구 (theme.ts에는 없는 시안 글꼴)
-    'NanumPenScript-Regular': require('../assets/fonts/NanumPenScript-Regular.ttf'),
+    [fonts.regular]: require('../assets/fonts/IBMPlexSansKR_400Regular.ttf'),
+    [fonts.medium]: require('../assets/fonts/IBMPlexSansKR_500Medium.ttf'),
+    [fonts.semibold]: require('../assets/fonts/IBMPlexSansKR_600SemiBold.ttf'),
+    [fonts.bold]: require('../assets/fonts/IBMPlexSansKR_700Bold.ttf'),
   });
   if (!loaded) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={colors.accent} /></View>;
+    return <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}><Spinner size={28} /></View>;
   }
   return (
     <WebPhoneFrame>
     <DraftProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
+        {/* 소개 1~3: 화면 전환은 없애고(none), 카드·제목·설명이 함께 옆에서 밀려 들어온다 (Push, IntroFrame이 그림).
+            아래 줄(건너뛰기·점·다음)만 제자리에 둔다 (2026-12-06 이시은 요청) */}
+        {['(auth)/intro-1', '(auth)/intro-2', '(auth)/intro-3'].map((name) => (
+          <Stack.Screen key={name} name={name} options={{ animation: 'none' }} />
+        ))}
+        {/* 아래 내비게이션 바가 있는 화면(홈·내 정보·길드): 탭을 바꿀 때 옆으로 밀지 않고 겹쳐 바꾼다 (2026-12-06) */}
+        {['home/index', 'home/character', 'guild/home', 'guild/[id]/index'].map((name) => (
+          <Stack.Screen key={name} name={name} options={{ animation: 'fade' }} />
+        ))}
         <Stack.Screen name="workout/camera" options={{ gestureEnabled: false }} />
         <Stack.Screen name="submission/[id]/replay" options={{ animation: 'fade' }} />
         {/* 운동 검색: 홈 검색창에서 이어지는 화면이라 옆으로 밀지 않고 겹쳐 바꾼다 */}
@@ -42,8 +71,11 @@ export default function Layout() {
         <Stack.Screen name="home/attendance-done" options={MODAL} />
         <Stack.Screen name="home/notify" options={MODAL} />
         <Stack.Screen name="guild/[id]/join-confirm" options={MODAL} />
-        <Stack.Screen name="guild/invite" options={MODAL} />
+        {/* 친구 초대: 화면 전환은 없애고(none) 시트가 아래에서 바로 올라오게 한다 (팝업 안에서 그림) */}
+        <Stack.Screen name="guild/invite" options={{ ...MODAL, animation: 'none' }} />
       </Stack>
+      {/* 스낵바: 모든 화면 위에 뜬다 (src/ui/snack.ts의 snack()) */}
+      <SnackHost />
     </DraftProvider>
     </WebPhoneFrame>
   );

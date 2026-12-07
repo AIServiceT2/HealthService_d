@@ -43,7 +43,7 @@ export default function BodyMap() {
   const go = useGo();
   const [side, setSide] = useState<Side>('front');
   const [detail, setDetail] = useState<Part | null>(null);
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, errorKind, loading, reload } = useLoad(async () => {
     const [result, caps] = await Promise.all([game.result(id), game.dailyCaps().catch(() => null)]);
     return { card: result.card, cap: caps?.items.find((c) => c.exerciseCode === result.card.exerciseCode) ?? null };
   }, [id]);
@@ -53,7 +53,7 @@ export default function BodyMap() {
 
   if (!data) return <Screen>
     <View style={{ flex: 1, paddingTop: 104, paddingBottom: 48 }}>
-      {loading ? <Loading /> : <ErrorState message={error ?? '결과를 불러오지 못했어요'} onRetry={reload} />}
+      {loading ? <Loading /> : <ErrorState message={error ?? '결과를 불러오지 못했어요'} kind={errorKind} onRetry={reload} />}
     </View>
     <BackTap onPress={back} />
   </Screen>;

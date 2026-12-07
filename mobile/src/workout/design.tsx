@@ -1,9 +1,9 @@
 // 운동 화면(03 운동 · 06 상태 화면 · 판정 보류)이 같이 쓰는 시안 부품.
 // src/publish/parts/e.tsx(상태 화면 틀)·f.tsx(세로 배치 틀·관절선·보상 카드)에서 옮기고, 버튼에 실제 동작(onPress·loading)을 붙였다.
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, G, Line } from 'react-native-svg';
-import { Icon, Screen, Tap, Txt, colors } from '../ui/kit';
+import { Icon, Screen, Spinner, Tap, Txt, colors } from '../ui/kit';
 
 /** 카메라 위 반투명 칩·버튼 배경 (시안 rgba(0,0,0,0.65)) */
 export const DIM = 'rgba(0,0,0,0.65)';
@@ -46,7 +46,7 @@ export function StateLayout({ icon, title, desc, chip, primary, secondary, extra
             label={primary.label} onPress={primary.onPress} disabled={primary.disabled || primary.loading}
             style={{ marginTop: 16, height: 48, minWidth: 120, paddingHorizontal: 24, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', opacity: primary.disabled || primary.loading ? 0.5 : 1 }}
           >
-            {primary.loading ? <ActivityIndicator color={colors.onAccent} /> : <Txt w={700} size={15} color={colors.onAccent}>{primary.label}</Txt>}
+            {primary.loading ? <Spinner size={18} color={colors.onAccent} track="rgba(0, 0, 0, 0.18)" /> : <Txt w={700} size={15} color={colors.onAccent}>{primary.label}</Txt>}
           </Tap>
         )}
         {extra}
@@ -55,7 +55,7 @@ export function StateLayout({ icon, title, desc, chip, primary, secondary, extra
             label={secondary.label} onPress={secondary.onPress} disabled={secondary.disabled || secondary.loading}
             style={{ height: 44, paddingHorizontal: 12, justifyContent: 'center', opacity: secondary.disabled ? 0.5 : 1 }}
           >
-            {secondary.loading ? <ActivityIndicator color={colors.textSecondary} /> : <Txt w={600} size={14} color={colors.textSecondary}>{secondary.label}</Txt>}
+            {secondary.loading ? <Spinner size={18} color={colors.textSecondary} /> : <Txt w={600} size={14} color={colors.textSecondary}>{secondary.label}</Txt>}
           </Tap>
         )}
       </View>

@@ -38,6 +38,7 @@ export const ROUTES = {
   CharacterStats: '/home/character',
   NotifyRequest: '/home/notify',
   ExerciseSearch: '/home/search', // 시안 없음 (2026-12-02 추가 요청): 카테고리별 운동 검색
+  AccountDelete: '/home/account-delete', // 회원탈퇴 (시안 없음, 2026-12-05 추가 요청)
   Settings: '/home/settings', // 시안 없음 (2026-12-02 추가 요청): 알림·계정·길드 탈퇴·로그아웃
   // 02 홈 · 길드 (app/guild/)
   GuildDetail: '/guild/[id]',

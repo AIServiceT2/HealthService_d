@@ -12,6 +12,9 @@ type LoginResponse = Tokens & { accessTokenExpiresIn: number; user: { id: string
 
 export function createAccountApi(http: Http, saveTokens: (tokens: Tokens) => Promise<void>) {
   return {
+    /** [추가] 이메일 중복 확인 POST /auth/email-check (노션 명세에 없음, 2026-12-06) */
+    emailAvailable: async (email: string) =>
+      (await http.request<{ available: boolean }>('/auth/email-check', { method: 'POST', auth: false, body: { email: email.trim() } })).available,
     signup: (input: SignupInput) =>
       http.request<{ userId: string }>('/auth/signup', { method: 'POST', auth: false, body: { provider: 'EMAIL', ...input } }),
     async login(email: string, password: string) {

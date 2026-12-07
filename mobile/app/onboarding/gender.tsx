@@ -1,9 +1,9 @@
-// 성별 (시안 'GenderStep', 가입 2단계). 선택하지 않아도 된다. '밝히지 않음'은 서버에 null로 보낸다.
+// 성별 (시안 'GenderStep', 가입 2단계). 셋 중 하나를 꼭 골라야 넘어간다 (2026-12-05). '밝히지 않음'은 서버에 null로 보낸다.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Gender } from '../../src/api/account';
 import { useDraft } from '../../src/onboarding/draft';
-import { SignupHero, SignupTitle } from '../../src/onboarding/design';
+import { SignupTitle } from '../../src/onboarding/design';
 import { BackButton, PrimaryButton, Screen, Txt, colors, useGo } from '../../src/ui/kit';
 
 type Choice = Gender | 'NONE';
@@ -17,15 +17,15 @@ export default function GenderStep() {
   const [choice, setChoice] = useState<Choice | null>(draft.gender);
 
   const next = () => {
+    if (!choice) return;
     update({ gender: choice === 'MALE' || choice === 'FEMALE' ? choice : null });
     go('OnboardQ1'); // 2026-12-02 순서: 회원가입 → 생년월일 → 성별 → 온보딩 질문
   };
 
   return (
     <Screen>
-      <SignupHero step={2} />
       <BackButton fallback="AgeStep" />
-      <SignupTitle title="성별을 선택해 주십시오" accent="선택하지 않아도" rest=" 가입할 수 있습니다." />
+      <SignupTitle title="성별을 선택해 주십시오" accent="밝히지 않음" rest="을 골라도 가입할 수 있습니다." />
 
       {/* 성별 라디오 (다시 누르면 선택 취소) */}
       <View accessibilityRole="radiogroup" accessibilityLabel="성별" style={{ position: 'absolute', left: 20, right: 20, top: 467, gap: 14 }}>
@@ -52,7 +52,7 @@ export default function GenderStep() {
       </View>
 
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: 48 }}>
-        <PrimaryButton label="계속하기" onPress={next} style={{ alignSelf: 'center' }} />
+        <PrimaryButton label="계속하기" onPress={next} disabled={!choice} style={{ alignSelf: 'center' }} />
       </View>
     </Screen>
   );

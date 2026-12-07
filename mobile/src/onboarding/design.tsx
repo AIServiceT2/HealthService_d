@@ -1,10 +1,12 @@
 // 시작·로그인·비밀번호 찾기·가입·온보딩 화면이 같이 쓰는 부품 (디자인 인수 자료 design 2 기준).
 // src/publish/parts/a.tsx·b.tsx에서 옮겨 왔고, 정적 시안 부품에 입력·선택·오류 표시를 더했다. 시안 숫자를 그대로 쓴다.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Pressable, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
-import { BackButton, Gradient, Icon, ICON, Img, PrimaryButton, Screen, Tap, Txt, colors, familyOf } from '../ui/kit';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { AccessibilityInfo, Animated, Easing, PanResponder, Platform, Pressable, TextInput, View, useWindowDimensions, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import { BackButton, Icon, ICON, Img, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../ui/kit';
 import type { ScreenName } from '../ui/routes';
+import { PageDots } from '../ui/interaction';
 
 /** 오류 글자 색 (DESIGN.md 2절 danger. theme.ts에 아직 없음) */
 export const DANGER = colors.danger;
@@ -50,7 +52,7 @@ function IntroGlow() {
   // 정사각형 안 circle의 기본 크기는 farthest-corner = 120 × √2
   const r = 120 * Math.SQRT2;
   return (
-    <Svg width={240} height={240} style={{ position: 'absolute', left: 75, top: 150 }}>
+    <Svg width={240} height={240} style={{ position: 'absolute', left: 75, top: 120 }}>
       <Defs>
         <RadialGradient id="introGlow" cx={120} cy={120} r={r} fx={120} fy={120} gradientUnits="userSpaceOnUse">
           <Stop offset={0} stopColor={colors.accent} stopOpacity={0.22} />
@@ -62,50 +64,168 @@ function IntroGlow() {
   );
 }
 
-/** 소개 화면 틀: 위쪽 그림(누르면 다음 소개) + 제목·설명 + 페이지 점 + 회원가입 버튼·로그인 링크. */
-export function IntroFrame({ next, page, title, desc, children }: {
-  next: ScreenName; page: 0 | 1 | 2; title: string; desc: string; children: ReactNode;
-}) {
+/** 소개 화면 틀: 위쪽 기능 그림(폰 화면 + 떠 있는 태그) + 큰 제목·설명 + 아래 줄(건너뛰기 · 페이지 점 · 다음). */
+// 2026-12-06 이시은 요청(참고 이미지 6): 소개마다 앱 기능을 폰 화면 그림으로 보여 주고, 그 위에 태그 카드를 띄운다.
+// 아래 줄은 '건너뛰기'(회원가입으로) · 점 · '다음'(마지막 장은 '시작하기' → 회원가입). 로그인 링크는 그 위에 둔다.
+// 소개 화면은 2초마다 다음 장으로 넘어가고, 옆으로 밀어도 넘어간다 (2026-12-05 이시은 요청).
+// 바뀔 때는 Push로 넘어간다: 새 장이 옆에서 밀려 들어오는 동안 이전 장은 반대쪽으로 밀려 나가 검은 틈이 생기지 않는다
+// (다음 장은 오른쪽에서, 이전 장은 왼쪽에서). 아래 줄(건너뛰기·점·다음)과 로그인 링크는 제자리에 둔다 (2026-12-06 이시은 요청).
+const INTRO_AUTO_MS = 2000;
+const INTRO_ENTER_MS = 750; // 2026-12-06: 조금 더 느리게 (520 → 750)
+const INTRO_SWIPE_PX = 40;
+const INTRO_PICTURE_H = 470;
+// 웹에서 마우스로 글자 위를 밀 때 글자가 선택되며 밀기가 끊기지 않게 한다
+const NO_SELECT = (Platform.OS === 'web' ? { userSelect: 'none' } : null) as StyleProp<ViewStyle>;
+// 첫 소개(1)에서 2로 한 번 넘어가기 전에는 회원가입으로 가는 버튼을 막는다 (2026-12-06 이시은 요청). 앱을 켤 때마다 처음부터.
+let introAdvanced = false;
+// 방금 보던 소개 장. 다음 장이 열릴 때 이 장을 반대쪽으로 밀어 내보내려고 기억한다 (소개 장마다 화면이 따로라 이전 장이 바로 사라지기 때문)
+type IntroContent = { page: number; title: string; desc: string; children: ReactNode };
+let lastIntro: IntroContent | null = null;
+
+/** 소개 한 장에서 움직이는 부분: 기능 카드 · 제목 · 설명 */
+function IntroSlide({ title, desc, children, onPicture }: { title: string; desc: string; children: ReactNode; onPicture?: () => void }) {
   return (
-    <Screen>
-      {/* 그림 (누르면 다음 소개. 소개끼리는 쌓지 않고 바꾼다) */}
-      <Tap to={next} replace label="다음 소개 보기" style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 430 }}>
+    <>
+      {/* 기능 그림 (누르면 다음 소개) */}
+      <View
+        accessible={!!onPicture} accessibilityRole="button" accessibilityLabel="다음 소개 보기" onAccessibilityTap={onPicture}
+        style={{ position: 'absolute', left: 0, top: 0, width: 390, height: INTRO_PICTURE_H }}
+      >
         <IntroGlow />
         {children}
-      </Tap>
-
+      </View>
       {/* 제목·설명 */}
-      <View style={{ position: 'absolute', left: 24, right: 24, top: 460, alignItems: 'center', gap: 10 }}>
-        <Txt accessibilityRole="header" w={700} size={20} ls={-0.3} align="center">{title}</Txt>
-        <Txt size={14} color={colors.textSecondary} align="center" style={{ lineHeight: 22.4 }}>{desc}</Txt>
+      <View style={{ position: 'absolute', left: 24, right: 24, top: 500, alignItems: 'center', gap: 14 }}>
+        <Txt accessibilityRole="header" w={700} size={28} lh={1.3} ls={-0.5} align="center">{title}</Txt>
+        <Txt size={15} color={colors.textSecondary} align="center" style={{ lineHeight: 23 }}>{desc}</Txt>
+      </View>
+    </>
+  );
+}
+
+export function IntroFrame({ next, prev, page, title, desc, children }: {
+  next: ScreenName; prev: ScreenName; page: 0 | 1 | 2; title: string; desc: string; children: ReactNode;
+}) {
+  const go = useGo();
+  if (page > 0) introAdvanced = true;
+  const signupLocked = page === 0 && !introAdvanced;
+  const last = page === 2;
+  const { dir } = useLocalSearchParams<{ dir?: string }>();
+  // Push: 새 장은 옆에서 들어오고 이전 장(ghost)은 반대쪽으로 나간다. 0 → 1로 함께 움직인다
+  const { width: winW } = useWindowDimensions();
+  const W = Math.min(winW, 390) + 20;
+  const sign = dir === 'prev' ? -1 : 1;
+  const ghost = useRef(lastIntro && lastIntro.page !== page ? lastIntro : null).current;
+  lastIntro = { page, title, desc, children };
+  const slide = useRef(new Animated.Value(ghost ? 0 : 1)).current;
+  useEffect(() => {
+    if (!ghost) return;
+    let alive = true;
+    void AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((reduce: boolean) => {
+      if (!alive) return;
+      if (reduce) { slide.setValue(1); return; }
+      Animated.timing(slide, { toValue: 1, duration: INTRO_ENTER_MS, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
+    });
+    return () => { alive = false; };
+  }, [ghost, slide]);
+  // 쌓여 있는 다른 화면(회원가입 등) 위에서 타이머가 화면을 바꾸지 않도록, 이 화면이 보일 때만 센다
+  useFocusEffect(useCallback(() => {
+    const t = setTimeout(() => go(next, undefined, { replace: true }), INTRO_AUTO_MS);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [next]));
+  // 왼쪽으로 밀면 다음 장, 오른쪽으로 밀면 이전 장 (세로 움직임은 무시)
+  const swipe = useMemo(() => PanResponder.create({
+    // 글자 위(누를 것이 없는 곳)에서 시작한 터치는 이 틀이 받는다. 버튼·그림 위에서 시작했으면 버튼이 먼저 받고,
+    // 가로로 충분히 움직이면 아래 Capture로 이 틀이 넘겨받는다.
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+    onPanResponderRelease: (_, g) => {
+      if (g.dx <= -INTRO_SWIPE_PX) go(next, undefined, { replace: true });
+      else if (g.dx >= INTRO_SWIPE_PX) go(prev, { dir: 'prev' }, { replace: true });
+      // 거의 움직이지 않았으면 탭: 그림 영역을 누르면 다음 장. 화면은 창 맨 위에서 시작한다
+      else if (Math.abs(g.dx) < 8 && Math.abs(g.dy) < 8 && g.y0 < INTRO_PICTURE_H) go(next, undefined, { replace: true });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [next, prev]);
+  return (
+    <Screen>
+      <View {...swipe.panHandlers} style={[{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, NO_SELECT]}>
+      {/* 이전 장: 반대쪽으로 밀려 나간다 (누를 수 없음) */}
+      {ghost && (
+        <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [0, -sign * W] }) }] }}>
+          <IntroSlide title={ghost.title} desc={ghost.desc}>{ghost.children}</IntroSlide>
+        </Animated.View>
+      )}
+      {/* 지금 장: 옆에서 밀려 들어온다 */}
+      <Animated.View pointerEvents="box-none"
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [sign * W, 0] }) }] }}>
+        <IntroSlide title={title} desc={desc} onPicture={() => go(next, undefined, { replace: true })}>{children}</IntroSlide>
+      </Animated.View>
+
+      {/* 로그인 (제자리 고정) */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 84, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+        <Txt size={13} color={colors.textTertiary}>이미 계정이 있습니까?</Txt>
+        <Tap to="SignIn" label="로그인" style={{ height: 40, justifyContent: 'center' }}>
+          <Txt w={600} size={13} style={{ textDecorationLine: 'underline' }}>로그인</Txt>
+        </Tap>
       </View>
 
-      {/* 페이지 점 */}
-      <View
-        accessible accessibilityLabel={`소개 3장 중 ${page + 1}번째`}
-        style={{ position: 'absolute', left: 0, right: 0, top: 572, flexDirection: 'row', justifyContent: 'center', gap: 6 }}
-      >
-        {[0, 1, 2].map((i) => (
-          <View key={i} style={{ width: i === page ? 18 : 6, height: 6, borderRadius: 999, backgroundColor: i === page ? colors.accent : colors.borderStrong }} />
-        ))}
+      {/* 아래 줄: 건너뛰기 · 페이지 점 · 다음 */}
+      <View style={{ position: 'absolute', left: 12, right: 12, bottom: 24, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Tap to="Login" label="건너뛰고 회원가입" disabled={signupLocked} style={{ minWidth: 88, height: 48, paddingHorizontal: 12, justifyContent: 'center' }}>
+          <Txt w={600} size={16} color={signupLocked ? colors.textDisabled : colors.accent}>건너뛰기</Txt>
+        </Tap>
+        {/* 페이지 인디케이터: 앞 장 점에서 지금 장 점으로 알약이 늘어나며 옮겨 간다 */}
+        <PageDots count={3} page={page} from={dir === 'prev' ? Math.min(2, page + 1) : Math.max(0, page - 1)} />
+        <Tap label={last ? '시작하기' : '다음'} onPress={() => (last ? go('Login') : go(next, undefined, { replace: true }))}
+          style={{ minWidth: 88, height: 48, paddingHorizontal: 12, alignItems: 'flex-end', justifyContent: 'center' }}>
+          <Txt w={600} size={16} color={colors.accent}>{last ? '시작하기' : '다음'}</Txt>
+        </Tap>
       </View>
-
-      {/* 아래 버튼 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: 4 }}>
-        <PrimaryButton label="회원가입" to="Login" style={{ alignSelf: 'center' }} />
-        <View style={{ height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <Txt size={13} color={colors.textTertiary}>이미 계정이 있습니까?</Txt>
-          <Tap to="SignIn" label="로그인">
-            <Txt size={13} style={{ textDecorationLine: 'underline' }}>로그인</Txt>
-          </Tap>
-        </View>
       </View>
     </Screen>
   );
 }
 
+/** 소개 그림의 폰 화면 (상태 표시줄 + 상단 바 + 내용). 시안 좌표 그대로 놓도록 위치·크기는 고정 */
+export function PhoneMock({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <View style={{ position: 'absolute', left: 80, top: 70, width: 230, height: 330, borderRadius: 34, backgroundColor: '#0B0B0C', borderWidth: 6, borderColor: '#1C1C1E', overflow: 'hidden' }}>
+      {/* 상태 표시줄 */}
+      <View style={{ height: 30, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Txt w={600} size={10}>9:41</Txt>
+        <View style={{ width: 54, height: 16, borderRadius: 999, backgroundColor: '#000000' }} />
+        <View style={{ flexDirection: 'row', gap: 2 }}>
+          {[6, 8, 10].map((h) => <View key={h} style={{ width: 3, height: h, borderRadius: 1, backgroundColor: '#FFFFFF', alignSelf: 'flex-end' }} />)}
+        </View>
+      </View>
+      {/* 상단 바 */}
+      <View style={{ height: 34, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: 1, borderBottomColor: '#2C2C2E' }}>
+        <Icon d={ICON.back} size={14} color="#FFFFFF" />
+        <Txt w={600} size={12} style={{ flex: 1, textAlign: 'center', marginRight: 20 }}>{title}</Txt>
+      </View>
+      <View style={{ flex: 1 }}>{children}</View>
+    </View>
+  );
+}
+
+/** 폰 그림 위에 떠 있는 태그 카드 (참고 이미지 6의 '#원격근무') */
+export function FloatTag({ left, top, label, rotate = 0 }: { left: number; top: number; label: string; rotate?: number }) {
+  return (
+    <View style={{
+      position: 'absolute', left, top, height: 42, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#1C1C1E',
+      borderWidth: 0.5, borderColor: 'rgba(255, 255, 255, 0.12)', justifyContent: 'center', transform: [{ rotate: `${rotate}deg` }],
+      shadowColor: '#000000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.6, shadowRadius: 14, elevation: 10,
+    }}>
+      <Txt w={700} size={14} color={colors.accent}>{label}</Txt>
+    </View>
+  );
+}
+
 /** 소개 2의 캐릭터 동그라미 (3px 테두리 링 + 그림자, 안에 캐릭터 위쪽만). */
-export function Avatar({ left, top, size: s, ring, src }: { left: number; top: number; size: number; ring: string; src: 'char_boy' | 'char_girl' }) {
+export function Avatar({ left, top, size: s, ring, src }: { left: number; top: number; size: number; ring: string; src: 'char_boy_chibi' | 'char_girl_chibi' }) {
   return (
     <View
       style={{
@@ -122,50 +242,6 @@ export function Avatar({ left, top, size: s, ring, src }: { left: number; top: n
 }
 
 // ── 가입 단계 (생년월일·성별) ─────────────────────────────────────────
-// 관절선 (시안 svg, viewBox 30 110 540 865)
-const BONES: [number, number, number, number][] = [
-  [300, 262, 215, 295], [300, 262, 385, 295], [215, 295, 150, 420], [150, 420, 85, 560], [385, 295, 450, 420],
-  [450, 420, 515, 560], [215, 295, 255, 525], [385, 295, 345, 525], [255, 525, 345, 525], [255, 525, 240, 730],
-  [345, 525, 360, 730],
-];
-const JOINTS: [number, number][] = [
-  [300, 262], [215, 295], [385, 295], [150, 420], [450, 420], [85, 560], [515, 560],
-  [255, 525], [345, 525], [240, 730], [360, 730],
-];
-
-/** 가입 단계 위쪽: 오른쪽 몸 그림 + 관절선 + 아래로 어두워지는 그라데이션 + 단계 점(4개 중 step번째). */
-export function SignupHero({ step }: { step: number }) {
-  return (
-    <>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Img src="start_body_3d" style={{ position: 'absolute', left: 150, top: 24, width: 330, height: 529 }} />
-        <Svg width={330} height={529} viewBox="30 110 540 865" style={{ position: 'absolute', left: 150, top: 24 }}>
-          <G stroke={colors.accent} strokeWidth={4} strokeLinecap="round" fill="none">
-            {BONES.map(([x1, y1, x2, y2], i) => <Line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />)}
-          </G>
-          <G fill={colors.accent} opacity={0.25}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={15} />)}</G>
-          <G fill={colors.accent}>{JOINTS.map(([cx, cy], i) => <Circle key={i} cx={cx} cy={cy} r={7} />)}</G>
-        </Svg>
-
-        {/* 아래쪽 어둡게 (시안 linear-gradient(투명, #000 70%)) */}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 250, height: 300 }}>
-          <Gradient stops={[[0, '#000000', 0], [0.7, '#000000', 1], [1, '#000000', 1]]} />
-        </View>
-      </View>
-
-      {/* 단계 점 */}
-      <View
-        accessible accessibilityLabel={`가입 4단계 중 ${step + 1}단계`}
-        // 2026-12-02: 왼쪽 위에 뒤로가기 버튼(44px)이 생겨 단계 표시를 버튼 오른쪽, 버튼 세로 가운데(48+22)로 옮김
-        style={{ position: 'absolute', left: 76, top: 68.5, flexDirection: 'row', alignItems: 'center', gap: 5 }}
-      >
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={{ width: i === step ? 18 : 3, height: 3, borderRadius: 999, backgroundColor: i === step ? colors.accent : colors.text }} />
-        ))}
-      </View>
-    </>
-  );
-}
 
 /** 가입 단계 제목 + 설명 (설명 앞부분 라임 강조). */
 export function SignupTitle({ title, accent, rest }: { title: string; accent: string; rest: string }) {
@@ -330,24 +406,44 @@ export function DateWheel({ cols, top }: { cols: [WheelCol, WheelCol, WheelCol];
 
 // ── 온보딩 질문 1~3 ──────────────────────────────────────────────────
 /** 온보딩 질문 화면 틀: 진행 막대 + (뒤로) + 제목·설명 + 선택 카드들 + 다음 버튼. */
-export function OnboardFrame({ progress, back, title, desc, next, nextLabel, options, selected, onToggle, multi, onNext }: {
-  progress: `${number}%`; back?: boolean; title: string; desc: string; next: ScreenName; nextLabel: string; onNext?: () => void;
+// ── 온보딩 진행 막대 (2026-12-06 이시은 요청) ──
+// 생년월일·성별은 진행 표시 없이 뒤로가기만 둔다. 온보딩 질문 1~3과 프로필 설정에만 막대를 둔다 (캐릭터 고르기는 진행 원).
+// 순서: 1~3 온보딩 질문 → 4 프로필. 막대는 (단계 − 1) / 4 이라 질문 1은 0%에서 시작한다.
+// 위치: 뒤로가기 버튼(top 48, 44px) 바로 아래에 화면 폭 가득 길게. 두께 10.
+export const SIGNUP_STEPS = 4;
+let lastSignupStep = 0;
+const stepPct = (step: number) => Math.max(0, Math.min(1, (step - 1) / SIGNUP_STEPS)) * 100;
+
+export function SignupTopBar({ step, fallback }: { step: number; fallback: ScreenName }) {
+  const v = useRef(new Animated.Value(stepPct(lastSignupStep || step))).current;
+  useFocusEffect(useCallback(() => {
+    lastSignupStep = step;
+    Animated.timing(v, { toValue: stepPct(step), duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [step, v]));
+  return (
+    <>
+      <BackButton fallback={fallback} />
+      <View
+        accessible accessibilityRole="progressbar" accessibilityLabel={`온보딩 ${SIGNUP_STEPS}단계 중 ${step}단계`}
+        style={{ position: 'absolute', left: 20, right: 20, top: 104, height: 10, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}
+      >
+        <Animated.View style={{ width: v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] }), height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />
+      </View>
+    </>
+  );
+}
+
+export function OnboardFrame({ step, backTo, title, desc, next, nextLabel, options, selected, onToggle, multi, onNext }: {
+  /** 가입 진행 단계 (SignupTopBar) */
+  step: number; backTo: ScreenName; title: string; desc: string; next: ScreenName; nextLabel: string; onNext?: () => void;
   options: { title: string; desc: string }[]; selected: string[]; onToggle: (title: string) => void; multi?: boolean;
 }) {
   return (
     <Screen>
-      {back && <BackButton fallback="OnboardQ1" style={{ top: 74 }} />}
-
-      {/* 진행 막대 */}
-      <View
-        accessible accessibilityRole="progressbar" accessibilityValue={{ text: progress }}
-        style={{ position: 'absolute', left: 20, right: 20, top: 56, height: 6, borderRadius: 999, backgroundColor: colors.surface2, overflow: 'hidden' }}
-      >
-        <View style={{ width: progress, height: '100%', borderRadius: 999, backgroundColor: colors.accent }} />
-      </View>
+      <SignupTopBar step={step} fallback={backTo} />
 
       {/* 제목·설명 */}
-      <View style={{ position: 'absolute', left: 20, right: 20, top: 132, gap: 8 }}>
+      <View style={{ position: 'absolute', left: 20, right: 20, top: 140, gap: 8 }}>
         <Txt accessibilityRole="header" face="display" size={24} style={{ lineHeight: 31.2 }}>{title}</Txt>
         <Txt size={14} color={colors.textSecondary} lh={1.5}>{desc}</Txt>
       </View>
@@ -416,14 +512,14 @@ export function LabeledInput({ label, password, error, ...input }: TextInputProp
           secureTextEntry={password && !shown}
           {...input}
           style={{
-            width: '100%', height: 44, paddingLeft: 16, paddingRight: password ? 48 : 16, paddingVertical: 0, borderRadius: 10,
+            width: '100%', height: 52, paddingLeft: 16, paddingRight: password ? 48 : 16, paddingVertical: 0, borderRadius: 10,
             backgroundColor: colors.surface, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 14,
             ...(error ? { borderWidth: 1, borderColor: DANGER } : { borderWidth: 1, borderColor: colors.border }),
           } as never}
         />
         {password && (
           <Tap label={shown ? '비밀번호 숨기기' : '비밀번호 보기'} onPress={() => setShown((v) => !v)}
-            style={{ position: 'absolute', right: 4, top: 2, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            style={{ position: 'absolute', right: 4, top: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={ICON.eyeOff} size={20} color={shown ? colors.accent : colors.textTertiary} />
           </Tap>
         )}
@@ -581,7 +677,7 @@ export function BoxInput({ error, style, ...input }: TextInputProps & { error?: 
       placeholderTextColor={PLACEHOLDER}
       {...input}
       style={[{
-        height: 46, paddingHorizontal: 16, paddingVertical: 0, borderRadius: 10, borderWidth: 1, borderColor: error ? DANGER : colors.border,
+        height: 52, paddingHorizontal: 16, paddingVertical: 0, borderRadius: 10, borderWidth: 1, borderColor: error ? DANGER : colors.border,
         backgroundColor: colors.surface2, color: colors.text, fontFamily: familyOf('body', 400), fontSize: 16,
       }, style] as never}
     />

@@ -3,9 +3,10 @@
 // Apple·Google·카카오 로그인은 API가 없어 누르면 안내만 한다.
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { HttpError } from '../../src/api/http';
 import { api } from '../../src/auth/session';
+import { commitProfilePhoto } from '../../src/settings/profilePhoto';
 import { isEmail } from '../../src/onboarding/rules';
 import { ErrorLine, LabeledInput, OrDivider, SocialRow } from '../../src/onboarding/design';
 import { PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit';
@@ -13,7 +14,9 @@ import { PrimaryButton, Screen, Tap, Txt, colors, useGo } from '../../src/ui/kit
 export default function SignIn() {
   const router = useRouter();
   const go = useGo();
-  const [email, setEmail] = useState('');
+  // 회원가입에서 이미 가입된 이메일로 넘어오면 그 이메일을 채워 둔다
+  const params = useLocalSearchParams<{ email?: string }>();
+  const [email, setEmail] = useState(typeof params.email === 'string' ? params.email : '');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +28,8 @@ export default function SignIn() {
     try {
       await api.login(email.trim(), password);
       const me = await api.me();
+      // 가입 중 고른 프로필 사진이 남아 있으면(이미 가입된 이메일이라 가입이 안 된 경우) 이 계정에 저장한다
+      await commitProfilePhoto(me.id, true);
       if (router.canDismiss()) router.dismissAll();
       if (me.hasCharacter) go('Home', undefined, { replace: true });
       else go('CharacterCreate', { existing: '1' }, { replace: true });
@@ -63,7 +68,7 @@ export default function SignIn() {
         {/* 회원가입 */}
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 48, flexDirection: 'row', justifyContent: 'center' }}>
           <Txt size={13} color={colors.textSecondary}>계정이 없으십니까? </Txt>
-          <Tap to="AgeStep" label="회원가입" disabled={busy}>
+          <Tap to="Login" label="회원가입" disabled={busy}>
             <Txt w={700} size={13} color={colors.accent} style={{ textDecorationLine: 'underline' }}>회원가입</Txt>
           </Tap>
         </View>
