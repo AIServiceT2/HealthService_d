@@ -47,18 +47,18 @@ test('US-01 무릎 내각: 다리를 펴면 180도, 직각이면 90도', () => {
   assert.equal(Math.round(rawKneeAngle(legFrame(0, 120), SIZE, SIZE)!), 120);
 });
 
-test('US-01 다리 관절이 잘 안 보이면(가시도 0.5 미만) 각도를 재지 않는다', () => {
-  assert.equal(rawKneeAngle(legFrame(0, 120, 0.3), SIZE, SIZE), null);
+test('US-01 다리 관절이 잘 안 보이면(가시도 0.2 미만) 각도를 재지 않는다', () => {
+  assert.equal(rawKneeAngle(legFrame(0, 120, 0.1), SIZE, SIZE), null);
 });
 
-test('US-01 충분히 깊이(100도 이하) 앉았다 일어나면 인정 렙 1개', () => {
+test('US-01 충분히 깊이(120도 이하) 앉았다 일어나면 인정 렙 1개', () => {
   const reps = run(squat(0, 80));
   assert.equal(reps.length, 1);
   assert.equal(reps[0].accepted, true);
   assert.equal(reps[0].reason, null);
 });
 
-test('US-01 덜 앉으면(시도 각도 145도보다 깊지만 100도보다 얕음) 미인정 · 더 깊이 앉기', () => {
+test('US-01 덜 앉으면(시도 각도 145도보다 깊지만 120도보다 얕음) 미인정 · 더 깊이 앉기', () => {
   const reps = run(squat(0, 125));
   assert.equal(reps.length, 1);
   assert.equal(reps[0].accepted, false);
