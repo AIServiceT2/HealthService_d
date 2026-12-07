@@ -19,7 +19,9 @@ export type Exercise = {
 };
 export type DailyCap = { exerciseCode: string; cap: number; reserved: number; remaining: number };
 export type Dungeon = { id: string; name: string; enemy: { name: string; hpMax: number; hp: number }; myProgress: { totalDamage: number } };
-export type GuildBoss = { bossId: string; status: string; hpMax: number; hp: number; guildTotalDamage: number; weekStart: string; weekEnd: string };
+export type GuildBoss = { bossId: string; status: string; hpMax: number; hp: number; guildTotalDamage: number; weekStart: string; weekEnd: string; enemyName?: string | null };
+/** [추가] 제출건의 공략 대상과 지금 체력 (GET /submissions/{id}/target). damage는 이 건의 피해, 스냅샷 전이면 null */
+export type SubmissionTarget = { type: 'DUNGEON' | 'BOSS'; id: string; name: string; enemyName: string; hpMax: number; hp: number; damage: number | null };
 
 export type Target = { type: 'DUNGEON' | 'BOSS'; id: string };
 export type StartedSession = {
@@ -120,6 +122,8 @@ export function createGameApi(http: Http) {
     // 결과 (API-047·048)
     result: (submissionId: string) => http.request<Result>(`/submissions/${id(submissionId)}/result`),
     replay: (submissionId: string) => http.request<Replay>(`/submissions/${id(submissionId)}/replay`),
+    submissionTarget: async (submissionId: string) =>
+      (await http.request<{ target: SubmissionTarget | null }>(`/submissions/${id(submissionId)}/target`)).target,
 
     // 확인 요청 (API-017·034~040)
     acquaintances: async () => (await http.request<{ items: Acquaintance[] }>('/me/acquaintances')).items,

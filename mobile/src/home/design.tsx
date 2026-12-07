@@ -1,8 +1,10 @@
 // 홈 영역(app/home/) 화면이 같이 쓰는 부품. 시안 design 2/screens/Home.html · Attendance*.html에서 옮김
 // (src/publish/parts/c.tsx에서 복사). 화면 로직은 각 화면 파일에 있다.
 import { goalPercent, type AttendanceSummary, type DayState } from '../attendance/rules';
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Image, View } from 'react-native';
+import { UserAvatar } from '../guild/UserAvatar';
+import { profileApi } from '../profile/api';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 import { BackButton, Icon, IMG, Img, Tap, Txt, colors, familyOf, PopIn } from '../ui/kit';
 import type { Params } from '../ui/kit';
@@ -44,17 +46,50 @@ export const CARD_SLOTS: CardSlot[] = [
 /** 시안 길드 카드 한 장. 카드 전체를 누르면 onPress. arrow면 시안 4번째 카드처럼 오른쪽 아래 검은 화살표 버튼. */
 const BOOKMARK_FILL = 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22z'; // MingCute bookmark_fill
 
-export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '', bookmarked = false }: {
+/** 길드 대표 사진 data URL (GET /guilds/{id}/image). 홈을 다시 열 때 또 받지 않게 기억해 둔다. 없으면 null */
+const guildImageCache = new Map<string, string | null>();
+function useGuildImage(guildId: string | undefined) {
+  const [uri, setUri] = useState<string | null>(() => (guildId ? guildImageCache.get(guildId) ?? null : null));
+  useEffect(() => {
+    if (!guildId) { setUri(null); return; }
+    if (guildImageCache.has(guildId)) { setUri(guildImageCache.get(guildId) ?? null); return; }
+    let alive = true;
+    void profileApi.guildImage(guildId).catch(() => null).then((u) => {
+      guildImageCache.set(guildId, u);
+      if (alive) setUri(u);
+    });
+    return () => { alive = false; };
+  }, [guildId]);
+  return uri;
+}
+
+export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo = '', bookmarked = false, guildId, memberCount, members, art }: {
   slot: CardSlot; name: string; sub: string; count?: string; label: string; onPress: () => void; arrow?: boolean; photo?: string;
   /** 저장한 길드면 사진 칸 오른쪽 위에 북마크 표시 (src/guild/bookmarks.ts) */
   bookmarked?: boolean;
+  /** 길드 대표 사진을 서버에서 받아 사진 칸에 그린다 (2026-12-07) */
+  guildId?: string;
+  /** 길드원 수만큼(최대 3) 동그라미를 그린다. members가 있으면 실제 프로필 사진·첫 글자 */
+  memberCount?: number;
+  members?: { userId: string; nickname: string }[];
+  /** 사진 칸에 그릴 앱 그림 (예: 보스 카드의 boss_reaper) */
+  art?: Parameters<typeof Img>[0]['src'];
 }) {
   const c = slot;
+  const image = useGuildImage(guildId);
+  const faces = members ? members.slice(0, 3) : null;
+  const dots = Math.min(Math.max(memberCount ?? 0, 0), 3);
   return (
     <Tap label={label} onPress={onPress} style={{ position: 'absolute', left: c.left, top: c.top, width: 174, height: c.height, padding: 8, borderRadius: 22, backgroundColor: c.bg, borderWidth: c.border ? 1.5 : 0, borderColor: c.border }}>
-      <View style={{ width: '100%', height: c.photoH, borderRadius: 16, backgroundColor: c.photoBg, alignItems: 'center', justifyContent: 'center' }}>
-        {/* TODO(API 없음): 길드 사진이 서버에 없어 빈 칸으로 둔다. photo 글이 있으면 그것만 보인다 */}
-        {!!photo && <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>}
+      <View style={{ width: '100%', height: c.photoH, borderRadius: 16, backgroundColor: c.photoBg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        {/* 길드 대표 사진 (없으면 길드 이름 첫 글자) */}
+        {art
+          ? <Img src={art} style={{ width: c.photoH, height: c.photoH }} />
+          : image
+          ? <Image source={{ uri: image }} style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+          : photo
+            ? <Txt w={600} size={13} color={c.photoText} style={{ opacity: 0.7 }}>{photo}</Txt>
+            : <Txt face="display" size={Math.round(c.photoH * 0.42)} color={c.photoText} style={{ opacity: 0.85 }}>{name.slice(0, 1)}</Txt>}
         {bookmarked && (
           <View style={{ position: 'absolute', right: 8, top: 8, width: 28, height: 28, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
             <Icon d={BOOKMARK_FILL} size={14} color={colors.onAccent} />
@@ -68,9 +103,13 @@ export function GuildCard({ slot, name, sub, count, label, onPress, arrow, photo
           {count != null ? (
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ flexDirection: 'row' }}>
-                {['#636366', '#8E8E93', '#3A3A3C'].map((bg, i) => (
-                  <View key={i} style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: bg, borderWidth: 2, borderColor: c.bg, marginLeft: i ? -8 : 0 }} />
-                ))}
+                {faces
+                  ? faces.map((m, i) => (
+                    <UserAvatar key={m.userId} userId={m.userId} name={m.nickname} size={24} border={c.bg} style={{ marginLeft: i ? -8 : 0 }} />
+                  ))
+                  : ['#636366', '#8E8E93', '#3A3A3C'].slice(0, dots).map((bg, i) => (
+                    <View key={i} style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: bg, borderWidth: 2, borderColor: c.bg, marginLeft: i ? -8 : 0 }} />
+                  ))}
               </View>
               <Txt w={600} size={13} color={c.nameColor}>{count}</Txt>
             </View>

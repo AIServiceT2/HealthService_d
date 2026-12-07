@@ -5,13 +5,15 @@
 // 2026-11-24 팀 결정으로 사람 확인 기능(받은 확인 요청)은 없앴다.
 // 2026-12-05: 검색창 아래에 내 프로필·캐릭터 카드를 두고, 그 아래 내용(제목·탭·길드 카드)은 PROFILE_H만큼 내려 그린다.
 // 길드 소속에 따라 바뀌는 글자·버튼은 데이터를 받은 뒤에만 그린다 (깜박임 방지). 당겨서 새로고침할 때만 새로고침 표시를 띄운다.
-// '길드 새로 만들기'는 길드 카드 위 오른쪽에 항상 둔다. 길드는 하나만 가입할 수 있어(app_user.guild_id) 이미 있으면 안내만 한다.
+// '길드 새로 만들기'는 길드가 없을 때만 길드 카드 위 오른쪽에 둔다 (2026-12-07: 길드가 있는데도 보이던 것을 뺌. 길드는 하나만 가입 가능).
+// 2026-12-07: 길드 카드 아래에 '운동 시작' 버튼을 다시 둔다 (탭 바의 '운동'과 같은 곳으로 감). 길드 카드는 대표 사진·길드원 프로필을 그린다.
 import { useAttendancePrompt } from '../../src/attendance/useAttendancePrompt';
 import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import type { RecommendedGuild } from '../../src/api/account';
 import type { GuildBoss } from '../../src/api/game';
+import type { GuildMember } from '../../src/home/api';
 import { api, game } from '../../src/auth/session';
 import { capExceeded, exerciseName, skillName, statusCopy } from '../../src/game/rules';
 import { errorMessage, useLoad } from '../../src/game/useLoad';
@@ -24,7 +26,7 @@ import {
   CARD_SLOTS, GuildCard, MENU, PLUS, RecordRow, SEARCH, Sheet, CloseX, TONE_COLOR, abs, kstShort,
 } from '../../src/home/design';
 import {
-  ConfirmDialog, ErrorState, FRAME, PartialNotice, ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo,
+  ErrorState, FRAME, PartialNotice, ICON, Icon, Loading, PrimaryButton, Scrim, SecondaryButton, Tap, Txt, colors, useGo,
 } from '../../src/ui/kit';
 
 const TABS = ['전체', '하체', '상체', '코어', '유산소'];
@@ -41,13 +43,18 @@ export default function Home() {
     const t = partialTracker();
     let guild: Guild | null = null;
     let boss: GuildBoss | null = null;
+    let members: GuildMember[] | null = null;
     let recommended: RecommendedGuild[] | null = null;
     if (me.guildId) {
-      [guild, boss] = await Promise.all([t.soft(home.guild(me.guildId)), t.soft(game.guildBoss(me.guildId))]);
+      // 길드원 목록은 카드의 프로필 동그라미에만 쓰여 실패해도 '일부만 불러옴'을 띄우지 않는다
+      [guild, boss, members] = await Promise.all([
+        t.soft(home.guild(me.guildId)), t.soft(game.guildBoss(me.guildId)),
+        home.members(me.guildId, 3).then((p) => p.items).catch(() => null),
+      ]);
     } else {
       recommended = await t.soft(api.recommendedGuilds());
     }
-    return { me, character, submissions: list.items, guild, boss, recommended, partial: t.partial };
+    return { me, character, submissions: list.items, guild, boss, members, recommended, partial: t.partial };
   }, []);
 
   // 다른 화면에서 돌아오면 최신 상태로 (제출·취소·지급 결과 반영). 처음 포커스는 useLoad가 이미 불러오므로 건너뛴다
@@ -59,7 +66,6 @@ export default function Home() {
   // 새로고침 표시는 사용자가 당겼을 때만
   const [pulling, setPulling] = useState(false);
   const onPull = async () => { setPulling(true); try { await reload(); } finally { setPulling(false); } };
-  const [onlyOne, setOnlyOne] = useState(false);
 
   const [picked, setPicked] = useState<RecommendedGuild | null>(null);
   const bookmarks = useGuildBookmarks();
@@ -135,9 +141,9 @@ export default function Home() {
             </Txt>
           )}
 
-          {/* 길드 새로 만들기 (길드 카드 위 오른쪽, 항상) */}
-          {data && (
-            <Tap label="길드 새로 만들기" onPress={() => (hasGuild ? setOnlyOne(true) : go('GuildCreate'))}
+          {/* 길드 새로 만들기 (길드 카드 위 오른쪽, 길드가 없을 때만) */}
+          {data && !hasGuild && (
+            <Tap label="길드 새로 만들기" to="GuildCreate"
               style={abs({ right: 20, top: 118, height: 43, paddingLeft: 10, paddingRight: 14, borderRadius: 999, borderWidth: 1.5, borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', gap: 6 })}>
               <Icon d={PLUS} size={16} color={colors.accent} />
               <Txt w={700} size={14}>길드 새로 만들기</Txt>
@@ -164,7 +170,7 @@ export default function Home() {
             </View>
           )}
           {data && (hasGuild
-            ? <MyGuild guildId={data.me.guildId!} guild={data.guild} boss={data.boss} onOpen={() => go('GuildDetail', { id: data.me.guildId! })} />
+            ? <MyGuild guildId={data.me.guildId!} guild={data.guild} boss={data.boss} members={data.members} onOpen={() => go('GuildDetail', { id: data.me.guildId! })} />
             : <Recommended list={data.recommended} saved={bookmarks.ids} onPick={(g) => { setJoinError(null); setPicked(g); }} />)}
           </View>
         </View>
@@ -176,6 +182,9 @@ export default function Home() {
                 <Txt w={600} size={14} color={colors.textSecondary}>초대 코드로 가입하기</Txt>
               </Tap>
             )}
+
+            {/* 운동 시작 (2026-12-07 다시 둠. 탭 바 '운동'과 같은 운동 고르기 화면) */}
+            <PrimaryButton label="운동 시작" to="WorkoutSelectCard" style={{ width: '100%' }} />
 
             <BattleResult submissions={data.submissions} />
 
@@ -219,15 +228,6 @@ export default function Home() {
       {/* 아래 내비게이션 바 (2026-12-06). '운동 시작' 고정 버튼은 바의 '운동' 탭으로 옮겼다 */}
       <TabBar active="home" guildId={data ? data.me.guildId : undefined} />
 
-      {/* 이미 길드가 있을 때 '길드 새로 만들기' 안내 */}
-      <ConfirmDialog
-        visible={onlyOne} title="길드는 하나만 가입할 수 있어요"
-        message="새 길드를 만들려면 지금 길드에서 먼저 탈퇴해 주세요. (설정 > 길드 탈퇴)"
-        confirmLabel="내 길드 보기" cancelLabel="닫기"
-        onConfirm={() => { setOnlyOne(false); if (data?.me.guildId) go('GuildDetail', { id: data.me.guildId }); }}
-        onCancel={() => setOnlyOne(false)}
-      />
-
       {/* 추천 길드 가입 시트 */}
       {picked && (
         <View style={abs({ left: 0, right: 0, top: 0, bottom: 0 })}>
@@ -257,6 +257,7 @@ function Recommended({ list, saved, onPick }: { list: RecommendedGuild[] | null;
     <>
       {list.slice(0, CARD_SLOTS.length).map((g, i) => (
         <GuildCard key={g.guildId} slot={CARD_SLOTS[i]} name={g.name} sub={`길드원 ${g.memberCount}명`} count={`+${g.memberCount}`}
+          guildId={g.guildId} memberCount={g.memberCount}
           arrow={i === CARD_SLOTS.length - 1} bookmarked={saved.includes(g.guildId)}
           label={`${g.name} 길드 보기, 길드원 ${g.memberCount}명${saved.includes(g.guildId) ? ', 저장한 길드' : ''}`} onPress={() => onPick(g)} />
       ))}
@@ -265,14 +266,15 @@ function Recommended({ list, saved, onPick }: { list: RecommendedGuild[] | null;
 }
 
 /** 내 길드·이번 주 보스 (시안 길드 카드 위 두 장 자리) */
-function MyGuild({ guild, boss, onOpen }: { guildId: string; guild: Guild | null; boss: GuildBoss | null; onOpen: () => void }) {
+function MyGuild({ guildId, guild, boss, members, onOpen }: { guildId: string; guild: Guild | null; boss: GuildBoss | null; members: GuildMember[] | null; onOpen: () => void }) {
   return (
     <>
       <GuildCard slot={CARD_SLOTS[0]} name={guild?.name ?? '길드 정보를 불러오지 못했어요'} sub="내 길드"
-        count={guild ? `${guild.memberCount}명` : undefined} arrow
+        count={guild ? `${guild.memberCount}명` : undefined} arrow guildId={guildId}
+        memberCount={guild?.memberCount} members={members ?? undefined}
         label={`내 길드${guild ? `, ${guild.name}` : ''} 보기`} onPress={onOpen} />
-      <GuildCard slot={CARD_SLOTS[1]} name="이번 주 보스"
-        sub={boss ? `피해 ${boss.guildTotalDamage.toLocaleString()}` : '보스 정보를 불러오지 못했어요'}
+      <GuildCard slot={CARD_SLOTS[1]} name={boss?.enemyName ? `이번 주 보스 · ${boss.enemyName}` : '이번 주 보스'}
+        sub={boss ? `체력 ${boss.hp.toLocaleString()} / ${boss.hpMax.toLocaleString()}` : '보스 정보를 불러오지 못했어요'} art="boss_reaper"
         label={boss ? `이번 주 보스, 길드 피해 ${boss.guildTotalDamage}` : '이번 주 보스'} onPress={onOpen} />
     </>
   );
