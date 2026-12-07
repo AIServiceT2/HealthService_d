@@ -20,7 +20,7 @@ def test_us01_api018_lists_squat_only(client):
 
     assert res.status_code == 200
     assert res.json() == {
-        "catalogVersion": "cat_2026-11-01",
+        "catalogVersion": "cat_2026-12-07",
         "items": [
             {
                 "code": "SQUAT",
@@ -81,7 +81,7 @@ def test_us01_api020_starts_active_session_with_liveness_challenge(client):
     body = start_session(client, headers)
 
     assert body["status"] == "ACTIVE"
-    assert body["catalogVersion"] == "cat_2026-11-01"
+    assert body["catalogVersion"] == "cat_2026-12-07"
     assert body["remainingDailyCap"] == 200
     assert body["liveness"]["action"] in {"RAISE_LEFT_HAND", "RAISE_RIGHT_HAND", "RAISE_BOTH_HANDS"}
     assert body["liveness"]["timeoutSec"] == 10
