@@ -27,7 +27,7 @@ def test_us01_api018_lists_engine_exercises(client):
 
     assert res.status_code == 200
     body = res.json()
-    assert body["catalogVersion"] == "cat_2026-12-07b"
+    assert body["catalogVersion"] == "cat_2026-12-07c"
     assert [e["code"] for e in body["items"]] == ENGINE_EXERCISES
     assert body["items"][0] == {
         "code": "SQUAT",
@@ -89,7 +89,7 @@ def test_us01_api020_starts_active_session_with_liveness_challenge(client):
     body = start_session(client, headers)
 
     assert body["status"] == "ACTIVE"
-    assert body["catalogVersion"] == "cat_2026-12-07b"
+    assert body["catalogVersion"] == "cat_2026-12-07c"
     assert body["remainingDailyCap"] == 200
     assert body["liveness"]["action"] in {"RAISE_LEFT_HAND", "RAISE_RIGHT_HAND", "RAISE_BOTH_HANDS"}
     assert body["liveness"]["timeoutSec"] == 10

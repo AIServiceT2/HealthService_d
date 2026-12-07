@@ -1,6 +1,7 @@
 // 스쿼트 렙 판정 (앱 화면 표시용). 서버 재계산(ai/rep_engine)과 같은 규칙·기준값을 옮긴 것이다.
-// - 기준값: ai/config/catalog/cat_2026-12-07.yaml (서버 CATALOG_VERSION과 같은 버전) features·squat 절
-//   (2026-12-07: cat_2026-11-01에서 인정 깊이만 100° → 110°)
+// - 기준값: ai/config/catalog/cat_2026-12-07c.yaml (서버 CATALOG_VERSION과 같은 버전) squat 절
+//   (2026-12-07: 인정 깊이 100° → 110° → 120°. 가시도는 앱이 MoveNet이라 서버의 movenet 덮어쓰기 값 0.2를 씀
+//    — model_overrides.movenet.features.min_visibility. 전에는 0.5라 서버보다 다리를 자주 놓쳤다)
 // - 특징: ai/rep_engine/features/extractor.py (엉덩이–무릎–발목 내각, 보이는 다리 평균, One Euro 필터)
 // - 상태 머신: ai/rep_engine/counters/squat.py (STANDING → DESCENDING → ASCENDING, WAIT_STAND)
 // 서버가 같은 프레임으로 다시 세므로 앱 값이 서버보다 크면 제출이 거절된다(SERVER_RECOUNT_MISMATCH).
@@ -9,15 +10,15 @@
 // 화면 없이 테스트할 수 있게 순수 함수·클래스로만 둔다.
 import type { Frame } from '../api/game';
 
-export const SQUAT_CATALOG_VERSION = 'cat_2026-12-07';
+export const SQUAT_CATALOG_VERSION = 'cat_2026-12-07c';
 
 export const SQUAT_CFG = {
-  minVisibility: 0.5,
+  minVisibility: 0.2,
   oneEuro: { minCutoff: 1.0, beta: 0.05, dCutoff: 1.0 },
   filterResetGapMs: 500,
   descentStartAngle: 160,
   attemptAngle: 145,
-  depthAcceptAngle: 110,
+  depthAcceptAngle: 120,
   standAngle: 160,
   bottomHysteresisDeg: 8,
   minRepMs: 800,
@@ -179,7 +180,7 @@ export const SQUAT_REASON_TEXT: Record<SquatReason, string> = {
 };
 
 /** 웹 카메라 아래 실시간 안내 (2026-12-07). 왜 안 세지는지 바로 보이게: 다리가 안 보임 / 무릎 각도와 인정 기준.
- *  visible=false면 엉덩이·무릎·발목이 가시도 기준(0.5) 이상으로 안 보이는 프레임 */
+ *  visible=false면 엉덩이·무릎·발목이 가시도 기준(0.2) 이상으로 안 보이는 프레임 */
 export function squatHint(visible: boolean, angle: number | null): { text: string; ok: boolean } {
   const c = SQUAT_CFG;
   if (!visible || angle == null) return { text: '다리가 다 안 보여요 · 뒤로 물러나 발목까지 보이게 옆으로 서 주세요', ok: false };
