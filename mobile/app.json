@@ -7,10 +7,18 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-font"
+      "expo-font",
+      "expo-dev-client",
+      "react-native-fast-tflite"
     ],
     "android": {
-      "package": "com.jeonunsi.mobile"
+      "package": "com.jeonunsi.mobile",
+      "permissions": ["android.permission.CAMERA"]
+    },
+    "ios": {
+      "infoPlist": {
+        "NSCameraUsageDescription": "운동 횟수를 세려고 카메라를 씁니다. 영상은 저장하거나 보내지 않습니다."
+      }
     }
   }
 }
