@@ -37,7 +37,7 @@ export default function SubmissionDetail() {
   const [waitedMs, setWaitedMs] = useState(0);
 
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
-    const submission = await game.submission(id);
+    const [submission, target] = await Promise.all([game.submission(id), game.submissionTarget(id).catch(() => null)]);
     let preview: RewardPreview | null = null;
     if (HAS_PREVIEW.includes(submission.status)) preview = await game.rewardPreview(id).catch(() => null);
     let cap: DailyCap | null = null;
@@ -45,7 +45,7 @@ export default function SubmissionDetail() {
       const caps = await game.dailyCaps().catch(() => null);
       cap = caps?.items.find((c) => c.exerciseCode === submission.exerciseCode) ?? null;
     }
-    return { submission, preview, cap };
+    return { submission, preview, cap, target };
   }, [id]);
 
   useFocusEffect(useCallback(() => { void reload(); }, [reload]));
@@ -164,6 +164,7 @@ export default function SubmissionDetail() {
         caption={`${reps}가 이렇게 바뀝니다`}
         skill={skillName(sub.exerciseCode)}
         count={snap ? `×${snap.hitCount}` : undefined}
+        target={data.target ? `${data.target.name} · ${data.target.enemyName}` : null}
         placeholder={ended ? '보상 없음' : '계산 중'}
         label={snap ? `${reps}, ${skillName(sub.exerciseCode)} ${snap.hitCount}타` : undefined}
       />

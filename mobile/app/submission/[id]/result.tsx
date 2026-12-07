@@ -61,8 +61,10 @@ const CONTENT_TOP = 104;
 export default function ResultScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
-    const [result, caps] = await Promise.all([game.result(id), game.dailyCaps().catch(() => null)]);
-    return { result, caps };
+    const [result, caps, target] = await Promise.all([
+      game.result(id), game.dailyCaps().catch(() => null), game.submissionTarget(id).catch(() => null),
+    ]);
+    return { result, caps, target };
   }, [id]);
 
   if (!data) return <Screen>
@@ -123,8 +125,8 @@ export default function ResultScreen() {
 
         <StatGrid pv={12} gap={4} items={[
           { label: '경험치', value: `+${card.exp}` },
-          // TODO: 값 미정 — 시안은 '골렘 피해'. 공략 대상 이름이 API-047 응답에 없어 시안 글을 그대로 둔다
-          { label: '골렘 피해', value: String(card.totalDamage) },
+          // 공략 대상의 적 이름 (GET /submissions/{id}/target). 대상을 고르지 않았으면 '피해'
+          { label: data.target ? `${data.target.enemyName} 피해` : '피해', value: String(card.totalDamage) },
           { label: '보상 상자', value: `${card.drops.length}개`, note: locked > 0 ? '잠김' : undefined },
         ]} />
 
