@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg'
 import type { StyleProp, ViewStyle } from 'react-native';
 import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Spinner, Tap, Txt, colors, fonts, radius, size } from '../ui/kit';
 import type { GuildBoss } from '../api/game';
+import { UserAvatar } from './UserAvatar';
 
 /** 길드 화면에서 쓰는 MingCute 경로 (시안에서 복사). chat·send는 시안에 없어 MingCute chat_2_line·send_plane_line을 씀. */
 export const DICON = {
@@ -31,9 +32,6 @@ export const DICON = {
   send: 'M20.25 3.532a1 1 0 0 1 1.183 1.329l-6 15.5a1 1 0 0 1-1.624.362l-3.382-3.235-1.203 1.202c-.636.636-1.724.186-1.724-.714v-3.288L2.309 9.723a1 1 0 0 1 .442-1.691l17.5-4.5Zm-2.114 4.305-7.998 6.607 3.97 3.798zm-1.578-1.29L4.991 9.52l3.692 3.53 7.875-6.505Z',
 } as const;
 
-/** 아바타 동그라미 색 (사진이 없어 시안의 회색 단계를 순서대로 씀). */
-export const AVATAR_FILLS = ['#8E8E93', '#636366', '#AEAEB2', '#48484A', '#3A3A3C', '#7C7C80', '#5A5A5E', '#9A9AA0'];
-export const avatarFill = (i: number) => AVATAR_FILLS[i % AVATAR_FILLS.length];
 
 // ── KST 날짜 (서버의 주간 보스 기간이 KST 날짜, API.md 공통 규칙) ──────────
 const KST_MS = 9 * 60 * 60 * 1000;
@@ -106,17 +104,15 @@ export function TopTitle({ children }: { children: ReactNode }) {
   return <Txt w={700} size={17} align="center" accessibilityRole="header" numberOfLines={1} style={{ position: 'absolute', left: 76, right: 76, top: 60 }}>{children}</Txt>;
 }
 
-/** 겹친 동그라미 아바타 (시안: 28px + 2px 검정 테두리 = 32px, 왼쪽으로 10px 겹침). */
-export function AvatarStack({ fills, size: s = 28, overlap = 10, border = '#000000' }: {
-  fills: string[]; size?: number; overlap?: number; border?: string;
+/** 겹친 동그라미 아바타 (시안: 28px + 2px 검정 테두리 = 32px, 왼쪽으로 10px 겹침).
+ *  실제 길드원의 프로필 사진(없으면 닉네임 첫 글자). 2026-12-07 전에는 회색 자리표시였다 */
+export function AvatarStack({ people, size: s = 28, overlap = 10, border = '#000000' }: {
+  people: { userId: string; nickname: string }[]; size?: number; overlap?: number; border?: string;
 }) {
   return (
     <View style={{ flexDirection: 'row' }}>
-      {fills.map((c, i) => (
-        <View key={i} style={{
-          width: s + 4, height: s + 4, borderRadius: 999, backgroundColor: c, borderWidth: 2, borderColor: border,
-          marginLeft: i === 0 ? 0 : -overlap,
-        }} />
+      {people.map((p, i) => (
+        <UserAvatar key={p.userId} userId={p.userId} name={p.nickname} size={s} border={border} style={{ marginLeft: i === 0 ? 0 : -overlap }} />
       ))}
     </View>
   );
@@ -182,10 +178,9 @@ export function MvpCard({ style }: { style?: StyleProp<ViewStyle> }) {
       position: 'absolute', left: 20, right: 20, paddingVertical: 12.5, paddingHorizontal: 14.5, borderRadius: 18,
       backgroundColor: colors.accentTint, borderWidth: 1.5, borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', gap: 14,
     }, style]}>
-      <View style={{ width: 52, height: 52, borderRadius: 999, backgroundColor: '#8E8E93' }}>
-        <View style={{ position: 'absolute', right: -6, top: -8, width: 26, height: 26, borderRadius: 999, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon d={DICON.trophy} size={15} color="#000000" />
-        </View>
+      {/* MVP 자리. 레이드 결과 API가 없어 사람 대신 트로피만 보인다 (2026-12-07: 회색 가짜 프로필을 뺌) */}
+      <View accessibilityElementsHidden style={{ width: 52, height: 52, borderRadius: 999, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon d={DICON.trophy} size={24} color={colors.accent} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt w={700} size={13} color={colors.accent}>1위 · 이번 주 MVP</Txt>
@@ -229,7 +224,8 @@ export type GuildDetailView = {
   /** 사진을 올리는 중 */
   imageBusy?: boolean;
   memberCount?: number;
-  avatarFills?: string[];
+  /** 길드원 (API-011). 앞 3명의 프로필을 겹쳐 보인다. 모르면 아바타 없이 인원만 */
+  members?: { userId: string; nickname: string }[] | null;
   boss?: GuildBoss | null;
   /** 길드 한 줄 소개 (만든 사람 기기에만 저장, src/guild/intro.ts) */
   intro?: string | null;
@@ -241,7 +237,7 @@ export type GuildDetailView = {
 };
 
 /** 길드 상세 화면 본문 (GuildDetail). 값이 없으면 시안 자리표시를 그대로 보여 준다. */
-export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy = false, memberCount, avatarFills, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
+export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy = false, memberCount, members, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
   const n = memberCount != null ? String(memberCount) : '—';
   const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
   return (
@@ -299,7 +295,7 @@ export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy 
         {/* 분야(여러 개, 길드 프로필 API). 고른 분야가 없으면 길드장 이름, 모르면 '—' */}
         <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <AvatarStack fills={avatarFills && avatarFills.length > 0 ? avatarFills.slice(0, 3) : ['#636366', '#8E8E93', '#3A3A3C']} />
+          {members && members.length > 0 && <AvatarStack people={members.slice(0, 3)} />}
           <Txt size={13} color={colors.textSecondary}>{n}명 참여 중</Txt>
         </View>
       </View>

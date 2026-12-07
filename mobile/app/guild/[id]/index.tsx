@@ -18,7 +18,7 @@ import { BackButton, BottomArea, ErrorState, Loading, PartialNotice, PrimaryButt
 import { useGuildBookmarks } from '../../../src/guild/bookmarks';
 import { partialTracker } from '../../../src/game/partial';
 import { snack } from '../../../src/ui/snack';
-import { GuildDetailBody, avatarFill } from '../../../src/guild/design';
+import { GuildDetailBody } from '../../../src/guild/design';
 import { guildIntro } from '../../../src/guild/intro';
 import { fieldsText, profileApi } from '../../../src/profile/api';
 import { TAB_SPACE, TabBar } from '../../../src/ui/TabBar';
@@ -115,7 +115,7 @@ export default function GuildDetail() {
         onChangeImage={isLeader ? () => void changeImage() : undefined}
         imageBusy={imageBusy}
         memberCount={guild.memberCount}
-        avatarFills={members?.map((_, i) => avatarFill(i))}
+        members={members}
         boss={boss}
         intro={data.intro}
         onInvite={isLeader ? invite : undefined}
