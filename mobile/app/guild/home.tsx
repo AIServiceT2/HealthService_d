@@ -6,12 +6,17 @@ import { BackButton, EmptyState, ErrorState, Loading, PartialNotice, PrimaryButt
 import { useGuildBookmarks } from '../../src/guild/bookmarks';
 import { GuildHomeBody } from '../../src/guild/design';
 import { useMyGuild } from '../../src/guild/useMyGuild';
+import { useLoad } from '../../src/game/useLoad';
+import { fieldLabel, fieldsText, profileApi } from '../../src/profile/api';
 import { TAB_SPACE, TabBar } from '../../src/ui/TabBar';
 
 export default function GuildHome() {
   const go = useGo();
   const { data, error, errorKind, loading, reload } = useMyGuild();
   const bookmarks = useGuildBookmarks();
+  // 분야 칩 (길드 프로필 API). 실패해도 화면은 그린다
+  const guildId = data?.guild?.id;
+  const profile = useLoad(async () => (guildId ? profileApi.guildProfile(guildId).catch(() => null) : null), [guildId]);
 
   if (!data || !data.guild) {
     return (
@@ -36,6 +41,11 @@ export default function GuildHome() {
         name={guild.name}
         memberCount={guild.memberCount}
         leaderName={guild.leader.nickname}
+        // 칩 한 줄에 들어가게 3개 이상이면 '하체 외 2'로 줄인다
+        fieldsLabel={(() => {
+          const f = profile.data?.fields ?? [];
+          return f.length > 2 ? `${fieldLabel(f[0])} 외 ${f.length - 1}` : fieldsText(f);
+        })()}
         boss={boss}
         onInvite={isLeader ? () => go('GuildInvite', { id: guild.id, name: guild.name }) : undefined}
         onChat={() => go('GuildChat')}

@@ -1,5 +1,6 @@
 // 길드 만들기 1/3·2/3·3/3 (시안 'GuildCreate', 'GuildCreate2', 'GuildCreate3'를 한 화면의 단계로). API-009·010·046
-// API-009는 이름만 받는다. 시안의 함께할 친구·분야·공개 설정·길드 소개는 받을 곳이 없어 화면에서 고르기만 하고 보내지 않는다 (TODO: API 없음).
+// API-009는 이름만 받는다. 분야(여러 개)·공개 설정·길드 소개는 만든 뒤 길드 프로필 API([추가] PUT /guilds/{id}/profile)로 저장한다 (2026-12-07).
+// 함께할 친구는 받을 곳이 없어 안내만 둔다 (TODO: 친구 목록 API 없음).
 // 길드 활동은 길드 채팅의 '운동 완료' 알림(API-072 WORKOUT_DONE)에서 읽는다. 평균 스쿼트·친구 목록은 API가 없어 빈 상태로 둔다.
 // 친구는 만든 뒤 초대 코드(API-012)로 부른다.
 import { useState } from 'react';
@@ -12,22 +13,27 @@ import { home, type Guild } from '../../src/home/api';
 import { useLoad } from '../../src/game/useLoad';
 import { exerciseName } from '../../src/game/rules';
 import { guildChat } from '../../src/guild/api';
-import { saveGuildIntro } from '../../src/guild/intro';
+import { GUILD_FIELDS, fieldsText, profileApi, type GuildFieldCode } from '../../src/profile/api';
+import { snack } from '../../src/ui/snack';
+import { UserAvatar } from '../../src/guild/UserAvatar';
 import { BackButton, BottomArea, Gradient, Icon, PrimaryButton, Screen, Tap, Txt, colors, familyOf, useGo } from '../../src/ui/kit';
-import { AVATAR_FILLS, BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
+import { BackTap, DICON, bossDaysLeft, kstShort } from '../../src/guild/design';
 
 const NAME_MIN = 2;
 const NAME_MAX = 20; // API-009: 앞뒤 공백을 뺀 2~20자
 
-const FIELDS = ['하체', '상체', '코어', '유산소'];
 
 type Created = { guildId: string; guild: Guild | null; boss: GuildBoss | null };
 
 export default function GuildCreate() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
-  // 아래 셋은 보낼 API가 없어 화면 안에서만 쓴다 (TODO: API 없음)
-  const [field, setField] = useState(FIELDS[0]);
+  // 분야는 여러 개 고를 수 있다 (2026-12-07). 하나는 꼭 남긴다
+  const [fields, setFields] = useState<GuildFieldCode[]>(['LOWER']);
+  const toggleField = (code: GuildFieldCode) => setFields((cur) => {
+    if (cur.includes(code)) return cur.length > 1 ? cur.filter((c) => c !== code) : cur;
+    return GUILD_FIELDS.map((f) => f.code).filter((c) => c === code || cur.includes(c));
+  });
   const [open, setOpen] = useState(true);
   const [intro, setIntro] = useState('');
   const [busy, setBusy] = useState(false);
@@ -42,7 +48,9 @@ export default function GuildCreate() {
     setBusy(true); setError(null);
     try {
       const res = await home.createGuild(trimmed);
-      if (intro.trim()) await saveGuildIntro(res.guildId, intro).catch(() => undefined);
+      // 길드는 이미 만들어졌으므로 프로필 저장이 실패해도 다음 단계로 간다 (길드 상세에서 다시 저장할 수 있음)
+      await profileApi.saveGuildProfile(res.guildId, { fields, intro: intro.trim() || null, isPublic: open })
+        .catch(() => snack('분야·소개를 저장하지 못했어요. 길드 화면에서 다시 저장해 주세요.', 'error'));
       const [guild, boss] = await Promise.all([home.guild(res.guildId).catch(() => null), game.guildBoss(res.guildId).catch(() => null)]);
       setCreated({ guildId: res.guildId, guild, boss });
       setStep(3);
@@ -54,10 +62,10 @@ export default function GuildCreate() {
     }
   };
 
-  if (step === 3 && created) return <Step3 name={created.guild?.name ?? trimmed} field={field} open={open} intro={intro.trim()} {...created} />;
+  if (step === 3 && created) return <Step3 name={created.guild?.name ?? trimmed} fields={fields} open={open} intro={intro.trim()} {...created} />;
   if (step === 2) {
     return (
-      <Step2 name={trimmed} field={field} setField={setField} open={open} setOpen={setOpen} intro={intro} setIntro={setIntro}
+      <Step2 name={trimmed} fields={fields} toggleField={toggleField} open={open} setOpen={setOpen} intro={intro} setIntro={setIntro}
         error={error} busy={busy} onBack={() => { setError(null); setStep(1); }} onCreate={create} />
     );
   }
@@ -141,8 +149,8 @@ function StepTitle({ step }: { step: 1 | 2 }) {
 }
 
 // ── 2/3 분야·공개 설정·소개 ──
-function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, busy, onBack, onCreate }: {
-  name: string; field: string; setField: (f: string) => void; open: boolean; setOpen: (o: boolean) => void;
+function Step2({ name, fields, toggleField, open, setOpen, intro, setIntro, error, busy, onBack, onCreate }: {
+  name: string; fields: GuildFieldCode[]; toggleField: (f: GuildFieldCode) => void; open: boolean; setOpen: (o: boolean) => void;
   intro: string; setIntro: (t: string) => void; error: string | null; busy: boolean; onBack: () => void; onCreate: () => void;
 }) {
   return (
@@ -171,16 +179,16 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
       <View style={{ position: 'absolute', left: 0, right: 0, top: 352, bottom: 0, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }} />
       <View style={{ position: 'absolute', left: 20, right: 20, top: 380, gap: 22 }}>
         <View style={{ gap: 12 }}>
-          <Txt w={700} size={14}>분야</Txt>
+          <Txt w={700} size={14}>분야 <Txt size={13} color={colors.textTertiary}>여러 개 고를 수 있어요</Txt></Txt>
           <View accessibilityLabel="길드 분야" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {FIELDS.map((f) => {
-              const on = f === field;
+            {GUILD_FIELDS.map(({ code, label }) => {
+              const on = fields.includes(code);
               return (
-                <Tap key={f} onPress={() => setField(f)} label={f} style={{
+                <Tap key={code} onPress={() => toggleField(code)} label={`${label}${on ? ', 선택됨' : ''}`} style={{
                   height: 44, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center',
                   ...(on ? { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface2 } : { borderWidth: 1.5, borderColor: colors.border }),
                 }}>
-                  <Txt w={700} size={14}>{f}</Txt>
+                  <Txt w={700} size={14}>{label}</Txt>
                 </Tap>
               );
             })}
@@ -223,7 +231,7 @@ function Step2({ name, field, setField, open, setOpen, intro, setIntro, error, b
 }
 
 // ── 3/3 만들어진 뒤 ──
-function Step3({ name, field, open, intro, guildId, guild, boss }: Created & { name: string; field: string; open: boolean; intro: string }) {
+function Step3({ name, fields, open, intro, guildId, guild, boss }: Created & { name: string; fields: GuildFieldCode[]; open: boolean; intro: string }) {
   const go = useGo();
   const memberCount = guild?.memberCount;
   // 2026-12-06: 크기·위치가 제각각인 거품 4개 → 한눈에 읽히는 카드로. 가장 중요한 '이번 주 피해'를 크게, 나머지는 같은 크기 2칸.
@@ -280,7 +288,7 @@ function Step3({ name, field, open, intro, guildId, guild, boss }: Created & { n
       <View style={{ position: 'absolute', left: 20, right: 20, top: 344, gap: 4 }}>
         <Txt face="display" size={20} numberOfLines={1}>{name}</Txt>
         {intro ? <Txt size={14} lh={1.45} numberOfLines={2}>{intro}</Txt> : null}
-        <Txt size={13} color={colors.textTertiary}>{field} · {open ? '공개 길드' : '초대한 사람만'}</Txt>
+        <Txt size={13} color={colors.textTertiary}>{fieldsText(fields)} · {open ? '공개 길드' : '초대한 사람만'}</Txt>
       </View>
 
       {/* 길드 활동 */}
@@ -293,14 +301,16 @@ function Step3({ name, field, open, intro, guildId, guild, boss }: Created & { n
               {activity.loading ? '길드 활동 불러오는 중' : activity.error ? '길드 활동을 불러오지 못했어요' : '아직 길드 활동이 없어요'}
             </Txt>
           </View>
-        ) : feed.map((m, i) => {
+        ) : feed.map((m) => {
           const p = m.payload ?? {};
           const hits = typeof p.hitCount === 'number' ? p.hitCount : null;
           return (
             <View key={m.messageId} style={{ paddingVertical: 14, paddingHorizontal: 16, borderRadius: 18, borderWidth: 1.5, borderColor: colors.surface2, gap: 10 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: i === 0 ? colors.accent : AVATAR_FILLS[i], borderWidth: 2, borderColor: '#000000' }} />
+                  {m.sender
+                    ? <UserAvatar userId={m.sender.userId} name={m.sender.nickname} size={28} border="#000000" />
+                    : <View style={{ width: 32, height: 32, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 2, borderColor: '#000000' }} />}
                   <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 999, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' }}>
                     <Txt size={13} style={{ lineHeight: 24 }}>{typeof p.exerciseCode === 'string' ? exerciseName(p.exerciseCode) : '운동'}</Txt>
                   </View>

@@ -7,6 +7,7 @@
 
 - 결정일: 2026-10-27
 - 검토 상태: 앱 개발 방향은 유지. LLM 제공사·예산은 재확인 전이며, 아래 구현·검증 계획은 실행 결과가 아닌 계획이다.
+- 구현 현황 (2026-12-02 추가): 실제로 쓴 기술과 결정과 다르게 된 곳은 [구현하며 고른 것과 고르지 않은 것](#구현하며-고른-것과-고르지-않은-것-2026-12-02-기준) 절에 있다. 위 결정은 고치지 않았다.
 - 근거: [stack-inputs.md](decisions/stack-inputs.md)(팀 경험·조건), [mvp-scope.md](decisions/mvp-scope.md), [backlog.md](requirements/backlog.md)(필수 스토리), [user-flows.md](requirements/user-flows.md), [client-meeting-1.md](interview/client-meeting-1.md), [draft.md](proposal/draft.md), [03-rules-states-llm.md](domain/03-rules-states-llm.md), [roles.md](team/roles.md), [working-agreement.md](team/working-agreement.md)
 
 ## 우리 팀 상황
@@ -220,6 +221,47 @@
 - **Spring Boot + FastAPI 함께 쓰기:** 자세 인식은 폰 안에서 하므로 서버에서 Python 모델을 돌릴 일이 없고, 서버가 2개면 인증·배포·CI·테스트가 두 벌이 됨
 - **MySQL:** 기능상 문제는 없지만 무료 관리형 호스팅을 확인하지 못했고, 관절 좌표·스냅샷 저장에 PostgreSQL `jsonb`가 편함
 - **iOS 정식 배포·스토어 등록:** 유료(Apple 연 $99, Google $25)라 하지 않음
+
+## 구현하며 고른 것과 고르지 않은 것 (2026-12-02 기준)
+
+> 위 '최종 선택'·'영역별 결정'(2026-10-27)은 고치지 않았다. 이 절은 2026-12-02 `main`(c177097)의 의존성 파일·코드·작업 기록·결정 기록에서 확인한 **실제 상태**다. 이유는 기록에 남은 것만 쓰고, 없으면 `[근거 없음]`으로 둔다. 결정과 다르게 된 곳(3번 표)을 결정으로 받아들일지, 되돌릴지는 팀이 정한다 (CLAUDE.md 'Claude에게 맡기지 않는 것': 기술 스택 바꾸기·고르기).
+
+### 1. 결정대로 쓰고 있는 것
+
+| 영역 | 실제로 쓴 것 (버전) | 고른 이유 | 출처 |
+| --- | --- | --- | --- |
+| 앱 | Expo SDK 58(`expo` ~58.0.22), React Native 0.88.1, React 19.3.0, TypeScript ~5.9, expo-router | 위 '앱 프레임워크' 결정 그대로 | `mobile/package.json` |
+| UI | NativeWind ^4.2.7 + tailwindcss ^3.4 | 위 'UI 도구' 결정 그대로 | `mobile/package.json` |
+| 리플레이 애니메이션 | react-native-reanimated 4.7.1 (+ react-native-worklets 0.13.0) | 위 '리플레이 애니메이션' 결정 그대로 | `mobile/package.json` |
+| 백엔드 | FastAPI 0.162.0, SQLAlchemy 2.1.6, psycopg 3.3.6, uvicorn 0.54.0. 구조는 서버 하나에 기능별 폴더(`app/modules/<기능>/`) | 위 '백엔드' 결정에 더해 **모놀리식 + 모듈형** 구조를 팀이 정함 (2026-10-27, 성민규 전달). 이 구조는 이 문서에 기록되지 않았었음 | `backend/requirements.txt`, [scaffold-log.md](decisions/scaffold-log.md) 1절 |
+| DB·서버 테스트 | PostgreSQL 18 (docker compose: 개발 `db` 5432, 테스트 `db-test` 55432), pytest 9.2.0 | 위 'DB'·'테스트' 결정 그대로. 테스트 DB를 따로 둔 이유: 테스트가 개발 DB의 시드를 지웠음 (PR #133) | `docker-compose.yml`, [first-feature.md](decisions/first-feature.md) 4절 |
+| CI | GitHub Actions `backend-ci.yml`·`ai-ci.yml` (Python 3.11). `backend/`·`ai/`가 바뀔 때만 돈다 | 위 'CI' 결정 그대로. 앱 CI는 없음 | `.github/workflows/` |
+| LLM 호출 위치 | 백엔드에서만 호출. 지금은 모의 응답(`LLM_PROVIDER=mock`) | 위 'LLM' 결정 그대로 (제공사 미정) | [API.md](API.md) '노션 명세와 구현이 다른 곳' |
+
+### 2. 결정에 없던 것을 새로 고른 것
+
+| 영역 | 고른 것 | 고른 이유 (기록) | 고르지 않은 것과 이유 | 출처 |
+| --- | --- | --- | --- | --- |
+| 서버 렙 재계산 | `ai/`의 Python 패키지 `rep_engine` + 내부 API(FastAPI, 포트 8001, Docker `python:3.11-slim`) | 앱이 보낸 렙 수·확신도를 그대로 믿지 않고 서버가 같은 규칙으로 다시 계산하기 위해 (위 '렙 수 일관성 검사'). `rep_engine`은 numpy·pydantic·pyyaml만 써서 서버 재계산 환경을 가볍게 하고, 앱에 옮길 판정 로직과 분리함 (`ai/SPEC.md` 2장). 포트 8001은 테크리더와 합의 (D-47) | 백엔드 안에 넣는 안: 별도 서비스로 둔 이유는 기록이 없음 `[근거 없음]` | [ai/README.md](../ai/README.md), [ai/docs/DECISIONS.md](../ai/docs/DECISIONS.md) D-47·D-49 |
+| 자세 추정 모델 (PC 개발 도구) | MediaPipe Pose Landmarker(`mediapipe` 1.2.2) lite·full·heavy. 웹캠 데모 기본은 heavy. 엔진은 모델과 상관없는 공통 관절 13개 + 어댑터 2개(MediaPipe·MoveNet) | 공통 관절 + 어댑터는 팀 결정 (D-01, 위 '앱 안 자세 인식'의 어댑터 방식을 따름). heavy: 바닥 높이 푸시업 스크린샷에서 lite는 다리 관절을 틀리게 찍었고 heavy가 가장 가까웠음 (D-81) | MoveNet 추출 도구: TensorFlow·TFLite 런타임이 더 필요해 무거워서 어댑터·합성 테스트까지만 만듦 (D-51). PC 도구일 뿐이고, **앱에서 쓸 모델은 정하지 않음** | `ai/requirements.txt`, D-01·D-51·D-81, `logs/daily/2026-11-17-성민규.md` |
+| 로그인 | 이메일·비밀번호, access JWT 30분·refresh 14일(재발급마다 교체), 비밀번호는 scrypt 해시, PyJWT 2.15.1 | 노션 API-001~003 가안대로 구현 | 다른 로그인 방식 비교 기록 없음. 확정 여부는 PRD 미정 표 | [API.md](API.md) 공통 규칙, [DATA-MODEL.md](DATA-MODEL.md) 1·2 |
+| 앱 토큰 저장 | expo-secure-store | 로그인 토큰 저장 (위 '예상 어려움과 대응'의 "저장 방식 `확인 필요`"에 대한 구현) | 다른 저장 방식 비교 기록 없음 `[근거 없음]` | 커밋 949bb41 (2026-11-11) |
+| 관절선·글꼴 | react-native-svg 15.16.0 (관절선 그리기), expo-font + Pretendard·G마켓 산스 등 | 관절선 그리기(949bb41), 새 디자인 화면(PR #194) | — | `mobile/package.json` |
+| 길드 채팅 실시간 전달 | WebSocket (FastAPI, API-075) | 2026-11-24 팀 결정: 실시간 전달은 WebSocket | 다른 방식 비교 기록 없음. `backend/requirements.txt`에 `websockets`가 없어 실제 서버에서는 404 (테스트는 통과) | `logs/daily/2026-11-24-강준석.md` |
+| 음성 안내 | 미리 만든 고정 멘트 파일(.m4a) 재생, 목소리는 GPT-SoVITS로 복제 | GPT-SoVITS는 2026-11-24 팀 결정. 코드·가중치 MIT 라이선스. 개발 중 로컬 Mac에서 한 번만 돌리고 앱·서버는 만든 파일만 씀 | 운동 중 실시간으로 음성을 만드는 방식은 비교 기록 없음 `[근거 없음]` | [tools/voice-clone/README.md](../tools/voice-clone/README.md), `logs/daily/2026-11-24-성민규.md` |
+| AI 엔진 검사 도구 | ruff, mypy (`ai-ci.yml`) | AI 엔진 CI 요구 (`ai/SPEC.md`) | 서버·앱 린터·포매터는 아직 `미정` (CODE-STYLE 2번) | [ai/README.md](../ai/README.md) |
+
+### 3. 결정과 다르게 된 것 (팀 확인 필요)
+
+| 10-27 결정 | 2026-12-02 실제 | 이유 (기록) | 출처 |
+| --- | --- | --- | --- |
+| 앱 테스트: Jest + React Native Testing Library | `tsx --test`(Node 테스트)로 규칙 함수만 테스트. Jest·RNTL은 설치되지 않음 | 뼈대 때 Jest 설정은 추가 패키지가 필요해 범위를 넘어 뺌. 이후 첫 기능(2026-11-02, d0635ba)에서 `tsx`로 테스트를 만듦. `tsx`를 고른 이유는 기록 없음 `[근거 없음]` | [scaffold-log.md](decisions/scaffold-log.md) 1절, [first-feature.md](decisions/first-feature.md) 3·4절 |
+| 카메라·자세 인식: VisionCamera + fast-tflite로 시작, 3주차 첫 데모 전 MediaPipe와 비교 | 앱에 둘 다 설치되지 않음. 렙 판정은 '개발용 입력' 버튼과 가짜 좌표로 대신함. 모델 비교는 PC MediaPipe 도구에서만 함 | 설치하지 않은 이유는 기록 없음 `[근거 없음]`. PC 비교는 스크린샷 한 장 기준이라 근거가 약함 (성민규 11-17) | `mobile/app/workout/camera.tsx` 머리 주석, `mobile/package.json` |
+| 개발 빌드(expo-dev-client)로 개발 | expo-dev-client 없음. 개발 빌드·APK 실행 기록 없음 | 뼈대 때 Android SDK가 없어 뺐고 다음 과제로 넘김 | [scaffold-log.md](decisions/scaffold-log.md) 1절 |
+| 웹은 만들지 않음 | `react-native-web` 의존성이 있음 | 화면을 웹으로 띄울 때 `react-native-web` 누락 오류를 고침 (강준석 11-02). 화면 확인용으로 보임 `[추정]` | `logs/daily/2026-11-02-강준석.md` |
+| 백엔드는 하나만, 마이크로서비스 넣지 않음 | 백엔드 + `ai` 내부 API, 서버 2개 | 2번 표 '서버 렙 재계산'. 위 '도입을 미룬 기술'의 다시 검토할 조건(서버에서 Python 모델 추론이 꼭 필요해질 때)과 맞는지 기록 없음 | `docker-compose.yml` |
+| 배포: Render Free + Neon Free | 배포 설정 파일·배포 기록 없음 | — | 저장소 전체 |
+| LLM 제공사·모델 미정 | 팀 논의: OpenAI 저가 모델 `gpt-6-luna` 후보. 이 문서에는 기록 전 | 가격(입력 $0.10·출력 $0.50 / 100만 토큰), `gpt-5-nano`는 2026-12-11 종료 예정이라 제외. 연령(10~20대)·입력 데이터 조건은 아직 확인 전 | `logs/daily/2026-11-10-성민규.md`, [PRD.md](PRD.md) 미정 표 |
 
 ## LLM 연결
 > 우리 서비스에서 LLM이 맡는 일(초안·요약·분류·설명)을 어느 스택에서 호출하는지, 상태를 바꾸는 최종 결정은 어디서 하는지 한 줄로 씁니다.

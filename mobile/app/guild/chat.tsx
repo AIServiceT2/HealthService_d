@@ -12,7 +12,8 @@ import { HttpError } from '../../src/api/http';
 import { errorMessage } from '../../src/game/useLoad';
 import { exerciseName, uuidV4 } from '../../src/game/rules';
 import { BackButton, EmptyState, ErrorState, Icon, Loading, PrimaryButton, Tap, Txt, colors, familyOf } from '../../src/ui/kit';
-import { AVATAR_FILLS, DICON } from '../../src/guild/design';
+import { DICON } from '../../src/guild/design';
+import { UserAvatar } from '../../src/guild/UserAvatar';
 import { guildChat, type ChatMessage } from '../../src/guild/api';
 import { useMyGuild } from '../../src/guild/useMyGuild';
 
@@ -48,13 +49,6 @@ function dayLabel(ms: number) {
   const d = kst(ms);
   const md = `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`;
   return d.getUTCFullYear() === kst(now).getUTCFullYear() ? md : `${d.getUTCFullYear()}년 ${md}`;
-}
-
-/** 같은 사람은 늘 같은 아바타 색 (사진 API가 없어 회색 단계 중 하나) */
-function fillOf(userId: string) {
-  let h = 0;
-  for (let i = 0; i < userId.length; i += 1) h = (h * 31 + userId.charCodeAt(i)) >>> 0;
-  return AVATAR_FILLS[h % AVATAR_FILLS.length];
 }
 
 /** 서버 알림 문구 (payload 필드는 guild_chat/service.py) */
@@ -408,7 +402,7 @@ export default function GuildChat() {
               <View key={m.key} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: grouped ? 0 : 8 }}>
                 {grouped
                   ? <View style={{ width: 28 }} />
-                  : <View accessibilityElementsHidden style={{ width: 28, height: 28, borderRadius: 999, backgroundColor: fillOf(m.senderId) }} />}
+                  : <UserAvatar userId={m.senderId} name={m.name} size={28} />}
                 <View style={{ flex: 1, gap: 4 }}>
                   {!grouped && <Txt size={12} color={colors.textSecondary}>{m.name}</Txt>}
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>

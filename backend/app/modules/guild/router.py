@@ -217,6 +217,36 @@ def issue_invitation(
     return InvitationCreated(invite_code=invitation.code, expires_at=invitation.expires_at)
 
 
+@router.get(
+    "/guilds/{guild_id}/invitations/current",
+    summary="[추가] 지금 쓸 수 있는 초대 코드 조회",
+    description=(
+        "권한: GUILD_LEADER. 노션 명세에 없는 API [제안·팀 확인 필요] (2026-12-07, 초대 화면을 열 때마다 코드가 바뀌던 문제). "
+        "만료되지 않은 코드 중 가장 늦게 만료되는 것을 돌려준다. 없으면 404 NOT_FOUND → 앱이 API-012로 새로 발급한다. "
+        "API-012(호출마다 새 코드)는 바꾸지 않는다."
+    ),
+    response_model=InvitationCreated,
+    response_model_by_alias=True,
+    responses={
+        401: _UNAUTHENTICATED,
+        403: {"model": ErrorResponse, "description": "FORBIDDEN 길드장만 초대 코드를 볼 수 있습니다."},
+        404: {"model": ErrorResponse, "description": "NOT_FOUND 쓸 수 있는 초대 코드가 없습니다."},
+    },
+)
+def read_current_invitation(
+    guild_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        invitation = service.current_invitation(db, user.id, guild_id)
+    except service.NotGuildLeader:
+        raise AppError(403, "FORBIDDEN", "길드장만 초대 코드를 볼 수 있습니다.")
+    if invitation is None:
+        raise AppError(404, "NOT_FOUND", "쓸 수 있는 초대 코드가 없습니다.")
+    return InvitationCreated(invite_code=invitation.code, expires_at=invitation.expires_at)
+
+
 @router.post(
     "/guilds/join",
     summary="[API-013] 초대 코드로 길드 가입",

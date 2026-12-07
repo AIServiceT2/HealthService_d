@@ -1,5 +1,5 @@
 // 길드 한 줄 소개 (길드 만들기 2/3에서 입력). 2026-12-06 이시은 요청: 태그가 아니라 소개 문장으로 보이게.
-// TODO(API 없음): 길드 소개를 저장하는 서버 API·DB 칸이 없어 만든 사람의 이 기기에만 저장한다. 다른 길드원에게는 보이지 않는다.
+// 2026-12-07부터 소개는 서버(길드 프로필 API)에 저장한다. 여기는 그 전에 이 기기에만 저장한 소개를 읽는 데만 쓴다 (서버 소개가 없을 때).
 import { readLocal, writeLocal } from '../settings/store';
 
 const key = (guildId: string) => `jeonunsi.guildIntro.${guildId}`;

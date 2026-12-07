@@ -26,6 +26,16 @@ class SignupRequest(CamelModel):
     gender: Literal["MALE", "FEMALE"] | None = None
 
 
+class EmailCheckRequest(CamelModel):
+    """[추가] 이메일 중복 확인 요청 (노션 명세에 없음, 2026-12-06)."""
+
+    email: Annotated[str, StringConstraints(strip_whitespace=True, max_length=254, pattern=EMAIL_PATTERN)]
+
+
+class EmailCheckResponse(CamelModel):
+    available: bool
+
+
 class SignupResponse(CamelModel):
     user_id: uuid.UUID
 
@@ -40,6 +50,12 @@ class TokenResponse(CamelModel):
     access_token: str
     access_token_expires_in: int
     refresh_token: str
+
+
+class DeleteAccountRequest(CamelModel):
+    """[추가] 회원탈퇴 (노션 명세에 없음, 2026-12-05 이시은 요청). 본인 확인용 비밀번호를 다시 받는다."""
+
+    password: str = Field(min_length=1, max_length=64)
 
 
 class RefreshRequest(CamelModel):

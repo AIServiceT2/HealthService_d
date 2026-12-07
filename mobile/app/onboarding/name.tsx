@@ -1,7 +1,6 @@
 // 프로필 설정 (시안 'NameStep'). 이 이름이 닉네임이자 캐릭터 이름.
 // '다음'에서 가입(API-001) → 로그인(API-002) → 캐릭터 생성(API-006)을 한 번에 한다 (src/onboarding/complete.ts).
-// 프로필 사진: 앨범에서 고르면 가입이 끝날 때 서버 DB(실패하면 이 기기)에 저장해 홈 프로필에 보인다 (src/settings/profilePhoto.ts, 2026-12-07).
-// TODO(API 없음): 사진을 저장하는 서버 API·DB 칸이 없음 — 생기면 여기서 업로드한다.
+// 프로필 사진: 앨범에서 고르면 가입이 끝날 때 서버에 올린다 (PUT /me/photo, src/settings/profilePhoto.ts, 2026-12-07). 고르기 전 기본은 단색 원.
 // 가입 정보(이메일·비밀번호·생년월일)는 비밀번호 때문에 기기에 저장하지 않고 메모리에만 둔다.
 // 그래서 새로고침·앱 재시작으로 지워졌으면, 이름을 다 쓴 뒤 오류를 내지 않고 처음부터 회원가입부터 다시 하게 안내한다 (2026-12-02).
 import { useState } from 'react';
@@ -40,7 +39,7 @@ export default function Name() {
       if (!res.canceled && res.assets[0]) {
         setPhoto(res.assets[0].uri);
         holdProfilePhoto({ uri: res.assets[0].uri, base64: res.assets[0].base64 });
-        setNotice('사진은 가입이 끝나면 내 계정에 저장돼요. 지금은 나에게만 보여요.');
+        setNotice('가입이 끝나면 사진을 올려요. 길드원에게도 보여요.');
       }
     } catch {
       setNotice('사진을 불러오지 못했어요.');
