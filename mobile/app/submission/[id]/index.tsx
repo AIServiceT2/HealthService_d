@@ -190,6 +190,8 @@ export default function SubmissionDetail() {
         {waiting && <SecondaryButton label="승인 확인 중…" disabled />}
         {ended && <PrimaryButton label="새 운동 시작" to="WorkoutSelectCard" replace />}
         {canCancel(sub.status) && <SecondaryButton label="제출 취소" loading={canceling} onPress={cancel} />}
+        {/* 처리를 기다리거나 자동 승인이 안 된 건: 안내 문구('홈으로 갔다가…')대로 홈으로 갈 수 있게 한다 (2026-12-07) */}
+        {(waiting || aiPending) && <SecondaryButton label="홈으로" to="Home" replace />}
       </BottomStack>
     </ScrollView>
     {cancelDialog}
