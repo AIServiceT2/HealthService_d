@@ -14,7 +14,7 @@
 // 앱이 보내는 aiConfidence는 참고값(인정 렙 비율)이다. 서버가 좌표로 렙 수·확신도를 다시 계산해 그 값을 쓴다 (submission/ai_recount.py).
 // 판정 규칙이 스쿼트만 있어 다른 운동은 카메라로 셀 수 없다 (mvp-scope.md 제외 표).
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Platform, View } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { game } from '../../src/auth/session';
@@ -22,7 +22,7 @@ import type { Frame, PoseCapture, Rep, StartedSession, Submission, Target } from
 import { HttpError } from '../../src/api/http';
 import { LIVENESS_LABELS, exerciseName, skillName, statusCopy, toChunks, uuidV4 } from '../../src/game/rules';
 import { errorMessage } from '../../src/game/useLoad';
-import { ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo, Spinner } from '../../src/ui/kit';
+import { ConfirmDialog, ErrorState, ICON, Icon, Loading, PrimaryButton, Screen, SecondaryButton, Tap, Txt, colors, useGo, Spinner } from '../../src/ui/kit';
 import {
   BottomStack, CamChip, CloseButton, Col, DIM, DevButton, H1, RewardHero, STATE_ICON, Skeleton, StatGrid, StateLayout,
 } from '../../src/workout/design';
@@ -100,6 +100,7 @@ export default function CameraSession() {
   const [firstRoundLength, setFirstRoundLength] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmQuit, setConfirmQuit] = useState(false);
   const [submitStep, setSubmitStep] = useState(0);
   const [active, setActive] = useState<Submission | null>(null);
   const [checking, setChecking] = useState(false);
@@ -346,10 +347,16 @@ export default function CameraSession() {
   // 그만두기·제출 취소: 세션을 폐기한다 (API-027). 센 기록이 있으면 먼저 묻는다
   const quit = () => {
     if (!session || reps.length === 0) { void leave(); return; }
-    Alert.alert('운동을 그만둘까요?', '지금까지 센 기록은 저장되지 않고 사라져요.', [
-      { text: '계속하기', style: 'cancel' }, { text: '그만두기', style: 'destructive', onPress: () => void leave() },
-    ]);
+    setConfirmQuit(true); // 웹(react-native-web)에서는 버튼 달린 Alert.alert가 뜨지 않아 ConfirmDialog를 쓴다 (2026-12-07)
   };
+  const quitDialog = (
+    <ConfirmDialog
+      visible={confirmQuit} title="운동을 그만둘까요?" message="지금까지 센 기록은 저장되지 않고 사라져요."
+      cancelLabel="계속하기" confirmLabel="그만두기"
+      onCancel={() => setConfirmQuit(false)}
+      onConfirm={() => { setConfirmQuit(false); void leave(); }}
+    />
+  );
   const leaveNow = async () => {
     if (session) await game.discardSession(session.sessionId).catch(() => undefined);
     go('Home', undefined, { replace: true });
@@ -385,6 +392,7 @@ export default function CameraSession() {
     <Screen>
       <View style={{ position: 'absolute', left: 20, top: 52 }}><CloseButton label="닫기" onPress={quit} /></View>
       <ErrorState message={startError ?? '운동 세션을 시작하지 못했어요.'} onRetry={start} />
+      {quitDialog}
     </Screen>
   );
 
@@ -558,6 +566,7 @@ export default function CameraSession() {
             </View>
           </View>
         </View>
+        {quitDialog}
       </Screen>
     );
   }
@@ -616,6 +625,7 @@ export default function CameraSession() {
           </Tap>
         </BottomStack>
       </Col>
+      {quitDialog}
     </Screen>
   );
 
@@ -723,6 +733,7 @@ export default function CameraSession() {
           />
         </View>
       </View>
+      {quitDialog}
     </Screen>
   );
 }

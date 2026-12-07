@@ -18,7 +18,8 @@ export type VoiceCues = { version: string; voiceId: string; voices: VoiceOption[
 export function fetchVoiceCues(voiceId: string, exerciseCode?: string): Promise<VoiceCues> {
   const q = new URLSearchParams({ voiceId });
   if (exerciseCode) q.set('exerciseCode', exerciseCode);
-  return http.request<VoiceCues>(`/workout-sessions/voice-cues?${q.toString()}`);
+  // 경로는 /voice-cues (노션 API-071, backend router). 전에는 /workout-sessions/voice-cues라 세션 조회(/{id})로 잡혀 400이 났다 (2026-12-07)
+  return http.request<VoiceCues>(`/voice-cues?${q.toString()}`);
 }
 
 export const DEFAULT_VOICE_ID = 'voice1';

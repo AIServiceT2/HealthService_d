@@ -2,11 +2,11 @@
 // 제출 상태(API-028), 보상 미리보기(API-032), 취소(API-030), 일일 상한(API-019). 상태의 기준은 서버 응답이다 (DESIGN.md 4절).
 // 2026-11-24 팀 결정: 사람 확인(확인 요청 보내기 → 길드장·지인 승인·반려) 흐름은 없앴다. 보류 렙은 카메라 화면에서 제출 전에 처리한다.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { game } from '../../../src/auth/session';
 import type { DailyCap, RewardPreview, Submission } from '../../../src/api/game';
-import { ErrorState, Loading, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../../src/ui/kit';
+import { ConfirmDialog, ErrorState, Loading, PrimaryButton, Screen, SecondaryButton, Txt, colors, useGo } from '../../../src/ui/kit';
 import { BottomStack, DailyCapBody, H1, RewardHero, StatGrid, StatusPill } from '../../../src/submission/design';
 import {
   AUTO_APPROVAL_THRESHOLD, canCancel, capExceeded, exerciseName, isWaiting, needsReview, pct, skillName, statusCopy,
@@ -33,6 +33,7 @@ export default function SubmissionDetail() {
   const go = useGo();
   const [actionError, setActionError] = useState<string | null>(null);
   const [canceling, setCanceling] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
   const [waitedMs, setWaitedMs] = useState(0);
 
   const { data, error, errorKind, loading, reload } = useLoad(async () => {
@@ -52,8 +53,10 @@ export default function SubmissionDetail() {
   // AI 판정 대기: 확신도 기준 미만 PREPARED, 또는 예전에 보낸 PENDING_REVIEW 건.
   // TODO: 서버가 아직 PENDING_REVIEW 흐름을 가짐 — 팀 결정에 맞춰 서버 변경 필요
   const aiPending = data ? needsReview(data.submission) || data.submission.status === 'PENDING_REVIEW' : false;
-  // 서버가 다음 단계로 넘길 때까지 다시 조회 (계산·자동 승인·지급은 서버가 한다)
-  const waiting = data ? isWaiting(data.submission) || aiPending : false;
+  // 서버가 다음 단계로 넘길 때까지 다시 조회 (계산·자동 승인·지급은 서버가 한다).
+  // 자동 승인 대상이 아닌 건(aiPending)은 서버가 더 진행하지 않으므로 다시 조회하지 않는다.
+  // 전에는 이 건도 3초마다 조회하며 '확인 중'을 계속 띄웠다 (2026-12-07). 이 건을 어떻게 처리할지는 미정 (DATA-MODEL '무작위 동작 확인 실패 시 처리')
+  const waiting = data ? isWaiting(data.submission) : false;
   useEffect(() => {
     if (!waiting) { setWaitedMs(0); return; }
     const timer = setInterval(() => { setWaitedMs((v) => v + POLL_MS); void reload(); }, POLL_MS);
@@ -80,12 +83,16 @@ export default function SubmissionDetail() {
   const autoApproved = approved && sub.approvalPath === 'AI_AUTO';
   const calculating = sub.status === 'SUBMITTED';
 
-  const cancel = () => {
-    Alert.alert('제출을 취소할까요?', '취소하면 이 기록은 보상을 받지 않고, 오늘 상한에서도 빠져요.', [
-      { text: '돌아가기', style: 'cancel' },
-      { text: '제출 취소', style: 'destructive', onPress: () => void doCancel(sub) },
-    ]);
-  };
+  // 웹(react-native-web)에서는 버튼 달린 Alert.alert가 뜨지 않아 ConfirmDialog를 쓴다 (2026-12-07)
+  const cancel = () => setConfirmCancel(true);
+  const cancelDialog = (
+    <ConfirmDialog
+      visible={confirmCancel} title="제출을 취소할까요?" message="취소하면 이 기록은 보상을 받지 않고, 오늘 상한에서도 빠져요."
+      cancelLabel="돌아가기" confirmLabel="제출 취소"
+      onCancel={() => setConfirmCancel(false)}
+      onConfirm={() => { setConfirmCancel(false); void doCancel(sub); }}
+    />
+  );
   const doCancel = async (current: Submission) => {
     setCanceling(true); setActionError(null);
     try {
@@ -126,19 +133,20 @@ export default function SubmissionDetail() {
       primary={{ label: '홈으로', to: 'Home', replace: true }}
       secondary={canCancel(sub.status) ? { label: canceling ? '취소하는 중…' : '제출 취소', onPress: cancel, disabled: canceling } : undefined}
     />
+    {cancelDialog}
   </Screen>;
 
   // 오른쪽 위 상태 알약
   const pill = autoApproved ? <StatusPill label="자동 승인" solid />
-    : aiPending ? <StatusPill label="AI 판정 중" />
+    : aiPending ? <StatusPill label="자동 승인 안 됨" />
       : calculating ? <StatusPill label="계산 중" />
         : <StatusPill label={copy.chip} solid={approved} />;
 
   // 시안의 설명 문단 자리에 지금 상태를 쓴다
   const note = autoApproved ? 'AI가 바로 승인했습니다. 얻은 아이템은 24시간 동안 잠겨 있다가 사용할 수 있습니다.'
     : aiPending ? (sub.livenessPassed !== true
-      ? 'AI 판정을 확인하고 있습니다. 시작 전 동작 확인을 통과하지 못해 자동 승인되지 않았어요. 승인 전에는 제출을 취소할 수 있습니다.'
-      : 'AI 판정을 확인하고 있습니다. 승인 전에는 제출을 취소할 수 있습니다.')
+      ? '시작 전 동작 확인(손 들기)을 통과하지 못해 이 기록은 자동 승인되지 않아요. 승인 전이라 제출을 취소할 수 있어요.'
+      : `AI 판정 확신도가 자동 승인 기준(${pct(AUTO_APPROVAL_THRESHOLD)})보다 낮아 이 기록은 자동 승인되지 않아요. 승인 전이라 제출을 취소할 수 있어요.`)
       : calculating ? '보상을 계산하고 있습니다. 승인 전에는 취소할 수 있습니다.'
         : ended ? '이 기록에는 보상과 리플레이가 없어요. 다시 운동하려면 새로 시작해 주세요.'
           : copy.message;
@@ -179,10 +187,11 @@ export default function SubmissionDetail() {
 
       <BottomStack>
         {sub.status === 'REWARDED' && <PrimaryButton label="전투 결과 보기" onPress={openResult} />}
-        {waiting && <SecondaryButton label={aiPending ? 'AI 판정 확인 중…' : '승인 확인 중…'} disabled />}
+        {waiting && <SecondaryButton label="승인 확인 중…" disabled />}
         {ended && <PrimaryButton label="새 운동 시작" to="WorkoutSelectCard" replace />}
         {canCancel(sub.status) && <SecondaryButton label="제출 취소" loading={canceling} onPress={cancel} />}
       </BottomStack>
     </ScrollView>
+    {cancelDialog}
   </Screen>;
 }
