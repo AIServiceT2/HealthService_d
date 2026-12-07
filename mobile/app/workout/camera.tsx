@@ -262,6 +262,9 @@ export default function CameraSession() {
   const again = tally(retryReps);
   const merged = firstRoundLength == null ? null : mergeRetry(reps, firstRoundLength);
   const countedCount = tally(reps).counted; // 제출할 인정량 (다시 하기 렙은 목표 횟수까지만 시도하므로 합계가 곧 인정량)
+  // 목표(횟수 × 세트)를 채우면 카메라를 멈추고 잠깐 뒤 자동으로 제출한다 (2026-12-07: 목표를 넘겨도 계속 셌음).
+  // 근거: US-01 '세션을 끝내면 자동 제출', mvp-scope '목표 개수·세트를 먼저 정하고 AI가 자동으로 세서 운동 중 조작이 필요 없음'
+  const goalReached = phase === 'counting' && countedCount >= totalGoal;
 
   // 웹 카메라 프레임: 좌표를 모으고, 서버와 같은 규칙으로 렙을 센다
   const onCamFrame = useCallback((frame: Frame, info: WebCameraInfo) => {
@@ -327,10 +330,10 @@ export default function CameraSession() {
     }
   }, [session, say, goalReps, goalSets]);
   useEffect(() => {
-    if (localCount || phase !== 'counting' || paused || !session) return;
+    if (localCount || phase !== 'counting' || paused || !session || goalReached) return;
     const timer = setInterval(() => { void liveTick(); }, LIVE_COUNT_MS);
     return () => clearInterval(timer);
-  }, [localCount, phase, paused, session, liveTick]);
+  }, [localCount, phase, paused, session, liveTick, goalReached]);
 
   const onCamStatus = useCallback((status: WebCameraStatus) => {
     setCamStatus(status);
@@ -374,6 +377,16 @@ export default function CameraSession() {
       setPhase(isDuplicate(e) ? 'duplicate' : 'submitFailed');
     }
   };
+
+  // 목표를 채우면 1.5초 뒤(운동 완료 음성이 나올 시간) 제출한다. 목표를 채웠으므로 다시 하기는 묻지 않는다.
+  // 그사이 다른 단계로 갔으면(끝내기·그만두기) 아무것도 하지 않는다
+  const submitRef = useRef(submit);
+  submitRef.current = submit;
+  useEffect(() => {
+    if (!goalReached) return;
+    const timer = setTimeout(() => { if (phaseRef.current === 'counting') void submitRef.current(); }, 1500);
+    return () => clearTimeout(timer);
+  }, [goalReached]);
 
   // 운동 끝내기: 보류 렙이 있으면 (한 번만) 다시 하기를 묻고, 없으면 바로 제출한다
   const endSession = () => {
@@ -759,7 +772,7 @@ export default function CameraSession() {
 
         {/* 실제 카메라 + 관절선. 영상은 저장·전송하지 않는다 */}
         <View style={{ alignSelf: 'center', alignItems: 'center', gap: 6 }}>
-          <WebCamera running={!paused && (phase === 'counting' || retrying)} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
+          <WebCamera running={!paused && ((phase === 'counting' && !goalReached) || retrying)} width={300} height={300} onFrame={onCamFrame} onStatus={onCamStatus} />
           <Txt size={13} color={camStatus === 'ready' && (localCount ? (hint?.ok ?? true) : !liveError) ? colors.textSecondary : colors.warning} align="center">
             {camStatus === 'ready' ? (!localCount
               ? (liveError ? '횟수를 받아오지 못했어요. 운동은 계속하세요 (끝나면 다시 셉니다)' : `${viewHint(info)} · 횟수는 몇 초마다 바뀌어요`)
@@ -789,8 +802,9 @@ export default function CameraSession() {
 
 
 
+          {goalReached && <Txt w={700} size={15} color={colors.accent} align="center" accessibilityLiveRegion="polite">목표 달성! 기록을 보내는 중이에요</Txt>}
           <SecondaryButton
-            label="운동 끝내기" style={{ alignSelf: 'center' }}
+            label="운동 끝내기" style={{ alignSelf: 'center' }} disabled={goalReached}
             onPress={retrying ? () => setPhase('retryResult') : endSession}
           />
         </View>
