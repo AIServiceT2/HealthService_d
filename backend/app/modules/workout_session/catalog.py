@@ -6,9 +6,10 @@
 
 from dataclasses import dataclass
 
-# ai/ 렙 판정 엔진의 카탈로그 파일(ai/config/catalog/cat_2026-11-01.yaml)과 같은 버전.
+# ai/ 렙 판정 엔진의 카탈로그 파일(ai/config/catalog/cat_2026-12-07.yaml)과 같은 버전.
+# 2026-12-07: cat_2026-11-01 → cat_2026-12-07 (스쿼트 인정 깊이 100° → 110°, 나머지 같음).
 # 노션 예시 값은 "2026.11-1"이지만 서버 재계산(API-026)이 이 버전으로 엔진 기준값을 찾으므로 엔진 쪽 이름을 따른다
-CATALOG_VERSION = "cat_2026-11-01"
+CATALOG_VERSION = "cat_2026-12-07"
 
 
 @dataclass(frozen=True)

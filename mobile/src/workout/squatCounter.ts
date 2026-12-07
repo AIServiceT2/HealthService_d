@@ -1,5 +1,6 @@
 // 스쿼트 렙 판정 (앱 화면 표시용). 서버 재계산(ai/rep_engine)과 같은 규칙·기준값을 옮긴 것이다.
-// - 기준값: ai/config/catalog/cat_2026-11-01.yaml (서버 CATALOG_VERSION과 같은 버전) features·squat 절
+// - 기준값: ai/config/catalog/cat_2026-12-07.yaml (서버 CATALOG_VERSION과 같은 버전) features·squat 절
+//   (2026-12-07: cat_2026-11-01에서 인정 깊이만 100° → 110°)
 // - 특징: ai/rep_engine/features/extractor.py (엉덩이–무릎–발목 내각, 보이는 다리 평균, One Euro 필터)
 // - 상태 머신: ai/rep_engine/counters/squat.py (STANDING → DESCENDING → ASCENDING, WAIT_STAND)
 // 서버가 같은 프레임으로 다시 세므로 앱 값이 서버보다 크면 제출이 거절된다(SERVER_RECOUNT_MISMATCH).
@@ -8,7 +9,7 @@
 // 화면 없이 테스트할 수 있게 순수 함수·클래스로만 둔다.
 import type { Frame } from '../api/game';
 
-export const SQUAT_CATALOG_VERSION = 'cat_2026-11-01';
+export const SQUAT_CATALOG_VERSION = 'cat_2026-12-07';
 
 export const SQUAT_CFG = {
   minVisibility: 0.5,
@@ -16,7 +17,7 @@ export const SQUAT_CFG = {
   filterResetGapMs: 500,
   descentStartAngle: 160,
   attemptAngle: 145,
-  depthAcceptAngle: 100,
+  depthAcceptAngle: 110,
   standAngle: 160,
   bottomHysteresisDeg: 8,
   minRepMs: 800,
