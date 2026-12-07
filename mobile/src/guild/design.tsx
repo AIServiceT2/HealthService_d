@@ -1,5 +1,6 @@
 // 길드 화면 공통 부품 (시안 design 2 '02 길드' 묶음, src/publish/parts/d.tsx에서 옮김).
 // 값이 있으면 실제 값, 서버에 없는 값은 빈 상태('—' 또는 짧은 안내)로 보여 준다. 자리표시 글자는 보이지 않는다.
+import { EXERCISE_CATALOG } from '../workout/catalog';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Animated, Image, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
@@ -313,7 +314,7 @@ export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy 
       {/* 요약 숫자 3칸 */}
       <View style={{ position: 'absolute', left: 20, right: 20, top: 600, height: 74, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center' }}>
         {[
-          [`${n}명`, '길드원'], ['스쿼트', '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
+          [`${n}명`, '길드원'], [`${EXERCISE_CATALOG.length}종`, '운동'], [boss ? boss.guildTotalDamage.toLocaleString() : '—', '이번 주 피해'],
         ].map(([v, k], i) => (
           <View key={k} style={[
             { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: 4 },
