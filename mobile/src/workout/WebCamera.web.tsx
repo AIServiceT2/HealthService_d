@@ -1,5 +1,5 @@
-// 웹 미리보기(노트북 브라우저)용 카메라 + 자세 추정. 폰 경로(VisionCamera + fast-tflite)가 붙기 전까지
-// 노트북에서 실제로 운동해 보며 화면·제출 흐름을 확인하기 위한 것이다. 폰 앱에는 들어가지 않는다 (WebCamera.tsx).
+// 웹(노트북 브라우저)용 카메라 + 자세 추정. 폰은 같은 이름의 WebCamera.tsx(VisionCamera + fast-tflite)를 쓴다.
+// 이 파일(TensorFlow.js)은 폰 앱 번들에 들어가지 않는다.
 // - 카메라: 브라우저 getUserMedia (전면). 영상은 화면에만 그리고 저장·전송하지 않는다 (03 R11).
 // - 자세 모델: MoveNet SinglePose Lightning v4 (TensorFlow.js, WebGL). 모델 파일은 처음 열 때 TF Hub에서 받는다.
 // - 출력: MoveNet 17점, 얼굴(0~4)은 null로 지운다 (backlog US-01, DATA-MODEL pose_chunk).

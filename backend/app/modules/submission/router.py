@@ -9,14 +9,14 @@ import uuid
 from datetime import date
 
 
-from fastapi import APIRouter, Body, Depends, Header, Query, Response
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Header, Query, Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.errors import AppError
 from app.modules.auth.dependencies import get_current_user
 from app.modules.auth.models import User
-from app.modules.submission import service
+from app.modules.submission import progress, service
 from app.modules.submission.constants import SubmissionStatus
 from app.modules.submission.schemas import (
     CancelRequest,
@@ -80,11 +80,15 @@ def owner_errors(fn):
 def read_submission(
     submission_id: uuid.UUID,
     response: Response,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     detail = owner_errors(lambda: service.get_submission_detail(db, user.id, submission_id))
     response.headers["ETag"] = f'"{detail.submission.version}"'
+    # 자동 진행이 중간에 멈춘 건(서버 재시작 등)은 조회 때 다시 진행한다 (submission/progress.py)
+    if progress.enabled() and detail.submission.status in progress.IN_PROGRESS:
+        background.add_task(progress.advance, submission_id)
     return to_read(detail)
 
 
@@ -124,6 +128,7 @@ stub_router = APIRouter(tags=["submission"], responses=_ERRORS_4XX)
 def submit_session(
     id: uuid.UUID,
     body: SubmitRequest,
+    background: BackgroundTasks,
     idempotency_key: uuid.UUID = Header(alias="Idempotency-Key"),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -141,6 +146,9 @@ def submit_session(
         pose_capture=body.pose_capture,
     )
     submission = result.submission
+    # 응답을 보낸 뒤 보상 계산 → 자동 승인 → 지급을 이어서 진행한다 (submission/progress.py, SUBMISSION_AUTO_PROGRESS=1일 때)
+    if progress.enabled():
+        background.add_task(progress.advance, submission.id)
     # 다시 보낸 요청에도 '첫 결과'를 돌려준다: 접수 직후 상태(SUBMITTED, version 0)
     return SubmitResponse(
         submission_id=submission.id,
