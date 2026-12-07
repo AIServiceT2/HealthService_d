@@ -1,14 +1,16 @@
 // 길드 화면 공통 부품 (시안 design 2 '02 길드' 묶음, src/publish/parts/d.tsx에서 옮김).
 // 값이 있으면 실제 값, 서버에 없는 값은 빈 상태('—' 또는 짧은 안내)로 보여 준다. 자리표시 글자는 보이지 않는다.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Image, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Tap, Txt, colors, fonts, radius, size } from '../ui/kit';
+import { BackButton, BottomArea, Gradient, ICON, Icon, Img, PrimaryButton, Spinner, Tap, Txt, colors, fonts, radius, size } from '../ui/kit';
 import type { GuildBoss } from '../api/game';
 
 /** 길드 화면에서 쓰는 MingCute 경로 (시안에서 복사). chat·send는 시안에 없어 MingCute chat_2_line·send_plane_line을 씀. */
 export const DICON = {
+  // 카메라 (길드 대표 사진 바꾸기, 2026-12-07). evenodd로 그린 단순한 모양
+  camera: 'M9 4a1 1 0 0 0-.832.445L7.13 6H5a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3V9a3 3 0 0 0-3-3h-2.13l-1.038-1.555A1 1 0 0 0 15 4zm.535 2h4.93l1.037 1.555A1 1 0 0 0 16.334 8H19a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h2.666a1 1 0 0 0 .832-.445zM12 9.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7m0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3',
   userAdd: 'M16 14a5 5 0 0 1 5 5v2a1 1 0 1 1-2 0v-2a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v2a1 1 0 1 1-2 0v-2a5 5 0 0 1 5-5zm4-6a1 1 0 0 1 1 1v1h1a1 1 0 1 1 0 2h-1v1a1 1 0 1 1-2 0v-1h-1a1 1 0 1 1 0-2h1V9a1 1 0 0 1 1-1m-8-6a5 5 0 1 1 0 10 5 5 0 0 1 0-10m0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   bookmarkFill: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22z', // MingCute bookmark_fill
   bookmark: 'M4 5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v16.028c0 1.22-1.38 1.93-2.372 1.221L12 18.229l-5.628 4.02c-.993.71-2.372 0-2.372-1.22zm3-1a1 1 0 0 0-1 1v15.057l5.128-3.663a1.5 1.5 0 0 1 1.744 0L18 20.057V5a1 1 0 0 0-1-1z',
@@ -218,8 +220,14 @@ export function ResultRankCard({ style }: { style?: StyleProp<ViewStyle> }) {
 // ── 길드 상세 본문 ─────────────────────────────────────────────────────
 export type GuildDetailView = {
   name?: string;
-  /** 이름 아래 한 줄 (시안은 분야 '하체'. 서버에 분야가 없어 길드장 이름을 둠) */
+  /** 이름 아래 한 줄 (분야, 없으면 길드장 이름) */
   sub?: string;
+  /** 길드 대표 사진 data URL (길드 프로필 API, 2026-12-07). 없으면 자리표시 */
+  imageUri?: string | null;
+  /** 대표 사진 바꾸기 (길드장만) */
+  onChangeImage?: () => void;
+  /** 사진을 올리는 중 */
+  imageBusy?: boolean;
   memberCount?: number;
   avatarFills?: string[];
   boss?: GuildBoss | null;
@@ -233,20 +241,21 @@ export type GuildDetailView = {
 };
 
 /** 길드 상세 화면 본문 (GuildDetail). 값이 없으면 시안 자리표시를 그대로 보여 준다. */
-export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
+export function GuildDetailBody({ name, sub, imageUri, onChangeImage, imageBusy = false, memberCount, avatarFills, boss, intro, onInvite, bookmarked = false, onBookmark }: GuildDetailView) {
   const n = memberCount != null ? String(memberCount) : '—';
   const bossValue = boss ? (boss.status === 'DEFEATED' ? '처치 완료' : `HP ${boss.hp.toLocaleString()}`) : '—';
   return (
     <>
       {/* 길드 대표 사진 자리 */}
       <View
-        accessibilityLabel={`${name ?? '길드'} 대표 사진 자리`}
+        accessibilityLabel={imageUri ? `${name ?? '길드'} 대표 사진` : `${name ?? '길드'} 대표 사진 자리`}
         style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 470, backgroundColor: '#3A3A3C', alignItems: 'center', justifyContent: 'center' }}
       >
-        {/* TODO(API 없음): 길드 대표 사진 API */}
-        <Txt w={600} size={13} color={colors.textSecondary}>대표 사진이 아직 없어요</Txt>
+        {imageUri
+          ? <Image source={{ uri: imageUri }} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: 390, height: 470 }} />
+          : <Txt w={600} size={13} color={colors.textSecondary}>대표 사진이 아직 없어요</Txt>}
       </View>
-      <View style={{ position: 'absolute', left: 0, top: 330, width: 390, height: 140 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 330, width: 390, height: 140 }}>
         <Gradient stops={[[0, '#000000', 0], [1, '#000000', 1]]} />
       </View>
 
@@ -274,12 +283,20 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, int
       )}
       {/* 길드 저장(북마크). TODO(API 없음): 이 기기에만 저장 (src/guild/bookmarks.ts) */}
       <BookmarkButton on={bookmarked} onPress={onBookmark} style={{ position: 'absolute', right: 20, top: 52 }} />
+      {/* 대표 사진 바꾸기 (길드장만, 2026-12-07) */}
+      {onChangeImage && (
+        <Tap onPress={onChangeImage} disabled={imageBusy} label={imageUri ? '대표 사진 바꾸기' : '대표 사진 올리기'}
+          style={{ position: 'absolute', right: 20, top: 410, height: 40, paddingHorizontal: 14, borderRadius: 999, backgroundColor: 'rgba(0, 0, 0, 0.7)', borderWidth: 1, borderColor: colors.borderStrong, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {imageBusy ? <Spinner size={14} /> : <Icon d={DICON.camera} size={16} color="#FFFFFF" />}
+          <Txt w={600} size={13}>{imageBusy ? '올리는 중' : imageUri ? '사진 바꾸기' : '사진 올리기'}</Txt>
+        </Tap>
+      )}
 
       {/* 길드 이름·길드장·참여 인원 */}
       <View style={{ position: 'absolute', left: 20, top: 488, width: 210, flexDirection: 'column', gap: 8 }}>
         <Txt face="display" size={24} lh={1.15} accessibilityRole="header" numberOfLines={2}>{name ?? '—'}</Txt>
         {bookmarked && <BookmarkChip />}
-        {/* 시안은 분야('하체'). 분야 API가 없어 길드장 이름을 두고, 모르면 '—' (TODO(API 없음): 길드 분야) */}
+        {/* 분야(여러 개, 길드 프로필 API). 고른 분야가 없으면 길드장 이름, 모르면 '—' */}
         <Txt size={14} color={colors.textSecondary} numberOfLines={1}>{sub ?? '—'}</Txt>
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <AvatarStack fills={avatarFills && avatarFills.length > 0 ? avatarFills.slice(0, 3) : ['#636366', '#8E8E93', '#3A3A3C']} />
@@ -313,7 +330,7 @@ export function GuildDetailBody({ name, sub, memberCount, avatarFills, boss, int
       </View>
 
       {/* 길드 소개 */}
-      {/* TODO(API 없음): 길드 소개를 서버에 저장하는 API. 지금은 만든 사람 기기에만 있다 */}
+      {/* 길드 소개 (길드 프로필 API, 2026-12-07) */}
       <Txt size={14} lh={1.5} color={intro ? colors.text : colors.textSecondary} style={{ position: 'absolute', left: 20, right: 20, top: 690 }}>
         {intro ?? '길드 소개가 아직 없어요'}
       </Txt>
@@ -327,16 +344,18 @@ export type GuildHomeView = {
   memberCount?: number;
   /** 길드장 닉네임 (API-010 leader.nickname) */
   leaderName?: string;
+  /** 분야 (예: '하체 · 코어', 길드 프로필 API) */
+  fieldsLabel?: string | null;
   boss?: GuildBoss | null;
   onInvite?: () => void;
   onChat?: () => void;
 };
 
 /** 길드 홈 화면 본문 (GuildHome). 확인 요청 목록 자리는 2026-11-24 팀 결정으로 길드 채팅이 됐다. */
-export function GuildHomeBody({ name, memberCount, leaderName, boss, onInvite, onChat, bottomSpace, bookmarked = false }: GuildHomeView & { bottomSpace?: number; bookmarked?: boolean }) {
+export function GuildHomeBody({ name, memberCount, leaderName, fieldsLabel, boss, onInvite, onChat, bottomSpace, bookmarked = false }: GuildHomeView & { bottomSpace?: number; bookmarked?: boolean }) {
   const pct = boss ? bossHpPct(boss) : 0;
-  // 칩: 시안은 분야·인원·공개 여부. 분야·공개 여부는 서버에 없어(TODO(API 없음): 길드 분야·공개 설정) 인원·길드장만 둔다
-  const chips = [`길드원 ${memberCount ?? '—'}명`, `길드장 ${leaderName ?? '—'}`];
+  // 칩: 시안은 분야·인원·공개 여부. 분야는 길드 프로필 API(2026-12-07), 고른 분야가 없으면 빼고 인원·길드장만
+  const chips = [...(fieldsLabel ? [fieldsLabel] : []), `길드원 ${memberCount ?? '—'}명`, `길드장 ${leaderName ?? '—'}`];
   return (
     <>
       {/* 상단 바 */}

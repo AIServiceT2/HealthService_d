@@ -37,11 +37,11 @@ export default function Name() {
   const pickPhoto = async () => {
     setNotice(null);
     try {
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: Platform.OS === 'web' });
+      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.6, base64: true });
       if (!res.canceled && res.assets[0]) {
         setPhoto(res.assets[0].uri);
         holdProfilePhoto({ uri: res.assets[0].uri, base64: res.assets[0].base64 });
-        setNotice('사진은 이 기기에만 저장돼요. 길드원에게 보이는 기능은 준비 중이에요.');
+        setNotice('가입이 끝나면 사진을 올려요. 길드원에게도 보여요.');
       }
     } catch {
       setNotice('사진을 불러오지 못했어요.');
