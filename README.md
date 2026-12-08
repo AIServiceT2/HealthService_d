@@ -6,6 +6,13 @@
 
 폰 카메라 앞에서 스쿼트를 하면 기기 안의 자세 인식 모델이 한 개씩 세고, 서버가 같은 기준으로 다시 계산해 AI 확신도가 기준 이상이면 바로 승인합니다. 보상은 한 번만 반영되고, 한 횟수만큼 캐릭터가 공격하는 리플레이를 봅니다. AI가 애매하다고 본 기록만 지인·길드장에게 확인을 요청합니다. 영상은 기기 밖으로 보내지 않습니다 (출처: [PRD](docs/PRD.md) 2절, [mvp-scope.md](docs/decisions/mvp-scope.md)).
 
+### 🎬 시연 영상
+
+**[▶️ 시연 영상 보기 (3분 15초)](docs/demo/jeonunsi-demo-video.mp4)** · [시연 순서 정리](docs/demo/demo-scenario.md)
+
+- 회원가입 → 출석 → 스쿼트 10회(카메라가 세고 카운트 음성) → AI 자동 승인 → 리플레이 → 결과 카드까지 한 번에 보여 줍니다. 앱 소리가 들어 있습니다.
+- 2026-12-08 Mac Chrome의 웹 버전으로 녹화했습니다 (실제 서비스는 Android 앱). 자세한 환경은 [demo-scenario.md](docs/demo/demo-scenario.md) 1절.
+
 ### 📱 Android 앱 받기 (APK)
 
 **[⬇️ 전운시 APK 다운로드](https://expo.dev/artifacts/eas/xj9QwUEi7tG9wyzmOFQUr_J79k_wSGjC7zbCvjO80cE.apk)** — 폰에서 링크를 열어 받고, 파일을 열어 설치합니다 ("출처를 알 수 없는 앱" 설치 허용 필요).
