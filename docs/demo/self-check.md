@@ -78,16 +78,47 @@
 
 ## 2. 개인 질문
 
-> 각자 3단계 프롬프트로 받아 채운다. 아래 두 질문은 위에서 안 나왔으면 직접 넣는다: "방금 본 화면이 **어느 파일**에서 처리되나요?", "본인이 쓴 테스트 하나가 **어떤 잘못된 구현**을 잡아내나요?"
+> 3단계 프롬프트("git log 와 @logs/daily/ 에서 '<이름>'의 기록을 찾아서 질문 3개, 실제로 작성한 코드나 테스트를 근거로, 답은 주지 마")로 `demo-reviewer` 에이전트에게 한 사람씩 받았다 (2026-12-08). 에이전트는 git을 실행할 수 없어 `git log --author` 결과(커밋 목록·많이 고친 파일)를 미리 뽑아 함께 줬다. 작성자 이름은 합쳐서 뽑았다: 강준석 = `Kangjunseok09`·`강준석`, 김지은 = `jieun0903`·`지은`, 성민규 = `rhtnddd`·`성민규`, 이시은 = `시은`·`이시은`, 손범수 = `sonbumsu`.
+> 한 사람에 5개씩 받았고, 3개만 남겼다. 꼭 받아야 할 두 질문(어느 파일에서 처리되나요 / 본인 테스트가 어떤 잘못된 구현을 잡나요)은 모두 남기고, 나머지 3개 중 팀 질문과 덜 겹치는 1개를 골랐다. 질문 문장은 다듬지 않고 옮겼다. 줄 번호는 `main` 741647a 기준이다. 그 뒤 `mobile/app/submission/[id]/index.tsx`·`mobile/app/workout/camera.tsx`·`mobile/app/home/attendance-popup.tsx`가 바뀌어, 이 세 파일의 줄 번호는 지금과 다를 수 있다.
 
-### [이름]
-| # | 질문 | 내 답 | 근거 | 자신 있나 |
-| --- | --- | --- | --- | --- |
-| 1 | | | | |
-| 2 | | | | |
-| 3 | | | | |
+### 강준석
+| # | 질문 | 질문 근거 | 내 답 | 근거 | 자신 있나 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 앱이 보낸 렙 수가 서버 재계산 값보다 크면 제출 전체가 422 `SERVER_RECOUNT_MISMATCH`로 거부됩니다. 12-07 기록에서는 앱 제출건의 확신도가 0.29~0.35로 나왔고 그 원인은 모른다고 적었습니다. 이런 상황에서 서버 엔진이 실제보다 적게 세면 정직하게 운동한 사용자는 어떤 결과를 받게 되나요? 그 결과를 이 서비스의 대상 사용자에게 어떻게 설명할 건가요? | `backend/app/modules/submission/service.py` 187~196행 (`recount_workout` 호출과 422 분기), `logs/daily/2026-12-07-강준석.md` 21·33행, `logs/daily/2026-11-17-강준석.md` 8행, 커밋 `52af7f7` | | | 네 / 애매함 / 못 하겠음 |
+| 2 | 시연에서 본 '보상 미리보기' 화면은 어느 파일에서 처리되나요? 이 화면에는 제출 취소 확인창, '처리가 평소보다 오래 걸리고 있어요' 카드, 3초마다 다시 조회하는 동작이 있습니다. 다시 조회하는 반복은 그 파일의 어느 부분에서 어떤 조건일 때 시작하고 멈추나요? 확신도가 기준 미만인 `PREPARED` 건에서는 사용자에게 무엇이 보이나요? | `mobile/app/submission/[id]/index.tsx` 39~64행 (`useLoad`, `aiPending`, `waiting`, `setInterval`), 87~109행 (`ConfirmDialog`·`doCancel`), 117~122행 (`slowCard`), 커밋 `de00467`·`53c4056`·`713ac7e` | | | 네 / 애매함 / 못 하겠음 |
+| 3 | 본인이 쓴 `test_us04_failure_in_middle_applies_nothing`은 `grant()`를 어떻게 잘못 구현했을 때 실패하나요? 이 테스트는 `_result`를 실패시키는데, 그 지점을 고른 이유는 무엇인가요? 반대로 이 테스트가 통과하더라도 놓칠 수 있는 잘못된 구현에는 어떤 것이 있나요? 예를 들어 커밋 뒤에 실행되는 `_notify_guild_chat`에서 생기는 문제는 잡히나요? | `backend/tests/test_us04_grant.py` 88~108행 (`monkeypatch.setattr(service, "_result", boom)`), `backend/app/modules/reward/service.py` 125~145행 (`flush` → `_result` → `commit` → `_notify_guild_chat`), `docs/requirements/backlog.md` US-04 (실패·거절) 2번째 | | | 네 / 애매함 / 못 하겠음 |
 
-(팀원 수만큼 반복)
+### 김지은
+| # | 질문 | 질문 근거 | 내 답 | 근거 | 자신 있나 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `compute_confidence`의 다섯 가지 구성요소(가시도·유효 비율·추적·일관성·화면 이탈) 가운데 "렙 수를 맞게 셌는가"를 재는 항목은 무엇인가요? 본인이 D-54에 적은 것처럼 정면 촬영 벡터 `09_front_view`는 인정 렙이 0인데도 확신도가 0.9로 나옵니다. 이런 세션이 `decide_approval`에서 `AUTO_APPROVE`로 넘어가지 않게 막는 조건은 지금 코드 어디에 있나요? | `ai/rep_engine/confidence.py` 1~17행 docstring, 118~133행, `ai/rep_engine/recount.py` `decide_approval` 116~158행, `ai/docs/DECISIONS.md` D-54·D-64 (22·23·105·115행), `logs/daily/2026-11-09-김지은.md` 48행 | | | 네 / 애매함 / 못 하겠음 |
+| 2 | 방금 시연한 웹캠 데모 화면에서 위쪽 운동 버튼 줄을 클릭하거나 단축키(1~9·0·-·=·[·]·\)를 누르면 판정 종목이 바뀝니다. 이 처리는 어느 파일의 어느 함수에서 이루어지나요? 버튼이 15개로 늘어 좁아졌을 때 글자 크기는 어디에서 정해지나요? | `ai/tools/webcam_demo.py` `EXERCISE_BUTTONS`·`BUTTON_KEYS` 71~89행, `button_rects` 155행, `button_font_scale` 169행, `key_to_exercise` 177행, `hit_button` 185행, `_draw` 482~497행, `run` 568·619행, `logs/daily/2026-11-23-김지은.md` 13·22행 | | | 네 / 애매함 / 못 하겠음 |
+| 3 | 본인이 쓴 `test_redescent_during_ascent_is_one_rep`는 일어서던 중 다시 내려가는 두 경우(최저값을 갱신하지 않는 경우와 갱신하는 경우)를 파라미터로 나눠 둡니다. 스쿼트 상태 머신을 어떻게 잘못 구현하면 이 테스트가 실패하나요? 두 경우가 각각 따로 잡아내는 잘못은 무엇인가요? | `ai/tests/test_squat.py` 121~144행, `ai/rep_engine/counters/squat.py` `_new_min` 77행, `update` 130행 | | | 네 / 애매함 / 못 하겠음 |
+
+### 성민규
+| # | 질문 | 질문 근거 | 내 답 | 근거 | 자신 있나 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 스쿼트 인정 깊이를 하루 안에 100°에서 110°, 다시 120°로 낮췄습니다. 11-16 발표 피드백에서는 "잘못된 동작을 인식하는 것"을 더 중요하게 보라고 했는데, 기준을 낮춘 결정과 이 피드백을 어떻게 함께 판단했나요? 120°에서 인정되는 렙 중 실제로는 덜 앉은 동작이 얼마나 섞일지 어떻게 확인할 계획인가요? | `mobile/src/workout/squatCounter.ts` 1~4줄·21줄(`depthAcceptAngle: 120`), `logs/daily/2026-11-16-표백제.md` 40줄(판정 우선순위), `logs/daily/2026-12-07-성민규.md` 21~23줄·49줄(실측 근거 없음) | | | 네 / 애매함 / 못 하겠음 |
+| 2 | 방금 시연에서 본 카메라 운동 화면에는 스쿼트 렙 숫자, '더 깊이 앉기' 같은 미인정 문구, 손 들기 확인이 나옵니다. 이것들은 각각 어느 파일에서 처리되나요? 스쿼트가 아닌 14종을 고르면 화면의 렙 숫자는 어느 코드와 어느 API에서 오나요? | `mobile/app/workout/camera.tsx` 1~18줄(머리 주석: VisionCamera·fast-tflite, `squatCounter.ts`, `liveness.ts`, 3초마다 서버 AI로 세기), 90줄(`CameraSession`), `mobile/src/workout/squatCounter.ts` 176~180줄(`SQUAT_REASON_TEXT`) | | | 네 / 애매함 / 못 하겠음 |
+| 3 | 본인이 쓴 테스트 `US-01 덜 앉으면(시도 각도 145도보다 깊지만 120도보다 얕음) 미인정 · 더 깊이 앉기`(최저 125°)는 `SquatCounter`가 어떻게 잘못 구현됐을 때 실패하나요? 반대로 이 테스트가 통과해도 남는 잘못된 구현에는 무엇이 있나요? 파일 머리 주석은 기준이 `cat_2026-11-01`이라고 적었는데, 코드는 `cat_2026-12-07d`를 씁니다. 테스트와 기준값이 같은 버전을 가리키는지 어떻게 확인했나요? | `mobile/tests/squatCounter.test.ts` 2줄(머리 주석), 61~66줄(테스트), `mobile/src/workout/squatCounter.ts` 13줄(`SQUAT_CATALOG_VERSION`)·119~129줄(`close`의 사유 판정 순서) | | | 네 / 애매함 / 못 하겠음 |
+
+### 손범수
+| # | 질문 | 질문 근거 | 내 답 | 근거 | 자신 있나 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 시연에서 본 '보상 미리보기' 화면, 그리고 상한을 넘었을 때 리플레이 대신 나오는 '일일 상한 초과' 카드는 어느 파일에서 처리되나요? 화면 오른쪽 위 상태 알약 문구(예: '계산 완료', '자동 승인 안 됨')는 어느 파일 어느 부분에서 정해지나요? | `mobile/app/submission/[id]/index.tsx` 1~2행 머리 주석, 125~137행(`overCap` 분기), 140~143행(`pill`), `mobile/src/game/rules.ts` 8~18행 `STATUS_COPY`, 커밋 d5a99cd(2026-11-17 "전운시 화면 시안대로 모바일 MVP 화면 구현"), `logs/daily/2026-11-17-손범수.md` '내가 한 일' | | | 네 / 애매함 / 못 하겠음 |
+| 2 | 직접 쓴 테스트 `'US-03 확신도 기준 미만이거나 동작 확인 실패면 PREPARED 건에 확인 요청 버튼이 나온다'`는 `needsReview`가 어떻게 잘못 구현됐을 때 실패하나요? 예를 들어 `livenessPassed !== true` 대신 `livenessPassed === false`로 썼을 때는 어느 단언에서 걸리나요? 반대로 이 테스트가 통과하더라도 잡지 못하는 잘못된 구현에는 무엇이 있나요? | `mobile/tests/game.test.ts` 17~21행(`livenessPassed: null` 케이스 포함), `mobile/src/game/rules.ts` 47~49행 `needsReview` | | | 네 / 애매함 / 못 하겠음 |
+| 3 | `capExceeded`는 '인정량 > 0이고 예약량 = 0'일 때만 상한 초과로 봅니다. DATA-MODEL에는 상한이 일부만 남으면 남은 만큼만 예약한다고 되어 있습니다. 오늘 190회를 한 상태에서 30회를 제출해 예약량이 10이 되면, 화면은 30회와 10타 중 어느 쪽을 어떻게 보여 주나요? 사용자는 왜 20회가 빠졌는지 어디서 알 수 있나요? | `mobile/src/game/rules.ts` 57~58행 `capExceeded`, `mobile/tests/game.test.ts` 40~44행(0과 30만 검사하고 중간값이 없음), `mobile/app/submission/[id]/index.tsx` 154~170행(`reps`와 `snap.hitCount`를 함께 표시), `docs/DATA-MODEL.md` 11절 `amount`("남은 만큼만 예약 `[가정]`") | | | 네 / 애매함 / 못 하겠음 |
+
+> 에이전트 메모: 손범수가 직접 고친 코드·테스트 파일은 커밋 목록상 모두 d5a99cd 한 커밋에서 바뀌었다. `rules.ts`·`http.ts`·`submission/[id]/index.tsx`에는 12-06·12-07 수정 주석이 있어 이후 다른 사람도 고친 것으로 보인다.
+
+### 이시은
+| # | 질문 | 질문 근거 | 내 답 | 근거 | 자신 있나 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 회원탈퇴 `DELETE /me`는 테스트 머리말에 "노션 명세에 없는 [추가] API", "backlog에 해당 스토리(US)가 없음"이라고 적혀 있습니다. 팀 규칙에는 범위에 없는 동작은 만들지 않고 질문으로 남긴다고 되어 있습니다. 이 API를 지금 만들기로 한 근거는 무엇이고, "팀 확인 필요" 상태는 누구와 어떻게 정리했나요? | `backend/tests/test_account_delete.py` 1~4행(머리말), 커밋 `5454533` "feat: 이메일 가입 여부 확인과 회원탈퇴 API 추가", `CLAUDE.md` 팀 규칙("기능은 first-feature.md에 적은 범위만 구현") | | | 네 / 애매함 / 못 하겠음 |
+| 2 | 홈에 들어오자 뜬 "출석부" 팝업은 어느 파일에서 처리되나요? 하루에 한 번만 자동으로 뜨게 하는 판단과, "출석 체크하기"를 누른 뒤 저장하고 '출석 완료' 시트로 넘어가는 일은 각각 어느 파일·함수가 맡나요? | `mobile/app/home/attendance-popup.tsx` 1~9행(머리 주석), 33~39행(`useAttendance`·`onCheckIn`), `mobile/src/attendance/store.ts` 36~37행(`popupShownToday`·`markPopupShown`), 커밋 `cedb4a7` "feat: 앱 진입 출석 팝업에서 출석 체크하고 출석 현황에 반영" | | | 네 / 애매함 / 못 하겠음 |
+| 3 | 본인이 추가한 회원탈퇴 테스트 중 `test_account_delete_leader_with_members_is_409`는 어떤 잘못된 구현을 잡아내나요? 같은 파일의 `test_account_delete_removes_character`는 이름과 달리 204 응답만 단언합니다. 이 테스트가 실제로 막아 주는 잘못된 구현은 무엇인가요? | `backend/tests/test_account_delete.py` 65~69행(`test_account_delete_removes_character`), 81~90행(`test_account_delete_leader_with_members_is_409`) | | | 네 / 애매함 / 못 하겠음 |
+
+> 에이전트 메모: 이시은의 커밋 목록에 테스트 파일은 따로 보이지 않았다. 5번은 커밋 `5454533`(회원탈퇴 API 추가)과 테스트 머리말의 "2026-12-05 이시은 요청"을 근거로 이시은의 작업으로 보았다. 실제 작성자는 본인 확인이 필요하다.
 
 ## 3. 못 답한 것 분류
 
