@@ -57,7 +57,7 @@ export default function Name() {
     if (result.ok) {
       await api.me().then((me) => commitProfilePhoto(me.id)).catch(() => undefined);
       update({ nickname: name.trim(), password: '' }); // 비밀번호는 더 들고 있지 않는다
-      go('GuildJoin', undefined, { replace: true }); // 2026-12-07: 가입 축하 문구는 빼고, 길드 가입 뒤 웰컴 화면에서 환영한다
+      go('VoiceStep', undefined, { replace: true }); // 2026-12-14: 목소리 고르기 → 길드 가입. 가입 축하는 길드 가입 뒤 웰컴 화면에서 (2026-12-07)
     } else {
       update({ nickname: name.trim() });
       // 이미 가입된 이메일: 스낵바로 경고만 하고 이 화면에 둔다 (2026-12-07 이시은 요청. 전에는 로그인 화면으로 옮겼음).
