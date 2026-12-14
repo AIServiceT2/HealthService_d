@@ -25,6 +25,7 @@ export const ROUTES = {
   OnboardQ3: '/onboarding/q3',
   CharacterCreate: '/onboarding/avatar', // CharacterCreate2는 같은 화면에서 두 번째 캐릭터를 고른 상태
   NameStep: '/onboarding/name',
+  VoiceStep: '/onboarding/voice',
   GuildJoin: '/onboarding/guild',
   Welcome: '/onboarding/welcome', // 길드 가입 직후 환영 화면 (2026-12-07)
   // 02 홈 (app/home/)
